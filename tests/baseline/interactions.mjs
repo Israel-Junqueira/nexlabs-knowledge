@@ -1,7 +1,8 @@
 // Roteiro de interações do M01 que precisam continuar funcionando (contrato de comportamento).
 // Cada verificação roda em página nova e registra aprovado/reprovado com o motivo.
 // Uso: node baseline/interactions.mjs [arquivoResultado.json]
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { chromium, clickNode, contentNodeCount, hoverNode, newPage, serveDist, settle } from './lib.mjs'
 
 const expect = (cond, msg) => {
@@ -177,5 +178,9 @@ await browser.close()
 server.close()
 const passed = results.filter((r) => r.ok).length
 console.log(`\n${passed}/${results.length} verificações aprovadas`)
-if (out) writeFileSync(out, JSON.stringify({ executedAt: new Date().toISOString(), dist: process.env.NEXLABS_DIST ?? 'dist', results }, null, 2))
+if (out) {
+  // cria a pasta de destino (ex.: tests/output/) antes de gravar o resultado
+  mkdirSync(dirname(resolve(out)), { recursive: true })
+  writeFileSync(out, JSON.stringify({ executedAt: new Date().toISOString(), dist: process.env.NEXLABS_DIST ?? 'dist', results }, null, 2))
+}
 process.exit(passed === results.length ? 0 : 1)

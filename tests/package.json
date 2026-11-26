@@ -2,14 +2,16 @@
   "name": "nexlabs-knowledge-tests",
   "private": true,
   "type": "module",
-  "description": "Testes de linha de base do M01 (isolados do app: nao alteram dependencias nem build do site).",
+  "description": "Testes de linha de base do M01 (isolados do app: não alteram dependências nem build do site).",
   "scripts": {
     "capture": "node baseline/capture.mjs",
     "compare": "node baseline/compare.mjs",
-    "interactions": "node baseline/interactions.mjs"
+    "interactions": "node baseline/interactions.mjs",
+    "reproducible": "node baseline/build-reproducible.mjs"
   },
   "devDependencies": {
-    "pixelmatch": "^7.1.0",
-    "pngjs": "^7.0.0"
+    "pixelmatch": "7.2.0",
+    "playwright": "1.63.0",
+    "pngjs": "7.0.0"
   }
 }

@@ -5,7 +5,10 @@
   COLOUR  azul-marinho profundo, superfícies grafite-azuladas; cor vem dos grupos AWS.
   TYPE    Geist (texto) + Geist Mono (códigos, IPs, regiões).
 */
-@import 'tailwindcss';
+/* Fontes do Tailwind declaradas explicitamente: o CSS depende só do app (build reproduzível, A2). */
+@import 'tailwindcss' source(none);
+@source '../src';
+@source '../index.html';
 
 :root {
   --bg: #050a16;
