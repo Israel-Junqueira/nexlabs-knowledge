@@ -1,0 +1,14 @@
+{
+  "name": "nexlabs-knowledge-tools",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Validador do catálogo de conhecimento do NEXLABS (A3.1). Não faz parte do app.",
+  "type": "module",
+  "scripts": {
+    "validate": "node src/cli.mjs ../../knowledge",
+    "test": "node --test test/validator.test.mjs"
+  },
+  "dependencies": {
+    "ajv": "8.20.0"
+  }
+}

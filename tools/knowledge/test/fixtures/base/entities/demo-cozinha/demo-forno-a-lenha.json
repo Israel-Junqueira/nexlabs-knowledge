@@ -1,0 +1,13 @@
+{
+  "id": "demo:forno-a-lenha",
+  "kind": "technology",
+  "name": "Forno a lenha",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/demo-cozinha",
+  "summary": "Forno aquecido por lenha.",
+  "icon": "power",
+  "deprecatedIds": [
+    "demo:forno-de-barro"
+  ]
+}

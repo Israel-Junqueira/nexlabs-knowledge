@@ -1,0 +1,20 @@
+{
+  "universes": [
+    {
+      "id": "nx:universe/demo-cozinha",
+      "name": "Cozinha (teste)",
+      "description": "Universo fictício de teste.",
+      "status": "ativo",
+      "color": "#01A88D",
+      "icon": "layers"
+    },
+    {
+      "id": "nx:universe/demo-fundamentos",
+      "name": "Fundamentos (teste)",
+      "description": "Universo fictício de teste, ainda em formação.",
+      "status": "em-formacao",
+      "color": "#6B9BD8",
+      "icon": "info"
+    }
+  ]
+}

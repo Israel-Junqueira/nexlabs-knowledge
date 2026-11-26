@@ -1,0 +1,22 @@
+{
+  "relations": [
+    {
+      "id": "demo:forno-a-lenha>uses>concept:fermentacao",
+      "source": "demo:forno-a-lenha",
+      "target": "concept:fermentacao",
+      "verb": "uses",
+      "label": "usa",
+      "explain": "Relação fictícia de teste.",
+      "validation": "proposed"
+    },
+    {
+      "id": "demo:forno-eletrico>evolved-from>demo:forno-a-lenha",
+      "source": "demo:forno-eletrico",
+      "target": "demo:forno-a-lenha",
+      "verb": "evolved-from",
+      "label": "evoluiu de",
+      "explain": "Linhagem fictícia documentada no manual de teste.",
+      "validation": "validated"
+    }
+  ]
+}

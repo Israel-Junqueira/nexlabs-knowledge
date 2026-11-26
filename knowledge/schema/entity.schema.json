@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlabs.knowledge/schema/entity.schema.json",
+  "title": "entities/<universo|_sketches>/<namespace>-<slug>.json — uma entidade do catálogo global",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "kind", "name", "presence", "validation"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/entityId" },
+    "kind": { "$ref": "common.schema.json#/$defs/slug" },
+    "name": { "$ref": "common.schema.json#/$defs/text" },
+    "qualifier": { "$ref": "common.schema.json#/$defs/text", "description": "Distingue entidades com o mesmo nome (ex.: 'política de roteamento do Route 53')." },
+    "aliases": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/text" }, "uniqueItems": true },
+    "acronyms": { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z0-9]{2,12}$" }, "uniqueItems": true },
+    "presence": { "$ref": "common.schema.json#/$defs/presence" },
+    "validation": { "$ref": "common.schema.json#/$defs/validation" },
+    "primaryUniverse": { "$ref": "common.schema.json#/$defs/universeId" },
+    "secondaryUniverses": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/universeId" }, "uniqueItems": true },
+    "summary": { "$ref": "common.schema.json#/$defs/text" },
+    "icon": { "$ref": "common.schema.json#/$defs/icon" },
+    "attributes": {
+      "description": "Atributos específicos de domínio, com prefixo: <namespace>.<nome> (ex.: aws.category).",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9]*\\.[a-z][a-z0-9-]*$" },
+      "additionalProperties": { "type": ["string", "number", "boolean"] }
+    },
+    "mentionedIn": {
+      "description": "Onde a entidade foi citada (obrigatório para sketch).",
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "module": { "$ref": "common.schema.json#/$defs/moduleKey" },
+          "source": { "$ref": "common.schema.json#/$defs/sourceId" },
+          "note": { "$ref": "common.schema.json#/$defs/text" }
+        },
+        "anyOf": [ { "required": ["module"] }, { "required": ["source"] } ]
+      }
+    },
+    "deprecatedIds": {
+      "description": "Ids aposentados que foram fundidos nesta entidade (precisam estar em ids-ledger.json como retired, com replacedBy = esta entidade).",
+      "type": "array", "items": { "$ref": "common.schema.json#/$defs/entityId" }, "uniqueItems": true
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "presence": { "const": "active" } }, "required": ["presence"] },
+      "then": { "required": ["primaryUniverse", "summary", "icon"] }
+    },
+    {
+      "if": { "properties": { "presence": { "const": "sketch" } }, "required": ["presence"] },
+      "then": { "required": ["mentionedIn"] }
+    }
+  ]
+}

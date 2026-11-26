@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlabs.knowledge/schema/relations.schema.json",
+  "title": "relations/catalog.json (entre entidades) e modules/<m>/relations.json (locais do módulo)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["relations"],
+  "properties": {
+    "module": { "$ref": "common.schema.json#/$defs/moduleKey", "description": "Obrigatório nas relações locais; ausente no catálogo." },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "source", "target", "verb", "label", "explain", "validation"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/relationId" },
+          "source": { "$ref": "common.schema.json#/$defs/nodeRef" },
+          "target": { "$ref": "common.schema.json#/$defs/nodeRef" },
+          "verb": { "type": "string", "pattern": "^[a-z][a-z-]*$" },
+          "label": { "$ref": "common.schema.json#/$defs/text" },
+          "explain": { "$ref": "common.schema.json#/$defs/text" },
+          "validation": { "$ref": "common.schema.json#/$defs/validation" },
+          "flow": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

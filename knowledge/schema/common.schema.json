@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlabs.knowledge/schema/common.schema.json",
+  "title": "Definições comuns do catálogo NEXLABS",
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "hexColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+    "icon": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "entityId": {
+      "description": "Entidade do catálogo global: namespace:slug. O namespace vem de vocab/namespaces.json.",
+      "type": "string", "pattern": "^[a-z][a-z0-9]*:[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "universeId": { "type": "string", "pattern": "^nx:universe/[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "moduleId": { "type": "string", "pattern": "^nx:module/[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "nxId": { "type": "string", "pattern": "^nx:[a-z]+/[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "moduleKey": {
+      "description": "Chave curta do módulo (m01, m02...). Imutável e nunca reutilizada.",
+      "type": "string", "pattern": "^[a-z][a-z0-9]*$"
+    },
+    "localId": {
+      "description": "Id local de estrutura ou tópico: <chave do módulo>/<slug>.",
+      "type": "string", "pattern": "^[a-z][a-z0-9]*/[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "nodeRef": {
+      "description": "Entidade ou id local.",
+      "anyOf": [ { "$ref": "#/$defs/entityId" }, { "$ref": "#/$defs/localId" } ]
+    },
+    "sourceId": { "type": "string", "pattern": "^src:[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "claimId": { "type": "string", "pattern": "^claim:[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "relationId": {
+      "description": "Determinístico: <origem>><verbo>><destino>.",
+      "type": "string", "pattern": "^[^>\\s]+>[a-z][a-z-]*>[^>\\s]+$"
+    },
+    "presence": { "enum": ["sketch", "active"] },
+    "validation": { "enum": ["proposed", "validated", "review"] },
+    "progress": { "enum": ["new", "learning", "mastered"] },
+    "evidenceQuality": { "enum": ["official", "primary", "secondary", "insufficient"] },
+    "labStatus": { "enum": ["done", "studied"] }
+  }
+}

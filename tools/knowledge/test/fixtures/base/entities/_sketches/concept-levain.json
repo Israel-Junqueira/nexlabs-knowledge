@@ -1,0 +1,13 @@
+{
+  "id": "concept:levain",
+  "kind": "concept",
+  "name": "Levain",
+  "presence": "sketch",
+  "validation": "proposed",
+  "mentionedIn": [
+    {
+      "module": "d01",
+      "note": "citado na aula de pão, ainda não estudado"
+    }
+  ]
+}

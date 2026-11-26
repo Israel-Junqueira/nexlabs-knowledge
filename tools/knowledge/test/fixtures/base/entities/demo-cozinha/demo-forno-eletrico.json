@@ -1,0 +1,10 @@
+{
+  "id": "demo:forno-eletrico",
+  "kind": "technology",
+  "name": "Forno elétrico",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/demo-cozinha",
+  "summary": "Forno aquecido por resistência elétrica.",
+  "icon": "power"
+}

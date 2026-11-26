@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlabs.knowledge/schema/claims.schema.json",
+  "title": "claims/*.json — afirmações verificáveis e suas evidências",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["claims"],
+  "properties": {
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "subject", "text", "validation", "evidence"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/claimId" },
+          "subject": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "ref"],
+            "properties": {
+              "kind": { "enum": ["entity", "attribute", "relation", "content"] },
+              "ref": { "type": "string", "minLength": 1 },
+              "field": { "type": "string", "pattern": "^[a-z][a-z0-9]*\\.[a-z][a-z0-9-]*$" },
+              "module": { "$ref": "common.schema.json#/$defs/moduleKey" }
+            },
+            "allOf": [
+              { "if": { "properties": { "kind": { "const": "attribute" } } }, "then": { "required": ["field"] } },
+              { "if": { "properties": { "kind": { "const": "content" } } }, "then": { "required": ["module"] } }
+            ]
+          },
+          "text": { "$ref": "common.schema.json#/$defs/text" },
+          "validation": { "$ref": "common.schema.json#/$defs/validation" },
+          "lineage": {
+            "description": "Declara explicitamente uma linhagem direta: descendant evoluiu diretamente de ancestor. Só em afirmações sobre relações evolved-from.",
+            "type": "object", "additionalProperties": false,
+            "required": ["descendant", "ancestor"],
+            "properties": {
+              "descendant": { "$ref": "common.schema.json#/$defs/entityId" },
+              "ancestor": { "$ref": "common.schema.json#/$defs/entityId" }
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["source", "locator", "quality", "stance", "accessedOn"],
+              "properties": {
+                "source": { "$ref": "common.schema.json#/$defs/sourceId" },
+                "locator": { "$ref": "common.schema.json#/$defs/text", "description": "Seção, âncora, página ou passo do laboratório." },
+                "quality": { "$ref": "common.schema.json#/$defs/evidenceQuality" },
+                "stance": { "enum": ["supports", "contradicts"] },
+                "accessedOn": { "$ref": "common.schema.json#/$defs/date" },
+                "conditions": { "$ref": "common.schema.json#/$defs/text", "description": "Condições testadas (obrigatório quando a fonte é lab-record)." },
+                "note": { "$ref": "common.schema.json#/$defs/text" },
+                "resolution": {
+                  "description": "Registro de resolução de uma evidência contrária.",
+                  "type": "object", "additionalProperties": false,
+                  "required": ["resolvedOn", "note"],
+                  "properties": {
+                    "resolvedOn": { "$ref": "common.schema.json#/$defs/date" },
+                    "note": { "$ref": "common.schema.json#/$defs/text" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

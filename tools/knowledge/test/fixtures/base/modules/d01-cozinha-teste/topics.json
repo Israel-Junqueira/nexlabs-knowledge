@@ -1,0 +1,14 @@
+{
+  "module": "d01",
+  "topics": [
+    {
+      "id": "d01/dica-preaquecer",
+      "parent": "demo:forno",
+      "label": "Pré-aquecer antes de assar",
+      "summary": "Dica da aula de teste.",
+      "icon": "info",
+      "order": 3,
+      "legacyKey": "dica-preaquecer"
+    }
+  ]
+}

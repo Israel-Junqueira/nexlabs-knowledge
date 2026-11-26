@@ -1,0 +1,9 @@
+{
+  "module": "d01",
+  "subject": "demo:pao-frances",
+  "validation": "validated",
+  "claims": [
+    "claim:demo-pao-tempo-de-forno"
+  ],
+  "essence": "Pão de casca crocante."
+}

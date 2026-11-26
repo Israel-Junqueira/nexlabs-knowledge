@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlabs.knowledge/schema/homonyms.schema.json",
+  "title": "decisions/homonyms.json — decisões sobre pares com nome, alias ou sigla parecidos",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["decisions"],
+  "properties": {
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pair", "decision", "reason", "decidedOn"],
+        "properties": {
+          "pair": { "type": "array", "minItems": 2, "maxItems": 2, "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/entityId" } },
+          "decision": { "enum": ["distinct", "same"] },
+          "reason": { "$ref": "common.schema.json#/$defs/text" },
+          "decidedOn": { "$ref": "common.schema.json#/$defs/date" }
+        }
+      }
+    }
+  }
+}

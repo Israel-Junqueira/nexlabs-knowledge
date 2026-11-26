@@ -1,0 +1,55 @@
+{
+  "module": "d01",
+  "entries": [
+    {
+      "legacyKey": "cozinha",
+      "class": "structure",
+      "target": "d01/root"
+    },
+    {
+      "legacyKey": "g-equip",
+      "class": "structure",
+      "target": "d01/g-equipamentos"
+    },
+    {
+      "legacyKey": "g-tec",
+      "class": "structure",
+      "target": "d01/g-tecnicas"
+    },
+    {
+      "legacyKey": "forno",
+      "class": "entity",
+      "target": "demo:forno"
+    },
+    {
+      "legacyKey": "forno-lenha",
+      "class": "entity",
+      "target": "demo:forno-a-lenha"
+    },
+    {
+      "legacyKey": "forno-eletrico",
+      "class": "entity",
+      "target": "demo:forno-eletrico"
+    },
+    {
+      "legacyKey": "pao",
+      "class": "entity",
+      "target": "demo:pao-frances"
+    },
+    {
+      "legacyKey": "fermentacao-forno",
+      "class": "entity",
+      "target": "demo:fermentacao"
+    },
+    {
+      "legacyKey": "levain",
+      "class": "entity",
+      "target": "concept:levain"
+    },
+    {
+      "legacyKey": "dica-preaquecer",
+      "class": "topic",
+      "target": "d01/dica-preaquecer"
+    }
+  ]
+}

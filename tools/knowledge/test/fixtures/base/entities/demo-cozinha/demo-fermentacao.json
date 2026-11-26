@@ -1,0 +1,14 @@
+{
+  "id": "demo:fermentacao",
+  "kind": "feature",
+  "name": "Fermentação",
+  "qualifier": "função do Forno Demo",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/demo-cozinha",
+  "secondaryUniverses": [
+    "nx:universe/demo-fundamentos"
+  ],
+  "summary": "Modo do forno que mantém a massa aquecida.",
+  "icon": "pulse"
+}

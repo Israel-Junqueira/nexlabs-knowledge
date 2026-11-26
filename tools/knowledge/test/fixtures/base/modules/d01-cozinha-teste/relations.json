@@ -1,0 +1,23 @@
+{
+  "module": "d01",
+  "relations": [
+    {
+      "id": "demo:forno-a-lenha>contrast>demo:forno-eletrico",
+      "source": "demo:forno-a-lenha",
+      "target": "demo:forno-eletrico",
+      "verb": "contrast",
+      "label": "diferente de",
+      "explain": "Comparação montada para a aula de teste.",
+      "validation": "proposed"
+    },
+    {
+      "id": "d01/dica-preaquecer>part-of>demo:forno",
+      "source": "d01/dica-preaquecer",
+      "target": "demo:forno",
+      "verb": "part-of",
+      "label": "sobre",
+      "explain": "A dica é sobre o forno.",
+      "validation": "proposed"
+    }
+  ]
+}

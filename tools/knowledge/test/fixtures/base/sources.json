@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "id": "src:demo-manual-forno",
+      "title": "Manual do Forno Demo (fictício)",
+      "kind": "vendor-docs",
+      "reference": "fixture de teste"
+    },
+    {
+      "id": "src:demo-lab-pao",
+      "title": "Laboratório: pão francês (fictício)",
+      "kind": "lab-record",
+      "reference": "fixture de teste"
+    },
+    {
+      "id": "src:demo-artigo-pesquisa",
+      "title": "Artigo com pesquisa original (fictício)",
+      "kind": "article",
+      "reference": "fixture de teste"
+    },
+    {
+      "id": "src:demo-artigo-sintese",
+      "title": "Artigo de síntese (fictício)",
+      "kind": "article",
+      "reference": "fixture de teste"
+    },
+    {
+      "id": "src:demo-arquivo-historico",
+      "title": "Catálogo de 1950 (fictício)",
+      "kind": "historical-record",
+      "reference": "fixture de teste"
+    }
+  ]
+}

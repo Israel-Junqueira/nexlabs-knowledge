@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlabs.knowledge/schema/vocab.schema.json",
+  "title": "vocab/*.json — vocabulários controlados",
+  "$defs": {
+    "entry": {
+      "type": "object", "additionalProperties": false, "required": ["id", "description"],
+      "properties": { "id": { "$ref": "common.schema.json#/$defs/slug" }, "description": { "$ref": "common.schema.json#/$defs/text" } }
+    },
+    "namespaces": {
+      "type": "object", "additionalProperties": false, "required": ["namespaces"],
+      "properties": {
+        "namespaces": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["id", "purpose", "description"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*$" },
+              "purpose": { "enum": ["entity", "nexlabs"] },
+              "description": { "$ref": "common.schema.json#/$defs/text" },
+              "types": { "type": "array", "items": { "type": "string", "pattern": "^[a-z]+$" }, "uniqueItems": true }
+            },
+            "if": { "properties": { "purpose": { "const": "nexlabs" } } },
+            "then": { "required": ["types"] }
+          }
+        }
+      }
+    },
+    "entityKinds": {
+      "type": "object", "additionalProperties": false, "required": ["kinds"],
+      "properties": { "kinds": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/entry" } } }
+    },
+    "sourceKinds": {
+      "type": "object", "additionalProperties": false, "required": ["kinds"],
+      "properties": { "kinds": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/entry" } } }
+    },
+    "relationVerbs": {
+      "type": "object", "additionalProperties": false, "required": ["verbs"],
+      "properties": {
+        "verbs": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["id", "description"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z-]*$" },
+              "description": { "$ref": "common.schema.json#/$defs/text" },
+              "restricted": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    "evidenceQuality": {
+      "type": "object", "additionalProperties": false, "required": ["levels"],
+      "properties": {
+        "levels": {
+          "type": "array", "minItems": 4, "maxItems": 4,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["id", "description"],
+            "properties": { "id": { "$ref": "common.schema.json#/$defs/evidenceQuality" }, "description": { "$ref": "common.schema.json#/$defs/text" } }
+          }
+        }
+      }
+    },
+    "attributes": {
+      "type": "object", "additionalProperties": false, "required": ["namespace", "attributes"],
+      "properties": {
+        "namespace": { "type": "string", "pattern": "^[a-z][a-z0-9]*$" },
+        "attributes": {
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+          "additionalProperties": {
+            "type": "object", "additionalProperties": false, "required": ["type", "description"],
+            "properties": {
+              "type": { "enum": ["string", "number", "boolean"] },
+              "enum": { "type": "array", "minItems": 1, "items": { "type": ["string", "number"] } },
+              "description": { "$ref": "common.schema.json#/$defs/text" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

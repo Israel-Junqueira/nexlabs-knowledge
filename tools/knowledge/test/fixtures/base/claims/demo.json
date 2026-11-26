@@ -1,0 +1,119 @@
+{
+  "claims": [
+    {
+      "id": "claim:demo-forno-temperatura",
+      "subject": {
+        "kind": "attribute",
+        "ref": "demo:forno",
+        "field": "demo.temperatura-maxima"
+      },
+      "text": "O Forno Demo chega a 300 °C.",
+      "validation": "validated",
+      "evidence": [
+        {
+          "source": "src:demo-manual-forno",
+          "locator": "seção 1",
+          "quality": "official",
+          "stance": "supports",
+          "accessedOn": "2026-11-26"
+        }
+      ]
+    },
+    {
+      "id": "claim:demo-forno-eletrico-linhagem",
+      "subject": {
+        "kind": "relation",
+        "ref": "demo:forno-eletrico>evolved-from>demo:forno-a-lenha"
+      },
+      "lineage": {
+        "descendant": "demo:forno-eletrico",
+        "ancestor": "demo:forno-a-lenha"
+      },
+      "text": "O forno elétrico do catálogo de teste deriva diretamente do forno a lenha.",
+      "validation": "validated",
+      "evidence": [
+        {
+          "source": "src:demo-arquivo-historico",
+          "locator": "seção 1",
+          "quality": "primary",
+          "stance": "supports",
+          "accessedOn": "2026-11-26"
+        }
+      ]
+    },
+    {
+      "id": "claim:demo-pao-tempo-de-forno",
+      "subject": {
+        "kind": "content",
+        "ref": "demo:pao-frances",
+        "module": "d01"
+      },
+      "text": "Assado a 220 °C, o pão francês de teste fica pronto em cerca de 18 minutos.",
+      "validation": "validated",
+      "evidence": [
+        {
+          "source": "src:demo-lab-pao",
+          "locator": "seção 1",
+          "quality": "primary",
+          "stance": "supports",
+          "accessedOn": "2026-11-26",
+          "conditions": "forno doméstico a 220 °C, 3 repetições, massa de 60 g"
+        },
+        {
+          "source": "src:demo-artigo-sintese",
+          "locator": "seção 1",
+          "quality": "secondary",
+          "stance": "supports",
+          "accessedOn": "2026-11-26"
+        },
+        {
+          "source": "src:demo-artigo-pesquisa",
+          "locator": "seção 1",
+          "quality": "primary",
+          "stance": "contradicts",
+          "accessedOn": "2026-11-26",
+          "resolution": {
+            "resolvedOn": "2026-11-26",
+            "note": "o artigo mediu pães de 120 g; não se aplica à massa de 60 g"
+          }
+        }
+      ]
+    },
+    {
+      "id": "claim:demo-ponto-fumaca-faixa",
+      "subject": {
+        "kind": "entity",
+        "ref": "demo:ponto-de-fumaca"
+      },
+      "text": "O ponto de fumaça varia conforme o óleo.",
+      "validation": "proposed",
+      "evidence": [
+        {
+          "source": "src:demo-artigo-pesquisa",
+          "locator": "seção 1",
+          "quality": "primary",
+          "stance": "supports",
+          "accessedOn": "2026-11-26"
+        }
+      ]
+    },
+    {
+      "id": "claim:demo-fermentacao-definicao",
+      "subject": {
+        "kind": "entity",
+        "ref": "concept:fermentacao"
+      },
+      "text": "Fermentação é feita por microrganismos.",
+      "validation": "proposed",
+      "evidence": [
+        {
+          "source": "src:demo-artigo-sintese",
+          "locator": "seção 1",
+          "quality": "secondary",
+          "stance": "supports",
+          "accessedOn": "2026-11-26"
+        }
+      ]
+    }
+  ]
+}

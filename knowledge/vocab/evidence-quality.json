@@ -1,0 +1,8 @@
+{
+  "levels": [
+    { "id": "official", "description": "Publicada por quem define o assunto e afirma aquilo diretamente (documentação da AWS para a AWS, RFC para um protocolo)." },
+    { "id": "primary", "description": "Registro direto e verificável do fato que não é a documentação do dono: pesquisa original, laboratório do NEXLABS executado e registrado, saída de comando, medição. Laboratório comprova o comportamento nas condições testadas, não necessariamente um comportamento universal." },
+    { "id": "secondary", "description": "Relata ou sintetiza o que outros disseram: curso, resumo de estudo, artigo de síntese." },
+    { "id": "insufficient", "description": "A fonte não sustenta a afirmação com clareza." }
+  ]
+}

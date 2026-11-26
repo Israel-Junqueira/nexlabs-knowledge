@@ -1,0 +1,8 @@
+{
+  "namespaces": [
+    { "id": "aws", "purpose": "entity", "description": "Entidade definida pela AWS: serviço, recurso de um serviço ou conceito com significado específico da AWS." },
+    { "id": "concept", "purpose": "entity", "description": "Entidade conceitual que existe independentemente de fornecedor (ex.: latência, isolamento de falhas)." },
+    { "id": "std", "purpose": "entity", "description": "Padrão ou protocolo público (ex.: DNS, BGP, IPsec)." },
+    { "id": "nx", "purpose": "nexlabs", "types": ["universe", "module", "trail", "lab"], "description": "Objetos do próprio NEXLABS que precisam de id global (universos, módulos e, no futuro, trilhas e registros de laboratório). Nunca é usado para entidade de conhecimento nem para estrutura visual. Formato nx:<tipo>/<slug>." }
+  ]
+}

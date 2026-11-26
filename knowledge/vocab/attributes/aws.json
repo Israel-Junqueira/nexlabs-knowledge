@@ -1,0 +1,6 @@
+{
+  "namespace": "aws",
+  "attributes": {
+    "category": { "type": "string", "description": "Categoria do serviço no catálogo da AWS. É referência, não regra: o universo do NEXLABS pode ser outro (ex.: Outposts com aws.category Compute no universo Infraestrutura Global AWS)." }
+  }
+}

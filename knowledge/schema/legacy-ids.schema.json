@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlabs.knowledge/schema/legacy-ids.schema.json",
+  "title": "modules/<slug>/legacy-ids.json — mapa das chaves antigas para o novo destino (endereços, progresso e equivalência)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["module", "entries"],
+  "properties": {
+    "module": { "$ref": "common.schema.json#/$defs/moduleKey" },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["legacyKey", "class", "target"],
+        "properties": {
+          "legacyKey": { "$ref": "common.schema.json#/$defs/text" },
+          "class": { "enum": ["entity", "topic", "structure"] },
+          "target": { "$ref": "common.schema.json#/$defs/nodeRef" }
+        }
+      }
+    }
+  }
+}

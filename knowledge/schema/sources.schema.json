@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlabs.knowledge/schema/sources.schema.json",
+  "title": "sources.json — documentos citáveis. O tipo (kind) descreve o documento; a qualidade fica em cada evidência.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sources"],
+  "properties": {
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "kind"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/sourceId" },
+          "title": { "$ref": "common.schema.json#/$defs/text" },
+          "kind": { "$ref": "common.schema.json#/$defs/slug" },
+          "url": { "type": "string", "pattern": "^https://" },
+          "reference": { "$ref": "common.schema.json#/$defs/text" },
+          "publisher": { "$ref": "common.schema.json#/$defs/text" },
+          "published": { "$ref": "common.schema.json#/$defs/date" }
+        },
+        "anyOf": [ { "required": ["url"] }, { "required": ["reference"] } ]
+      }
+    }
+  }
+}

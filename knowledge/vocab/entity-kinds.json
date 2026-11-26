@@ -1,0 +1,11 @@
+{
+  "kinds": [
+    { "id": "service", "description": "Serviço oferecido por um fornecedor (ex.: Amazon Route 53)." },
+    { "id": "feature", "description": "Recurso ou capacidade de um serviço (ex.: uma política de roteamento)." },
+    { "id": "resource", "description": "Objeto que se cria ou configura dentro de um serviço (ex.: uma hosted zone)." },
+    { "id": "infrastructure", "description": "Componente de infraestrutura física ou lógica (ex.: região, zona de disponibilidade, ponto de presença)." },
+    { "id": "concept", "description": "Ideia ou princípio com identidade própria (ex.: latência, alta disponibilidade)." },
+    { "id": "standard", "description": "Padrão ou protocolo público (ex.: DNS, BGP)." },
+    { "id": "technology", "description": "Tecnologia ou técnica que não é serviço de um fornecedor específico." }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "decisions": [
+    {
+      "pair": [
+        "concept:fermentacao",
+        "demo:fermentacao"
+      ],
+      "decision": "distinct",
+      "reason": "Um é o processo; o outro é uma função de um forno.",
+      "decidedOn": "2026-11-26"
+    },
+    {
+      "pair": [
+        "demo:pao-frances",
+        "demo:ponto-de-fumaca"
+      ],
+      "decision": "distinct",
+      "reason": "Mesma sigla PF, assuntos diferentes.",
+      "decidedOn": "2026-11-26"
+    }
+  ]
+}

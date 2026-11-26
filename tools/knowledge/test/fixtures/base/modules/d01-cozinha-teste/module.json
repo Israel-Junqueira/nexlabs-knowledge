@@ -1,0 +1,49 @@
+{
+  "id": "nx:module/d01-cozinha-teste",
+  "key": "d01",
+  "universe": "nx:universe/demo-cozinha",
+  "title": "Cozinha de teste",
+  "tagline": "Módulo fictício usado só em testes.",
+  "area": {
+    "id": "demo",
+    "label": "Cozinha (teste)",
+    "icon": "layers"
+  },
+  "root": "d01/root",
+  "legacyExpectedCount": 10,
+  "structure": [
+    {
+      "id": "d01/root",
+      "kind": "root",
+      "label": "Cozinha de teste",
+      "icon": "layers",
+      "summary": "Raiz do módulo de teste.",
+      "order": 0,
+      "legacyKey": "cozinha"
+    },
+    {
+      "id": "d01/g-equipamentos",
+      "kind": "group",
+      "parent": "d01/root",
+      "label": "Equipamentos",
+      "short": "Equip.",
+      "color": "#01A88D",
+      "icon": "power",
+      "summary": "Grupo de teste.",
+      "order": 1,
+      "legacyKey": "g-equip"
+    },
+    {
+      "id": "d01/g-tecnicas",
+      "kind": "group",
+      "parent": "d01/root",
+      "label": "Técnicas",
+      "short": "Técnicas",
+      "color": "#9D6BFF",
+      "icon": "sparkle",
+      "summary": "Grupo de teste.",
+      "order": 2,
+      "legacyKey": "g-tec"
+    }
+  ]
+}

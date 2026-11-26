@@ -1,0 +1,13 @@
+{
+  "id": "demo:pao-frances",
+  "kind": "technology",
+  "name": "Pão francês",
+  "acronyms": [
+    "PF"
+  ],
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/demo-cozinha",
+  "summary": "Pão de casca crocante.",
+  "icon": "layers"
+}

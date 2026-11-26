@@ -1,0 +1,148 @@
+{
+  "issued": [
+    {
+      "id": "nx:universe/demo-cozinha",
+      "type": "universe",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "nx:universe/demo-fundamentos",
+      "type": "universe",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "nx:module/d01-cozinha-teste",
+      "type": "module",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "d01",
+      "type": "module-key",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "demo:forno",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "demo:forno-a-lenha",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "demo:forno-eletrico",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "concept:fermentacao",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "demo:fermentacao",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "demo:pao-frances",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "demo:ponto-de-fumaca",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "concept:levain",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "demo:forno-de-barro",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "src:demo-manual-forno",
+      "type": "source",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "src:demo-lab-pao",
+      "type": "source",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "src:demo-artigo-pesquisa",
+      "type": "source",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "src:demo-artigo-sintese",
+      "type": "source",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "src:demo-arquivo-historico",
+      "type": "source",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "claim:demo-forno-temperatura",
+      "type": "claim",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "claim:demo-forno-eletrico-linhagem",
+      "type": "claim",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "claim:demo-pao-tempo-de-forno",
+      "type": "claim",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "claim:demo-ponto-fumaca-faixa",
+      "type": "claim",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "claim:demo-fermentacao-definicao",
+      "type": "claim",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "d01/root",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "d01/g-equipamentos",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "d01/g-tecnicas",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "d01/dica-preaquecer",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    }
+  ],
+  "retired": [
+    {
+      "id": "demo:forno-de-barro",
+      "type": "entity",
+      "retiredOn": "2026-11-26",
+      "reason": "Fundido em demo:forno-a-lenha (era o mesmo forno).",
+      "replacedBy": "demo:forno-a-lenha"
+    }
+  ]
+}

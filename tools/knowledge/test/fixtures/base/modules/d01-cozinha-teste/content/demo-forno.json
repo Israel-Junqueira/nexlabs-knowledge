@@ -1,0 +1,40 @@
+{
+  "module": "d01",
+  "subject": "demo:forno",
+  "validation": "proposed",
+  "essence": "Assa com calor.",
+  "purpose": [
+    {
+      "icon": "power",
+      "text": "Assar"
+    }
+  ],
+  "steps": [
+    "Aquecer",
+    "Assar"
+  ],
+  "diagram": "edge",
+  "practice": {
+    "status": "done",
+    "title": "Laboratório de teste",
+    "items": [
+      "Assar um pão"
+    ]
+  },
+  "review": [
+    "Ponto de revisão"
+  ],
+  "faq": [
+    {
+      "q": "Pergunta?",
+      "a": "Resposta."
+    }
+  ],
+  "table": [
+    {
+      "key": "Temperatura",
+      "value": "300 °C",
+      "icon": "info"
+    }
+  ]
+}

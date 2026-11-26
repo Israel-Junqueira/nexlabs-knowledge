@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlabs.knowledge/schema/topics.schema.json",
+  "title": "modules/<slug>/topics.json — tópicos locais (dependem da aula; não entram no catálogo)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["module", "topics"],
+  "properties": {
+    "module": { "$ref": "common.schema.json#/$defs/moduleKey" },
+    "topics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "parent", "label", "summary", "icon", "order"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/localId" },
+          "parent": { "$ref": "common.schema.json#/$defs/nodeRef" },
+          "label": { "$ref": "common.schema.json#/$defs/text" },
+          "summary": { "$ref": "common.schema.json#/$defs/text" },
+          "icon": { "$ref": "common.schema.json#/$defs/icon" },
+          "order": { "type": "integer", "minimum": 0 },
+          "legacyKey": { "$ref": "common.schema.json#/$defs/text" },
+          "lab": { "$ref": "common.schema.json#/$defs/labStatus" },
+          "mono": { "$ref": "common.schema.json#/$defs/text" },
+          "needsDepth": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

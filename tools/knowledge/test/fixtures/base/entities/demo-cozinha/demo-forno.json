@@ -1,0 +1,14 @@
+{
+  "id": "demo:forno",
+  "kind": "technology",
+  "name": "Forno",
+  "presence": "active",
+  "validation": "validated",
+  "primaryUniverse": "nx:universe/demo-cozinha",
+  "summary": "Equipamento que assa com calor.",
+  "icon": "power",
+  "attributes": {
+    "demo.tipo": "equipamento",
+    "demo.temperatura-maxima": 300
+  }
+}

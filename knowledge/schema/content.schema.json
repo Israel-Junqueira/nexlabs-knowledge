@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlabs.knowledge/schema/content.schema.json",
+  "title": "modules/<slug>/content/*.json — conteúdo de ensino de uma aparição, tópico ou estrutura (mesmos campos do KContent atual)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["module", "subject", "validation", "essence"],
+  "$defs": {
+    "visualPoint": {
+      "type": "object", "additionalProperties": false, "required": ["icon", "text"],
+      "properties": { "icon": { "$ref": "common.schema.json#/$defs/icon" }, "text": { "$ref": "common.schema.json#/$defs/text" } }
+    }
+  },
+  "properties": {
+    "module": { "$ref": "common.schema.json#/$defs/moduleKey" },
+    "subject": { "$ref": "common.schema.json#/$defs/nodeRef" },
+    "validation": { "$ref": "common.schema.json#/$defs/validation" },
+    "claims": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/claimId" }, "uniqueItems": true },
+    "essence": { "$ref": "common.schema.json#/$defs/text" },
+    "purpose": { "type": "array", "items": { "$ref": "#/$defs/visualPoint" } },
+    "steps": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/text" } },
+    "diagram": { "$ref": "common.schema.json#/$defs/slug" },
+    "useCases": { "type": "array", "items": { "$ref": "#/$defs/visualPoint" } },
+    "practice": {
+      "type": "object", "additionalProperties": false, "required": ["status", "title", "items"],
+      "properties": {
+        "status": { "$ref": "common.schema.json#/$defs/labStatus" },
+        "title": { "$ref": "common.schema.json#/$defs/text" },
+        "items": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/text" } }
+      }
+    },
+    "review": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/text" } },
+    "faq": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["q", "a"],
+        "properties": { "q": { "$ref": "common.schema.json#/$defs/text" }, "a": { "$ref": "common.schema.json#/$defs/text" } }
+      }
+    },
+    "table": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["key", "value"],
+        "properties": {
+          "key": { "$ref": "common.schema.json#/$defs/text" },
+          "value": { "$ref": "common.schema.json#/$defs/text" },
+          "icon": { "$ref": "common.schema.json#/$defs/icon" }
+        }
+      }
+    },
+    "depthNote": { "$ref": "common.schema.json#/$defs/text" },
+    "officialNote": { "$ref": "common.schema.json#/$defs/text" }
+  }
+}

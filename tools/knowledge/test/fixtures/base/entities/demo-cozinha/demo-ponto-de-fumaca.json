@@ -1,0 +1,13 @@
+{
+  "id": "demo:ponto-de-fumaca",
+  "kind": "concept",
+  "name": "Ponto de fumaça",
+  "acronyms": [
+    "PF"
+  ],
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/demo-cozinha",
+  "summary": "Temperatura em que um óleo começa a soltar fumaça.",
+  "icon": "info"
+}

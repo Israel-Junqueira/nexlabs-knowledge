@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlabs.knowledge/schema/universes.schema.json",
+  "title": "universes.json — universos (domínios do NEXLABS, não categorias da AWS)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["universes"],
+  "properties": {
+    "universes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "description", "status", "color", "icon"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/universeId" },
+          "name": { "$ref": "common.schema.json#/$defs/text" },
+          "description": { "$ref": "common.schema.json#/$defs/text" },
+          "status": { "enum": ["ativo", "em-formacao"] },
+          "color": { "$ref": "common.schema.json#/$defs/hexColor" },
+          "icon": { "$ref": "common.schema.json#/$defs/icon" }
+        }
+      }
+    }
+  }
+}

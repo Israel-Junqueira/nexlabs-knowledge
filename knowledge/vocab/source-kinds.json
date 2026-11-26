@@ -1,0 +1,12 @@
+{
+  "kinds": [
+    { "id": "vendor-docs", "description": "Documentação publicada pelo fornecedor (ex.: docs.aws.amazon.com)." },
+    { "id": "standard", "description": "Texto de um padrão público (ex.: RFC)." },
+    { "id": "announcement", "description": "Anúncio, nota de versão ou registro de mudanças publicado pelo responsável." },
+    { "id": "historical-record", "description": "Registro histórico datado (ex.: página arquivada, documento de época)." },
+    { "id": "study-material", "description": "Material de estudo: curso, resumo de aula, anotações." },
+    { "id": "lab-record", "description": "Registro de um laboratório executado (passos, saídas, condições)." },
+    { "id": "article", "description": "Artigo ou publicação técnica (pode trazer pesquisa original ou síntese de terceiros)." },
+    { "id": "other", "description": "Outro tipo de documento citável." }
+  ]
+}

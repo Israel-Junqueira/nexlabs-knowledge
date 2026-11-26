@@ -1,0 +1,10 @@
+{
+  "id": "concept:fermentacao",
+  "kind": "concept",
+  "name": "Fermentação",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/demo-fundamentos",
+  "summary": "Transformação feita por microrganismos.",
+  "icon": "sparkle"
+}
