@@ -1,0 +1,126 @@
+{
+  "executedAt": "2026-11-26T03:02:30.145Z",
+  "dist": "baseline/build-publicado",
+  "results": [
+    {
+      "id": "I01",
+      "desc": "Carrega sem erros de página nem de console",
+      "ok": true,
+      "ms": 2730
+    },
+    {
+      "id": "I02",
+      "desc": "Visão inicial: núcleo + 5 grupos (6 nós) e minimapa visível",
+      "ok": true,
+      "ms": 2714
+    },
+    {
+      "id": "I03",
+      "desc": "Hover em grupo mostra tooltip com a descrição",
+      "ok": true,
+      "ms": 3300
+    },
+    {
+      "id": "I04",
+      "desc": "Clique em grupo expande tecnologias, abre painel, atualiza trilha e endereço",
+      "ok": true,
+      "ms": 4747
+    },
+    {
+      "id": "I05",
+      "desc": "Botão de recolher no grupo esconde as tecnologias",
+      "ok": true,
+      "ms": 6146
+    },
+    {
+      "id": "I06",
+      "desc": "Caminho completo até o detalhamento: Delegação DNS (NS)",
+      "ok": true,
+      "ms": 12443
+    },
+    {
+      "id": "I07",
+      "desc": "Botão Voltar retorna à seleção anterior",
+      "ok": true,
+      "ms": 7977
+    },
+    {
+      "id": "I08",
+      "desc": "Esc volta um nível",
+      "ok": true,
+      "ms": 7914
+    },
+    {
+      "id": "I09",
+      "desc": "Busca: botão abre, \"anycast\" encontra resultados, Enter seleciona",
+      "ok": true,
+      "ms": 4882
+    },
+    {
+      "id": "I10",
+      "desc": "Atalho Ctrl+K abre a busca",
+      "ok": true,
+      "ms": 3231
+    },
+    {
+      "id": "I11",
+      "desc": "Diagrama do painel abre ampliado e Esc fecha",
+      "ok": true,
+      "ms": 7962
+    },
+    {
+      "id": "I12",
+      "desc": "Clique no rótulo de uma conexão explica a relação",
+      "ok": true,
+      "ms": 7343
+    },
+    {
+      "id": "I13",
+      "desc": "Selecionar CloudFront revela parceiros de relação (S3 e Edge Locations)",
+      "ok": true,
+      "ms": 6646
+    },
+    {
+      "id": "I14",
+      "desc": "Status \"Dominado\" atualiza o contador e persiste após recarregar",
+      "ok": true,
+      "ms": 9453
+    },
+    {
+      "id": "I15",
+      "desc": "Link direto #cloudfront abre o painel do CloudFront",
+      "ok": true,
+      "ms": 4727
+    },
+    {
+      "id": "I16",
+      "desc": "Legenda oculta e mostra um grupo",
+      "ok": true,
+      "ms": 4829
+    },
+    {
+      "id": "I17",
+      "desc": "Expandir tudo mostra as tecnologias; Recolher volta à visão inicial",
+      "ok": true,
+      "ms": 5986
+    },
+    {
+      "id": "I18",
+      "desc": "Contrastes: aparecem ao focar Route 53 e somem ao desligar",
+      "ok": true,
+      "ms": 7199
+    },
+    {
+      "id": "I19",
+      "desc": "Controles de zoom alteram a escala do mapa",
+      "ok": true,
+      "ms": 3272
+    },
+    {
+      "id": "I20",
+      "desc": "Fechar o painel (X) remove a seleção",
+      "ok": true,
+      "ms": 5510
+    }
+  ]
+}

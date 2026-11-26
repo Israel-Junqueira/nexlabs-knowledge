@@ -1,0 +1,59 @@
+# NEXLABS KNOWLEDGE — Explore. Connect. Understand.
+
+Plataforma visual de conhecimento em forma de grafo. Módulo 01: **AWS · Infraestrutura Global**.
+
+## Rodar
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # gera dist/index.html (arquivo único, abre em qualquer hospedagem estática)
+```
+
+## Stack
+
+React 19 · TypeScript · Vite · Tailwind CSS 4 · @xyflow/react (React Flow 12) · Framer Motion · Lucide · cmdk (busca no estilo shadcn/ui)
+Ícones oficiais: AWS Architecture Icons (versão 01/30/2026, via pacote `aws-icons`), em `src/assets/aws`.
+
+> Por que Vite e não Next.js nesta fase: a aplicação é 100% client-side (sem backend), e o build em arquivo único
+> permite publicar e abrir o site em qualquer lugar. A estrutura de pastas foi pensada para migrar para Next.js
+> (App Router) sem reescrever componentes quando houver backend.
+
+## Arquitetura
+
+```
+src/
+  domain/types.ts              modelo: KNode, KRelation, KContent, KnowledgeModule
+  content/
+    registry.ts                registro de módulos + índices (filhos, grupo, ancestrais, relações)
+    aws-global-infra/
+      nodes.ts                 grupos e nós (hierarquia via parent)
+      relations.ts             relações justificadas (contém, utiliza, Alias, ≠ …)
+      content.ts               aprofundamento por nó (essência, passos, labs, revisão…)
+  icons/                       ícones oficiais AWS + glyphs próprios (AZ, datacenter, anycast, 5G…)
+  diagrams/                    diagramas técnicos animados em SVG (kit + 20 diagramas)
+  graph/
+    layout.ts                  layout radial "galáxia" com espaço proporcional às folhas visíveis
+    useTween.ts                animação de posições na expansão/recolhimento
+    nodes.tsx / edges.tsx      nós (raiz, grupo, tecnologia, conceito) e arestas (hierarquia, relação)
+    KnowledgeGraph.tsx         canvas, foco/hover, agregação de relações, câmera
+  state/store.tsx              navegação (expansão, seleção, histórico, filtros) + progresso (localStorage)
+  components/                  barra lateral, topo, painel de detalhes, busca, legenda, popover, modal
+```
+
+### Adicionar um novo universo (ex.: Redes)
+1. Crie `src/content/redes/{nodes,relations,content,index}.ts` seguindo o módulo AWS.
+2. Registre em `src/content/registry.ts`.
+3. Relações entre módulos usam os mesmos ids (ex.: `dns` pode se ligar a AWS e a Redes).
+
+## Fase 1 — entregue
+- Knowledge Graph radial com expansão progressiva (Módulo → Grupo → Tecnologia → Conceito → Detalhamento)
+- Hover com destaque de conexões e esmaecimento do resto; clique com câmera suave e painel contextual
+- Relações agregadas quando um lado está recolhido; clique na conexão explica a relação
+- Contrastes "não confundir" (seção 15 do resumo) ao focar um serviço
+- Busca ⌘K, filtros por grupo, voltar/Esc, breadcrumbs, link direto `#id-do-no`, minimapa
+- 20 diagramas animados (Region/AZ, CDN, DNS, delegação do lab, GA, Wavelength, Outposts, VPN×DX×Client VPN, SSM, Oracle…)
+- Status de revisão por nó (Novo / Estudando / Dominado) salvo no navegador
+
+## Próximas fases
+My Labs, Tech Comparisons dedicadas, simulado das 6 questões, flashcards, histórico.

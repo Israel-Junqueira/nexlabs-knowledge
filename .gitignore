@@ -1,0 +1,15 @@
+# dependências e builds
+node_modules/
+dist/
+tests/node_modules/
+tests/output/
+# segredos e configurações locais — nunca versionar
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*
+.aws/
+.DS_Store

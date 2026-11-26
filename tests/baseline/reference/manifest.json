@@ -1,0 +1,108 @@
+{
+  "generatedAt": "2026-11-26T02:53:08.968Z",
+  "viewportDefault": "1600x950",
+  "scenes": [
+    {
+      "name": "01-visao-inicial",
+      "viewport": "1600x950",
+      "sha256": "006db396dd96d4eef6e19f79dbd028c6e311260ab8d340e7dd40a66eba656a35",
+      "problems": []
+    },
+    {
+      "name": "02-hover-grupo-fisica",
+      "viewport": "1600x950",
+      "sha256": "c93cd8a35d68ddbd00804b77efac2fda907487c3fc82b0aac41a1755ad34cdac",
+      "problems": []
+    },
+    {
+      "name": "03-grupo-distribuicao",
+      "viewport": "1600x950",
+      "sha256": "bff6ae48e81195372687a546f7aa45a90922820f63f004d92f441a818368ade5",
+      "problems": []
+    },
+    {
+      "name": "04-route53",
+      "viewport": "1600x950",
+      "sha256": "4d6095e5f6fac68ec90c722768f095307680668e9101a9bc37a5371cea0b087a",
+      "problems": []
+    },
+    {
+      "name": "05-caminho-delegacao-dns",
+      "viewport": "1600x950",
+      "sha256": "068579dd48dbbd8fb6d932fc53cb4839109816b7d7ac20aea10341bbbc8c2f37",
+      "problems": []
+    },
+    {
+      "name": "06-cloudfront-relacoes",
+      "viewport": "1600x950",
+      "sha256": "bb4d0c967d400bdf8f9485d6011c8aa75d8165ad96c03bde7b6f80bcfc503c7a",
+      "problems": []
+    },
+    {
+      "name": "07-popover-relacao-alias",
+      "viewport": "1600x950",
+      "sha256": "f7d70ec9ef27df26485747d58eafd577e08568edbf943091ad8050d8568cb9db",
+      "problems": []
+    },
+    {
+      "name": "08-wavelength",
+      "viewport": "1600x950",
+      "sha256": "28bf49ca941ef64eae5414ec014c026e4c9b1be6983ea0f4fb8885c3ca155874",
+      "problems": []
+    },
+    {
+      "name": "09-availability-zones",
+      "viewport": "1600x950",
+      "sha256": "3e0b1af23bf2c91a0c95425c8d87780239695a951e2d189fb37497e7032edf86",
+      "problems": []
+    },
+    {
+      "name": "10-routing-policies",
+      "viewport": "1600x950",
+      "sha256": "77cb60925692e7a68bbc2a15d9301068383c1b738808b8869712d3102374f0a6",
+      "problems": []
+    },
+    {
+      "name": "11-expandir-tudo",
+      "viewport": "1600x950",
+      "sha256": "3be4a0dea4a72494e9a5a4afd8679b29f2a84a723e925875bb2107dd65d4e893",
+      "problems": []
+    },
+    {
+      "name": "12-busca-anycast",
+      "viewport": "1600x950",
+      "sha256": "b4a047b3cfabed58e11105a06f995d16df0a1b6c2d97c6145e0bb0e4e638c8cc",
+      "problems": []
+    },
+    {
+      "name": "13-modal-diagrama-cloudfront",
+      "viewport": "1600x950",
+      "sha256": "367be84dc62927d797971c95812ee1958fe4c170f7f7718777751ed33401fc78",
+      "problems": []
+    },
+    {
+      "name": "14-legenda-grupo-oculto",
+      "viewport": "1600x950",
+      "sha256": "bbaa8552be1adb7e378cfa46efb2a15dc6f80286de546d65155fae9244e63736",
+      "problems": []
+    },
+    {
+      "name": "15-esc-volta-nivel",
+      "viewport": "1600x950",
+      "sha256": "47592798672b0aa857af9dd7f81c448c579a1f3f17e32a3221039c11e0c3b39b",
+      "problems": []
+    },
+    {
+      "name": "16-laptop-visao-inicial",
+      "viewport": "1366x800",
+      "sha256": "094eb466ad1d1bf78f21b9136e28c464e212c255f5bf9882289f9f4a0516e7ae",
+      "problems": []
+    },
+    {
+      "name": "17-laptop-cloudfront",
+      "viewport": "1366x800",
+      "sha256": "bb1ed22cc74d808ee0a08b80afd2d22e69cd4d1021a36428e497786e0281850f",
+      "problems": []
+    }
+  ]
+}
