@@ -1,12 +1,12 @@
 // Lê o M01 atual (somente leitura) e imprime como JSON. Usado pelo extrator e pelos testes.
 import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const base = join(resolve(dirname(fileURLToPath(import.meta.url)), '../../..'), 'src/content/aws-global-infra')
-const { nodes, groups } = await import(join(base, 'nodes.ts'))
-const { relations } = await import(join(base, 'relations.ts'))
-const { content } = await import(join(base, 'content.ts'))
+const { nodes, groups } = await import(pathToFileURL(join(base, 'nodes.ts')).href)
+const { relations } = await import(pathToFileURL(join(base, 'relations.ts')).href)
+const { content } = await import(pathToFileURL(join(base, 'content.ts')).href)
 // index.ts importa sem extensão e não pode ser carregado direto; os metadados do módulo são lidos do texto.
 const index = readFileSync(join(base, 'index.ts'), 'utf8')
 const str = (key) => /'((?:[^'\\]|\\.)*)'/.exec(index.slice(index.indexOf(`${key}:`)))[1]
