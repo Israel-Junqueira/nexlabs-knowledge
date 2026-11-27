@@ -1,0 +1,10 @@
+{
+  "id": "aws:route53-alias-record",
+  "kind": "feature",
+  "name": "Alias",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Nome → recurso AWS",
+  "icon": "record"
+}

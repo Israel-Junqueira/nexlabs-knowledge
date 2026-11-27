@@ -1,0 +1,10 @@
+{
+  "id": "aws:route53-hosted-zone",
+  "kind": "resource",
+  "name": "Hosted Zones",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Contêiner dos registros DNS de um domínio.",
+  "icon": "r53-hosted-zone"
+}

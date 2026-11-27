@@ -1,4 +1,550 @@
 {
-  "issued": [],
+  "issued": [
+    {
+      "id": "nx:universe/infra-global-aws",
+      "type": "universe",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "nx:universe/fundamentos",
+      "type": "universe",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "nx:universe/computacao-aws",
+      "type": "universe",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "nx:universe/armazenamento-aws",
+      "type": "universe",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "nx:universe/redes-aws",
+      "type": "universe",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "nx:universe/seguranca-aws",
+      "type": "universe",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "nx:module/m01-infra-global",
+      "type": "module",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01",
+      "type": "module-key",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "src:m01-resumo-infra-global",
+      "type": "source",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:region",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:region-code",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:region-us-east-1",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:region-sa-east-1",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:region-eu-west-1",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "concept:recuperacao-de-desastres",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:availability-zone",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "concept:isolamento-de-falhas",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:multi-az",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:point-of-presence",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:edge-location",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:global-network",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "concept:cabos-submarinos",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:route53",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "std:dns",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:route53-hosted-zone",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:route53-public-hosted-zone",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "std:dns-delegation",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "std:dns-record",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "std:dns-record-a",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "std:dns-record-aaaa",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "std:dns-record-cname",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:route53-alias-record",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:route53-routing-policy",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:route53-simple-routing",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:route53-weighted-routing",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:route53-latency-routing",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:route53-failover-routing",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:route53-geolocation-routing",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:route53-geoproximity-routing",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:route53-multivalue-routing",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:route53-health-check",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:cloudfront",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "concept:cache-na-borda",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:cloudfront-origin",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:s3-website-endpoint",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:s3-rest-endpoint",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:cloudfront-origin-access-control",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:s3-transfer-acceleration",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:global-accelerator",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:global-accelerator-endpoint",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:outposts",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:outposts-service-link",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:outposts-local-gateway",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:wavelength",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "concept:estacao-radio-base",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:wavelength-zone",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:local-zones",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:site-to-site-vpn",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "std:ipsec",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:direct-connect",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:client-vpn",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:systems-manager",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:ssm-managed-node",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:ssm-session-manager",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:ssm-port-forwarding",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:ssm-run-command",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:ssm-patch-manager",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:ssm-inventory",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:ssm-fleet-manager",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:s3",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:certificate-manager",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:ec2",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:elastic-load-balancing",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:vpc",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:application-load-balancer",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:network-load-balancer",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:ebs",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:rds",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "aws:dynamodb",
+      "type": "entity",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/root",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/g-fisica",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/region-independence",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/az-datacenters",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/az-network",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/edge-cache",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/private-backbone",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/third-party-path",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/g-distribuicao",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/cf-https",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/s3ta-edge-entry",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/s3ta-backbone",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/ga-anycast",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/ga-pop-entry",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/ga-not-hosting",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/ga-ipv4-cost",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/g-hibrida",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/op-hardware",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/op-responsibility",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/op-formats",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/wl-transport",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/wl-parent-region",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/wl-use-cases",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/g-conectividade",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/s2s-net-to-net",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/dx-dedicated",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/dx-not-vpn",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/cvpn-remote",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/oracle-scenario",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    },
+    {
+      "id": "m01/g-apoio",
+      "type": "local",
+      "issuedOn": "2026-11-26"
+    }
+  ],
   "retired": []
 }

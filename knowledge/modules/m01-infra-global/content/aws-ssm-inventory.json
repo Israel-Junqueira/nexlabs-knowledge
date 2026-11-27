@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:ssm-inventory",
+  "validation": "proposed",
+  "essence": "Consultar informações dos servidores gerenciados.",
+  "diagram": "ssm"
+}

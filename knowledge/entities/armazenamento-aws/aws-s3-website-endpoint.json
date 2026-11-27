@@ -1,0 +1,10 @@
+{
+  "id": "aws:s3-website-endpoint",
+  "kind": "feature",
+  "name": "S3 Website Endpoint",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/armazenamento-aws",
+  "summary": "Endpoint de hospedagem estática do S3.",
+  "icon": "s3-bucket"
+}

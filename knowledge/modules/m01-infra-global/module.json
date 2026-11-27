@@ -1,0 +1,86 @@
+{
+  "id": "nx:module/m01-infra-global",
+  "key": "m01",
+  "legacyId": "aws-global-infra",
+  "universe": "nx:universe/infra-global-aws",
+  "title": "Infraestrutura Global",
+  "tagline": "Regiões, borda, distribuição e conectividade híbrida",
+  "area": {
+    "id": "aws",
+    "label": "AWS Cloud",
+    "icon": "aws-cloud"
+  },
+  "root": "m01/root",
+  "legacyExpectedCount": 95,
+  "structure": [
+    {
+      "id": "m01/root",
+      "kind": "root",
+      "label": "Infraestrutura Global",
+      "icon": "aws-cloud",
+      "summary": "Infraestrutura física distribuída pelo mundo para aproximar aplicações dos usuários.",
+      "order": 0,
+      "legacyKey": "infra-global"
+    },
+    {
+      "id": "m01/g-fisica",
+      "kind": "group",
+      "parent": "m01/root",
+      "label": "Infraestrutura física global",
+      "short": "Física global",
+      "color": "#01A88D",
+      "icon": "globe",
+      "summary": "Regiões, zonas, pontos de presença e a rede que conecta tudo.",
+      "order": 1,
+      "legacyKey": "g-fisica"
+    },
+    {
+      "id": "m01/g-distribuicao",
+      "kind": "group",
+      "parent": "m01/root",
+      "label": "Distribuição e acesso global",
+      "short": "Distribuição",
+      "color": "#9D6BFF",
+      "icon": "distribution",
+      "summary": "DNS, CDN e aceleração de tráfego pela borda AWS.",
+      "order": 2,
+      "legacyKey": "g-distribuicao"
+    },
+    {
+      "id": "m01/g-hibrida",
+      "kind": "group",
+      "parent": "m01/root",
+      "label": "Infraestrutura híbrida e Edge",
+      "short": "Híbrida & Edge",
+      "color": "#F58536",
+      "icon": "edge",
+      "summary": "Levar infraestrutura AWS para o cliente, para as operadoras e para perto das cidades.",
+      "order": 3,
+      "legacyKey": "g-hibrida"
+    },
+    {
+      "id": "m01/g-conectividade",
+      "kind": "group",
+      "parent": "m01/root",
+      "label": "Conectividade híbrida",
+      "short": "Conectividade",
+      "color": "#F0468F",
+      "icon": "hybrid",
+      "summary": "Como conectar redes, pessoas e servidores locais à AWS.",
+      "order": 4,
+      "legacyKey": "g-conectividade"
+    },
+    {
+      "id": "m01/g-apoio",
+      "kind": "group",
+      "parent": "m01/root",
+      "label": "Serviços AWS conectados",
+      "short": "Serviços conectados",
+      "color": "#6B9BD8",
+      "icon": "layers",
+      "summary": "Serviços que aparecem nas arquiteturas deste módulo.",
+      "order": 5,
+      "legacyKey": "g-apoio"
+    }
+  ]
+}

@@ -1,0 +1,252 @@
+{
+  "module": "m01",
+  "topics": [
+    {
+      "id": "m01/region-independence",
+      "parent": "aws:region",
+      "label": "Independência geográfica",
+      "summary": "Cada região é independente das outras.",
+      "icon": "isolation",
+      "order": 2,
+      "legacyKey": "region-independence",
+      "nodeKind": "concept"
+    },
+    {
+      "id": "m01/az-datacenters",
+      "parent": "aws:availability-zone",
+      "label": "Datacenters independentes",
+      "summary": "Cada AZ tem infraestrutura independente.",
+      "icon": "datacenter",
+      "order": 1,
+      "legacyKey": "az-datacenters",
+      "nodeKind": "concept"
+    },
+    {
+      "id": "m01/az-network",
+      "parent": "aws:availability-zone",
+      "label": "Rede de baixa latência",
+      "summary": "AZs conectadas por rede de alta capacidade e baixa latência.",
+      "icon": "fiber",
+      "order": 3,
+      "legacyKey": "az-network",
+      "nodeKind": "concept"
+    },
+    {
+      "id": "m01/edge-cache",
+      "parent": "aws:edge-location",
+      "label": "Conteúdo perto do usuário",
+      "summary": "Reduz a distância que os dados percorrem.",
+      "icon": "cache",
+      "order": 1,
+      "legacyKey": "edge-cache",
+      "nodeKind": "concept",
+      "relatedEntities": [
+        "concept:cache-na-borda"
+      ]
+    },
+    {
+      "id": "m01/private-backbone",
+      "parent": "aws:global-network",
+      "label": "Rede privada global",
+      "summary": "Rede otimizada da AWS após a entrada do tráfego.",
+      "icon": "fiber",
+      "order": 1,
+      "legacyKey": "private-backbone",
+      "nodeKind": "concept"
+    },
+    {
+      "id": "m01/third-party-path",
+      "parent": "aws:global-network",
+      "label": "Primeiro trecho: redes de terceiros",
+      "summary": "Do usuário até a AWS o tráfego pode passar por outras redes.",
+      "icon": "internet",
+      "order": 3,
+      "legacyKey": "third-party-path",
+      "nodeKind": "concept"
+    },
+    {
+      "id": "m01/cf-https",
+      "parent": "aws:cloudfront",
+      "label": "HTTPS com ACM",
+      "summary": "Certificado do ACM em us-east-1 para o CloudFront.",
+      "icon": "acm",
+      "order": 3,
+      "legacyKey": "cf-https",
+      "nodeKind": "concept",
+      "lab": "studied"
+    },
+    {
+      "id": "m01/s3ta-edge-entry",
+      "parent": "aws:s3-transfer-acceleration",
+      "label": "Entrada por ponto próximo",
+      "summary": "O upload entra na AWS perto do usuário.",
+      "icon": "edge-location",
+      "order": 1,
+      "legacyKey": "s3ta-edge-entry",
+      "nodeKind": "concept"
+    },
+    {
+      "id": "m01/s3ta-backbone",
+      "parent": "aws:s3-transfer-acceleration",
+      "label": "Transporte pela rede AWS",
+      "summary": "A rede global leva os dados até a região do bucket.",
+      "icon": "fiber",
+      "order": 2,
+      "legacyKey": "s3ta-backbone",
+      "nodeKind": "concept"
+    },
+    {
+      "id": "m01/ga-anycast",
+      "parent": "aws:global-accelerator",
+      "label": "2 IPs estáticos Anycast",
+      "summary": "Pontos de entrada redundantes e fixos.",
+      "icon": "anycast",
+      "order": 1,
+      "legacyKey": "ga-anycast",
+      "nodeKind": "concept",
+      "mono": "2 × IPv4"
+    },
+    {
+      "id": "m01/ga-pop-entry",
+      "parent": "aws:global-accelerator",
+      "label": "Entrada no PoP próximo",
+      "summary": "O tráfego entra na AWS no ponto de presença mais próximo.",
+      "icon": "pop",
+      "order": 2,
+      "legacyKey": "ga-pop-entry",
+      "nodeKind": "concept"
+    },
+    {
+      "id": "m01/ga-not-hosting",
+      "parent": "aws:global-accelerator",
+      "label": "Não hospeda a aplicação",
+      "summary": "Ele só recebe e encaminha o tráfego.",
+      "icon": "info",
+      "order": 4,
+      "legacyKey": "ga-not-hosting",
+      "nodeKind": "concept"
+    },
+    {
+      "id": "m01/ga-ipv4-cost",
+      "parent": "aws:global-accelerator",
+      "label": "IPv4 público é cobrado",
+      "summary": "IPv4 público é escasso e a AWS cobra por ele.",
+      "icon": "coin",
+      "order": 5,
+      "legacyKey": "ga-ipv4-cost",
+      "nodeKind": "concept"
+    },
+    {
+      "id": "m01/op-hardware",
+      "parent": "aws:outposts",
+      "label": "Hardware da AWS",
+      "summary": "Fornecido e gerenciado pela AWS. Não é qualquer servidor Dell/HP.",
+      "icon": "outposts-rack",
+      "order": 1,
+      "legacyKey": "op-hardware",
+      "nodeKind": "concept"
+    },
+    {
+      "id": "m01/op-responsibility",
+      "parent": "aws:outposts",
+      "label": "Responsabilidades do cliente",
+      "summary": "Espaço, energia, refrigeração e segurança física.",
+      "icon": "building",
+      "order": 4,
+      "legacyKey": "op-responsibility",
+      "nodeKind": "concept"
+    },
+    {
+      "id": "m01/op-formats",
+      "parent": "aws:outposts",
+      "label": "Rack e Server",
+      "summary": "Formatos: Outposts Rack e Outposts Server.",
+      "icon": "outposts-servers",
+      "order": 5,
+      "legacyKey": "op-formats",
+      "nodeKind": "concept",
+      "needsDepth": true
+    },
+    {
+      "id": "m01/wl-transport",
+      "parent": "aws:wavelength",
+      "label": "Rede de transporte",
+      "summary": "Fibra óptica ou rádio levam o tráfego ao destino.",
+      "icon": "fiber",
+      "order": 2,
+      "legacyKey": "wl-transport",
+      "nodeKind": "concept"
+    },
+    {
+      "id": "m01/wl-parent-region",
+      "parent": "aws:wavelength",
+      "label": "Região principal",
+      "summary": "Serviços compatíveis como RDS e DynamoDB.",
+      "icon": "region",
+      "order": 4,
+      "legacyKey": "wl-parent-region",
+      "nodeKind": "concept"
+    },
+    {
+      "id": "m01/wl-use-cases",
+      "parent": "aws:wavelength",
+      "label": "Casos de uso",
+      "summary": "Carros conectados, AR/VR, jogos…",
+      "icon": "sparkle",
+      "order": 5,
+      "legacyKey": "wl-use-cases",
+      "nodeKind": "concept"
+    },
+    {
+      "id": "m01/s2s-net-to-net",
+      "parent": "aws:site-to-site-vpn",
+      "label": "Rede ↔ rede",
+      "summary": "Conecta a rede da empresa inteira, não um usuário.",
+      "icon": "vpn-connection",
+      "order": 2,
+      "legacyKey": "s2s-net-to-net",
+      "nodeKind": "concept"
+    },
+    {
+      "id": "m01/dx-dedicated",
+      "parent": "aws:direct-connect",
+      "label": "Link dedicado",
+      "summary": "Previsível e para maior escala.",
+      "icon": "fiber",
+      "order": 1,
+      "legacyKey": "dx-dedicated",
+      "nodeKind": "concept"
+    },
+    {
+      "id": "m01/dx-not-vpn",
+      "parent": "aws:direct-connect",
+      "label": "Não é \"VPN mais rápida\"",
+      "summary": "É outro tipo de conectividade, não uma VPN.",
+      "icon": "info",
+      "order": 2,
+      "legacyKey": "dx-not-vpn",
+      "nodeKind": "concept"
+    },
+    {
+      "id": "m01/cvpn-remote",
+      "parent": "aws:client-vpn",
+      "label": "Funcionário remoto",
+      "summary": "Acesso a recursos privados de qualquer lugar.",
+      "icon": "laptop",
+      "order": 1,
+      "legacyKey": "cvpn-remote",
+      "nodeKind": "concept"
+    },
+    {
+      "id": "m01/oracle-scenario",
+      "parent": "m01/g-conectividade",
+      "label": "Cenário Oracle + DBeaver",
+      "summary": "Devs remotos acessando Oracle em Windows Server: 3 opções.",
+      "icon": "database",
+      "order": 5,
+      "legacyKey": "oracle-scenario",
+      "nodeKind": "service",
+      "lab": "studied"
+    }
+  ]
+}

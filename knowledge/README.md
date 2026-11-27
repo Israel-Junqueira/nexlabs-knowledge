@@ -1,7 +1,8 @@
 # knowledge/ — catálogo de conhecimento do NEXLABS
 
-Dados do catálogo global (A3). O app ainda **não** lê esta pasta: até a A3.3 o M01 continua vindo de `src/content/`.
-Na A3.1 só existem os contratos, os vocabulários e os arquivos de dados vazios.
+Dados do catálogo global (A3). O app ainda **não** lê esta pasta: até a A3.4 o M01 continua vindo de `src/content/`.
+Desde a A3.2, a pasta contém o M01 extraído (6 universos, 65 entidades `active`, 5 `sketch`, 24 relações do catálogo e o módulo `m01-infra-global`).
+Os arquivos do M01 são gerados por `tools/knowledge/migration/extract-m01.mjs` a partir da classificação aprovada; não edite à mão sem atualizar a classificação.
 
 | Caminho | Conteúdo |
 | --- | --- |
@@ -14,6 +15,6 @@ Na A3.1 só existem os contratos, os vocabulários e os arquivos de dados vazios
 | `sources.json` | Fontes citáveis (o tipo descreve o documento; a qualidade fica em cada evidência) |
 | `decisions/homonyms.json` | Decisões sobre pares com nome, alias ou sigla parecidos |
 | `ids-ledger.json` | Todo id emitido e todo id aposentado (nenhum id é reutilizado) |
-| `modules/<slug>/` | `module.json` (estrutura local), `appearances.json`, `topics.json`, `relations.json`, `legacy-ids.json`, `content/` |
+| `modules/<slug>/` | `module.json` (estrutura local e `legacyId`), `appearances.json` (com `display.nodeKind`), `topics.json` (com `nodeKind` e `relatedEntities`), `relations.json` (arestas exibidas: `ref` ou locais com `represents` e `presentationIssue`), `legacy-ids.json`, `content/` |
 
 Validação: `cd tools/knowledge && npm ci && npm run validate` (ver `tools/knowledge/README.md`).

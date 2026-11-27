@@ -1,0 +1,10 @@
+{
+  "id": "aws:ssm-managed-node",
+  "kind": "resource",
+  "name": "Managed Nodes",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "EC2 e servidores locais registrados no SSM.",
+  "icon": "servers"
+}

@@ -1,0 +1,10 @@
+{
+  "module": "m01",
+  "subject": "m01/cf-https",
+  "validation": "proposed",
+  "essence": "HTTPS no CloudFront com certificado do ACM — que precisa estar em us-east-1.",
+  "diagram": "cloudfront",
+  "review": [
+    "Pegadinha clássica: certificado para CloudFront = região us-east-1."
+  ]
+}

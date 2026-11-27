@@ -109,3 +109,61 @@ O validador SHALL rodar com `npm ci` e `npm run validate` em `tools/knowledge/`,
 #### Scenario: Build do app
 - **WHEN** o app é construído depois da A3.1
 - **THEN** `dist/index.html` MUST ter o mesmo SHA-256 de antes da A3.1
+
+### Requirement: Arestas exibidas pelo módulo
+O arquivo `relations.json` de cada módulo SHALL listar as arestas que o módulo exibe, cada uma como referência direta a uma relação do catálogo (`ref`) ou como aresta local. Relações do catálogo MUST NOT aparecer num módulo sem estarem listadas nele.
+
+#### Scenario: Referência a relação inexistente
+- **WHEN** uma aresta `ref` aponta para uma relação que não está em `relations/catalog.json`
+- **THEN** o validador MUST recusar
+
+### Requirement: Representação legada e pendências visuais
+Uma aresta local MAY declarar em `represents` as relações do catálogo que ela apresenta do jeito legado; esse mapeamento MUST NOT validar a aresta nem alterar a relação do catálogo. Uma aresta com `presentationIssue` MUST NOT ser `validated`.
+
+#### Scenario: Pendência visual marcada como validada
+- **WHEN** uma aresta com `presentationIssue` está `validated`
+- **THEN** o validador MUST recusar
+
+#### Scenario: Represents não valida a aresta
+- **WHEN** uma aresta local `validated` sem afirmações próprias representa uma relação do catálogo
+- **THEN** o validador MUST recusar por falta de afirmações
+
+### Requirement: Tipo visual do nó e id legado do módulo
+Aparições (`display.nodeKind`) e tópicos (`nodeKind`) SHALL aceitar apenas `service`, `concept` e `detail`; `root` e `group` SHALL ficar só em `structure[].kind`. Um módulo com `legacyId` SHALL ter `nodeKind` em todas as aparições e tópicos.
+
+#### Scenario: Valor de estrutura em nodeKind
+- **WHEN** uma aparição usa `nodeKind: root`
+- **THEN** o validador MUST recusar
+
+#### Scenario: Módulo legado sem nodeKind
+- **WHEN** um módulo com `legacyId` tem uma aparição sem `display.nodeKind`
+- **THEN** o validador MUST recusar
+
+### Requirement: Ligação de tópicos ao catálogo
+Tópicos MAY declarar `relatedEntities` com entidades do catálogo. O campo SHALL apenas ligar o tópico ao catálogo: MUST NOT criar aresta visual nem progresso. Referências inexistentes MUST ser recusadas.
+
+#### Scenario: Entidade inexistente
+- **WHEN** um tópico aponta em `relatedEntities` para uma entidade que não existe
+- **THEN** o validador MUST recusar
+
+### Requirement: Verbos serves-as e points-to
+O vocabulário SHALL definir `serves-as` (A pode atuar como B: possibilidade de configuração, não fluxo de tráfego) e `points-to` (A aponta, por resolução de nomes, para B: resposta do DNS, não encaminhamento de tráfego).
+
+#### Scenario: Verbo removido do vocabulário
+- **WHEN** uma relação usa `serves-as` ou `points-to` e o verbo não está no vocabulário
+- **THEN** o validador MUST recusar
+
+### Requirement: M01 no catálogo
+O M01 SHALL estar em `knowledge/` conforme a classificação aprovada em 2026-11-26: 65 entidades `active`, 24 tópicos, 6 estruturas, 5 `sketch` sem aparição, conteúdo ou progresso, 24 relações do catálogo e 36 arestas exibidas (15 `ref`, 7 com `represents`, 14 só locais). Cada campo de cada nó, grupo, conteúdo e aresta do M01 atual SHALL estar preservado.
+
+#### Scenario: Chaves antigas
+- **WHEN** o mapa `legacy-ids.json` do M01 é conferido
+- **THEN** ele MUST conter as 95 chaves antigas, um para um
+
+#### Scenario: Nada validado na extração
+- **WHEN** a extração termina
+- **THEN** nenhuma entidade, relação, aresta ou conteúdo MUST estar `validated` e nenhuma afirmação ou evidência MUST ter sido criada
+
+#### Scenario: Campo alterado na extração
+- **WHEN** um texto do M01 extraído difere do M01 atual
+- **THEN** o teste de completude MUST falhar

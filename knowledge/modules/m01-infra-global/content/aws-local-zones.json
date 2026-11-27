@@ -1,0 +1,9 @@
+{
+  "module": "m01",
+  "subject": "aws:local-zones",
+  "validation": "proposed",
+  "essence": "Infraestrutura AWS localizada próxima a grandes centros urbanos.",
+  "diagram": "local-zones",
+  "depthNote": "O resumo lista Local Zones na infraestrutura de borda, mas não explica funcionamento nem casos de uso.",
+  "officialNote": "Pela documentação oficial, uma Local Zone é uma extensão de uma Region, mais perto de grandes centros populacionais."
+}

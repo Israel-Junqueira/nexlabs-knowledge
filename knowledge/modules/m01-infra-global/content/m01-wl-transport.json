@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "m01/wl-transport",
+  "validation": "proposed",
+  "essence": "As antenas se ligam à rede de transporte (fibra ou rádio), que encaminha o tráfego.",
+  "diagram": "wavelength"
+}

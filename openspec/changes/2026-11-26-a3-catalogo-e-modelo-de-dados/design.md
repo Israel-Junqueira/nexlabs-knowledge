@@ -29,6 +29,16 @@ Desenho aprovado em 2026-11-26 (documento da A3, revisão 3). A A3.1 entrega a b
 - **Ícones e diagramas checados contra o app.** O validador lê (sem alterar) `src/assets/aws`, `src/icons/index.tsx` e `src/diagrams/index.tsx`. Um teste prova que todos os ícones e os 20 diagramas usados hoje pelo M01 seriam aceitos.
 - **Fixture fictícia fora da AWS.** `tools/knowledge/test/fixtures/base` (cozinha, namespace `demo`) exercita todos os contratos e prova que o modelo não depende da AWS. Nunca é publicada.
 
+## Decisions (A3.2, aprovadas em 2026-11-26)
+
+- **Classificação dos 95 nós** (documento https://claude.ai/artifact/5Whs2hkk1AsnJYciXFWiGg, revisão 2): 65 entidades, 24 tópicos, 6 estruturas; 6 universos; 5 sketches; decisões E1 a E9.
+- **E1: `nodeKind` e `legacyId`.** Preservam o tipo visual de cada nó e o id antigo do módulo. `root` e `group` continuam só em `structure[].kind`.
+- **E9a: o módulo declara as arestas que exibe.** Sem isso, o M01 mudaria quando outro módulo criasse relações entre entidades dele, e não haveria como corrigir a semântica no catálogo sem mudar o desenho. `represents` é só mapeamento; `presentationIssue` registra as 10 arestas com apresentação legada imprecisa (#13 a #19, #22, #28, #29) para correção visual futura.
+- **#13 representa só `uses` a rede global.** A explicação da aresta cita o endpoint como destino, mas a aresta liga o Global Accelerator à rede global; o encaminhamento ao endpoint fica só no catálogo.
+- **E9b: `relatedEntities`** liga `edge-cache` a `concept:cache-na-borda` sem aresta nova.
+- **E9c: `serves-as` e `points-to`** corrigem #14/#15 (tipos de endpoint) e #16/#17/#19 (resolução DNS por Alias).
+- **Extração por script determinístico** (`tools/knowledge/migration/extract-m01.mjs`) a partir de `m01-classification.json`, lendo o M01 atual só para leitura; o teste de completude compara campo a campo com o M01.
+
 ## Risks / Trade-offs
 
 - [Leitura dos ícones e diagramas por expressão regular no código do app] → Coberta por teste que compara com tudo o que o M01 usa hoje; se o formato de `src/icons/index.tsx` mudar, o teste falha.

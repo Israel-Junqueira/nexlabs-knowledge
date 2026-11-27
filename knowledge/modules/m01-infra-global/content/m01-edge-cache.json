@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "m01/edge-cache",
+  "validation": "proposed",
+  "essence": "Conteúdo armazenado perto do usuário reduz a distância que os dados percorrem.",
+  "diagram": "edge"
+}

@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "concept:isolamento-de-falhas",
+  "validation": "proposed",
+  "essence": "As AZs são isoladas para que uma falha não derrube as outras.",
+  "diagram": "region-az"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "concept:recuperacao-de-desastres",
+  "kind": "concept",
+  "name": "Disaster Recovery",
+  "acronyms": [
+    "DR"
+  ],
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/fundamentos",
+  "summary": "Recursos em outra região mantêm a aplicação disponível.",
+  "icon": "dr"
+}

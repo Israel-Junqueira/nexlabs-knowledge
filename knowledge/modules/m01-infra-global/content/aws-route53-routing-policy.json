@@ -1,0 +1,44 @@
+{
+  "module": "m01",
+  "subject": "aws:route53-routing-policy",
+  "validation": "proposed",
+  "essence": "Regras que decidem qual resposta o Route 53 devolve para cada consulta.",
+  "diagram": "routing",
+  "table": [
+    {
+      "key": "Simple",
+      "value": "Um destino",
+      "icon": "pol-simple"
+    },
+    {
+      "key": "Weighted",
+      "value": "Distribui conforme pesos",
+      "icon": "pol-weighted"
+    },
+    {
+      "key": "Latency-based",
+      "value": "Menor latência estimada",
+      "icon": "pol-latency"
+    },
+    {
+      "key": "Failover",
+      "value": "Principal ou secundário conforme a saúde",
+      "icon": "pol-failover"
+    },
+    {
+      "key": "Geolocation",
+      "value": "Localização geográfica do usuário",
+      "icon": "pol-geolocation"
+    },
+    {
+      "key": "Geoproximity",
+      "value": "Proximidade + ajustes de direcionamento",
+      "icon": "pol-geoproximity"
+    },
+    {
+      "key": "Multivalue Answer",
+      "value": "Múltiplos valores, com health checks",
+      "icon": "pol-multivalue"
+    }
+  ]
+}

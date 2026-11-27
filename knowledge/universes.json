@@ -1,3 +1,52 @@
 {
-  "universes": []
+  "universes": [
+    {
+      "id": "nx:universe/infra-global-aws",
+      "name": "Infraestrutura Global AWS",
+      "description": "Como a AWS distribui e conecta sua infraestrutura pelo mundo: regiões, borda, distribuição e conectividade híbrida.",
+      "status": "ativo",
+      "color": "#01A88D",
+      "icon": "globe"
+    },
+    {
+      "id": "nx:universe/fundamentos",
+      "name": "Fundamentos",
+      "description": "Conceitos e padrões independentes de fornecedor, reutilizáveis entre domínios. Não é depósito genérico.",
+      "status": "em-formacao",
+      "color": "#6B9BD8",
+      "icon": "layers"
+    },
+    {
+      "id": "nx:universe/computacao-aws",
+      "name": "Computação AWS",
+      "description": "Serviços de computação da AWS.",
+      "status": "em-formacao",
+      "color": "#F58536",
+      "icon": "ec2"
+    },
+    {
+      "id": "nx:universe/armazenamento-aws",
+      "name": "Armazenamento AWS",
+      "description": "Serviços de armazenamento da AWS.",
+      "status": "em-formacao",
+      "color": "#9D6BFF",
+      "icon": "s3"
+    },
+    {
+      "id": "nx:universe/redes-aws",
+      "name": "Redes AWS",
+      "description": "Serviços de rede da AWS.",
+      "status": "em-formacao",
+      "color": "#F0468F",
+      "icon": "vpc"
+    },
+    {
+      "id": "nx:universe/seguranca-aws",
+      "name": "Segurança AWS",
+      "description": "Serviços de segurança da AWS.",
+      "status": "em-formacao",
+      "color": "#6B9BD8",
+      "icon": "acm"
+    }
+  ]
 }

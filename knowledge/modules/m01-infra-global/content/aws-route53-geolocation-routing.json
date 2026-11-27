@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:route53-geolocation-routing",
+  "validation": "proposed",
+  "essence": "Considera a localização geográfica do usuário.",
+  "diagram": "routing"
+}

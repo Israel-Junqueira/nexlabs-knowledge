@@ -1,0 +1,23 @@
+{
+  "module": "m01",
+  "subject": "aws:route53-public-hosted-zone",
+  "validation": "proposed",
+  "essence": "Zona pública do Route 53 que responde na internet pelo subdomínio aws.nexlabs.com.br.",
+  "diagram": "delegation",
+  "steps": [
+    "nexlabs.com.br é gerenciado no Cloudflare",
+    "Route 53 cria a zona aws.nexlabs.com.br",
+    "Cloudflare delega o subdomínio com registros NS",
+    "Registros A/Alias apontam para o bucket S3"
+  ],
+  "practice": {
+    "status": "done",
+    "title": "Lab · Hosted Zone pública",
+    "items": [
+      "Zona pública aws.nexlabs.com.br criada",
+      "NS do Route 53 cadastrados no Cloudflare",
+      "Registros A e Alias",
+      "Bucket S3 de hospedagem estática associado"
+    ]
+  }
+}

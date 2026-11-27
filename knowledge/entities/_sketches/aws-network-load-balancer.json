@@ -1,0 +1,16 @@
+{
+  "id": "aws:network-load-balancer",
+  "kind": "service",
+  "name": "Network Load Balancer",
+  "acronyms": [
+    "NLB"
+  ],
+  "presence": "sketch",
+  "validation": "proposed",
+  "mentionedIn": [
+    {
+      "module": "m01",
+      "note": "citado como endpoint do Global Accelerator (ga-endpoints, relação #15)"
+    }
+  ]
+}

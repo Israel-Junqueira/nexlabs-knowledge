@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:ssm-managed-node",
+  "validation": "proposed",
+  "essence": "Servidores EC2 e locais registrados no Systems Manager.",
+  "diagram": "ssm"
+}

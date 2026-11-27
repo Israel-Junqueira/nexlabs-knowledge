@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:route53-multivalue-routing",
+  "validation": "proposed",
+  "essence": "Retorna múltiplos valores, podendo considerar health checks.",
+  "diagram": "routing"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "aws:region-code",
+  "kind": "concept",
+  "name": "Códigos de região",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Cada região tem um código.",
+  "icon": "tag"
+}

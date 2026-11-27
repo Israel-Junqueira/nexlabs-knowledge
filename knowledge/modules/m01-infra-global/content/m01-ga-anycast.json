@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "m01/ga-anycast",
+  "validation": "proposed",
+  "essence": "Dois endereços IPv4 estáticos Anycast — redundância na entrada.",
+  "diagram": "ga"
+}

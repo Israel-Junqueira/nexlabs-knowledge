@@ -1,0 +1,6 @@
+{
+  "module": "m01",
+  "subject": "m01/ga-ipv4-cost",
+  "validation": "proposed",
+  "essence": "IPv4 público é um recurso escasso e a AWS cobra por endereços IPv4 públicos."
+}

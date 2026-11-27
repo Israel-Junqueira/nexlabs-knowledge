@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "m01/dx-not-vpn",
+  "validation": "proposed",
+  "essence": "Direct Connect não é \"uma VPN mais rápida\": é uma conexão dedicada, não um túnel pela internet.",
+  "diagram": "hybrid-conn"
+}

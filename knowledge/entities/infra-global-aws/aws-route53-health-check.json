@@ -1,0 +1,11 @@
+{
+  "id": "aws:route53-health-check",
+  "kind": "feature",
+  "name": "Health Checks",
+  "qualifier": "Route 53",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Verificam a saúde dos destinos (Failover, Multivalue).",
+  "icon": "pulse"
+}

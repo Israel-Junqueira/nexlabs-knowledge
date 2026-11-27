@@ -1,0 +1,11 @@
+{
+  "id": "aws:ssm-run-command",
+  "kind": "feature",
+  "name": "Run Command",
+  "qualifier": "Systems Manager",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Executar comandos remotamente.",
+  "icon": "ssm-run"
+}

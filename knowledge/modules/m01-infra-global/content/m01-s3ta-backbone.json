@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "m01/s3ta-backbone",
+  "validation": "proposed",
+  "essence": "A rede global da AWS leva os dados até a região de destino.",
+  "diagram": "s3ta"
+}

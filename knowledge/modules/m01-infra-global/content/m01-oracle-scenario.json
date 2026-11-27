@@ -1,0 +1,53 @@
+{
+  "module": "m01",
+  "subject": "m01/oracle-scenario",
+  "validation": "proposed",
+  "essence": "Oracle em Windows Server; 1 a 3 devs com DBeaver precisam acessar de casa.",
+  "diagram": "oracle",
+  "table": [
+    {
+      "key": "Opção 1",
+      "value": "VPN do firewall da própria empresa",
+      "icon": "firewall"
+    },
+    {
+      "key": "Opção 2",
+      "value": "AWS Client VPN + Site-to-Site VPN",
+      "icon": "client-vpn"
+    },
+    {
+      "key": "Opção 3",
+      "value": "Systems Manager com Port Forwarding",
+      "icon": "ssm-session"
+    }
+  ],
+  "steps": [
+    "Dev em casa conecta a VPN",
+    "Firewall da empresa autoriza o acesso",
+    "DBeaver alcança o IP privado do Oracle (porta 1521)",
+    "O banco nunca fica exposto à internet"
+  ],
+  "practice": {
+    "status": "studied",
+    "title": "Cenário discutido (arquivo conhecimento-aws.md)",
+    "items": [
+      "Recomendação: verificar primeiro se o firewall da empresa oferece VPN de acesso remoto",
+      "Alternativa de laboratório: Systems Manager com túnel (port forwarding)",
+      "Pendente: identificar o equipamento de internet e se há IP público fixo"
+    ]
+  },
+  "faq": [
+    {
+      "q": "VPN da empresa × Systems Manager — acesso a outros recursos?",
+      "a": "VPN: sim, conforme regras. SSM: somente o que for encaminhado."
+    },
+    {
+      "q": "Precisa de agente no servidor?",
+      "a": "VPN: não necessariamente. SSM: sim, o SSM Agent."
+    },
+    {
+      "q": "Dá para administrar o servidor depois?",
+      "a": "Com SSM: PowerShell remoto (Session Manager), comandos (Run Command), Inventory, Patch Manager e Fleet Manager."
+    }
+  ]
+}

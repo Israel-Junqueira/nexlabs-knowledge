@@ -1,0 +1,10 @@
+{
+  "id": "aws:region-eu-west-1",
+  "kind": "infrastructure",
+  "name": "eu-west-1",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Irlanda",
+  "icon": "pin"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "aws:application-load-balancer",
+  "kind": "service",
+  "name": "Application Load Balancer",
+  "acronyms": [
+    "ALB"
+  ],
+  "presence": "sketch",
+  "validation": "proposed",
+  "mentionedIn": [
+    {
+      "module": "m01",
+      "note": "citado como endpoint do Global Accelerator (ga-endpoints, relação #15)"
+    }
+  ]
+}

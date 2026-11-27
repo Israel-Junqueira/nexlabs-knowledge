@@ -1,0 +1,11 @@
+{
+  "id": "aws:route53-latency-routing",
+  "kind": "feature",
+  "name": "Latency-based",
+  "qualifier": "política de roteamento do Route 53",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Menor latência estimada",
+  "icon": "pol-latency"
+}

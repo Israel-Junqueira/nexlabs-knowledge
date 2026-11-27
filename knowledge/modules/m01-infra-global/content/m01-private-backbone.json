@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "m01/private-backbone",
+  "validation": "proposed",
+  "essence": "Depois que o tráfego entra na infraestrutura AWS, pode seguir pela rede global privada e otimizada.",
+  "diagram": "global-network"
+}

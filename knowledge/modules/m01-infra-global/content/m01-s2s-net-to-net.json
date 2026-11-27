@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "m01/s2s-net-to-net",
+  "validation": "proposed",
+  "essence": "É uma forma de estabelecer comunicação entre redes inteiras.",
+  "diagram": "s2s"
+}

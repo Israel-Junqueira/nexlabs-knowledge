@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:outposts-service-link",
+  "validation": "proposed",
+  "essence": "Conexão entre o Outposts e a região AWS principal.",
+  "diagram": "outposts"
+}

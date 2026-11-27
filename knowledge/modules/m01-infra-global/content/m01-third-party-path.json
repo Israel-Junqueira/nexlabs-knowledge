@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "m01/third-party-path",
+  "validation": "proposed",
+  "essence": "Do computador do usuário até a AWS, o primeiro trecho pode passar por redes de terceiros.",
+  "diagram": "global-network"
+}

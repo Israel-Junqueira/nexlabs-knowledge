@@ -1,0 +1,10 @@
+{
+  "id": "aws:client-vpn",
+  "kind": "service",
+  "name": "AWS Client VPN",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Usuários individuais conectam seus computadores à rede AWS.",
+  "icon": "client-vpn"
+}

@@ -1,0 +1,16 @@
+{
+  "module": "m01",
+  "subject": "aws:point-of-presence",
+  "validation": "proposed",
+  "essence": "Pontos da infraestrutura global da AWS distribuídos em diversas localidades.",
+  "purpose": [
+    {
+      "icon": "latency",
+      "text": "Entrada na AWS perto do usuário"
+    }
+  ],
+  "diagram": "edge",
+  "review": [
+    "O Global Accelerator recebe o tráfego em pontos de presença próximos aos usuários."
+  ]
+}

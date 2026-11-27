@@ -1,0 +1,57 @@
+{
+  "module": "m01",
+  "subject": "aws:systems-manager",
+  "validation": "proposed",
+  "essence": "Gerencia EC2 e servidores locais registrados como Managed Nodes.",
+  "purpose": [
+    {
+      "icon": "servers",
+      "text": "Gerenciar servidores"
+    },
+    {
+      "icon": "port",
+      "text": "Acesso sem expor portas"
+    }
+  ],
+  "steps": [
+    "Administrador",
+    "Session Manager",
+    "Managed Node (EC2 ou servidor local)"
+  ],
+  "diagram": "ssm",
+  "table": [
+    {
+      "key": "Session Manager",
+      "value": "Terminal remoto e túneis",
+      "icon": "ssm-session"
+    },
+    {
+      "key": "Run Command",
+      "value": "Comandos remotos",
+      "icon": "ssm-run"
+    },
+    {
+      "key": "Patch Manager",
+      "value": "Atualizações",
+      "icon": "ssm-patch"
+    },
+    {
+      "key": "Inventory",
+      "value": "Informações do servidor",
+      "icon": "ssm-inventory"
+    },
+    {
+      "key": "Fleet Manager",
+      "value": "Gerenciar pelo navegador",
+      "icon": "fleet"
+    },
+    {
+      "key": "Port Forwarding",
+      "value": "Túnel para uma porta",
+      "icon": "port"
+    }
+  ],
+  "review": [
+    "Systems Manager gerencia servidores — não é uma forma de conectar redes."
+  ]
+}

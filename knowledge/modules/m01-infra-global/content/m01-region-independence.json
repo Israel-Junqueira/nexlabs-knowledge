@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "m01/region-independence",
+  "validation": "proposed",
+  "essence": "Cada região é uma área geográfica independente das outras.",
+  "diagram": "region-az"
+}

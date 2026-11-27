@@ -1,0 +1,13 @@
+{
+  "id": "concept:estacao-radio-base",
+  "kind": "infrastructure",
+  "name": "Estação Rádio Base",
+  "acronyms": [
+    "ERB"
+  ],
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/fundamentos",
+  "summary": "Antena da operadora à qual o celular se conecta.",
+  "icon": "antenna"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "aws:s3-transfer-acceleration",
+  "kind": "feature",
+  "name": "S3 Transfer Acceleration",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "secondaryUniverses": [
+    "nx:universe/armazenamento-aws"
+  ],
+  "summary": "Acelera transferências de arquivos para um bucket S3.",
+  "icon": "s3"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "aws:cloudfront-origin-access-control",
+  "kind": "feature",
+  "name": "Origin Access Control",
+  "acronyms": [
+    "OAC"
+  ],
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Bucket S3 privado, acessível só pelo CloudFront.",
+  "icon": "lock"
+}

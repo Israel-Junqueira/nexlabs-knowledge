@@ -1,0 +1,64 @@
+{
+  "module": "m01",
+  "subject": "aws:wavelength",
+  "validation": "proposed",
+  "essence": "A AWS leva infraestrutura para dentro da rede das operadoras, na borda do 5G.",
+  "purpose": [
+    {
+      "icon": "latency",
+      "text": "Latência mínima para usuários 5G"
+    }
+  ],
+  "steps": [
+    "Celular 5G (ex.: Vivo, em Barra Bonita)",
+    "Antena da operadora (ERB)",
+    "Rede de transporte: fibra ou rádio",
+    "Wavelength Zone: EC2 + EBS",
+    "Região AWS principal: RDS, DynamoDB"
+  ],
+  "diagram": "wavelength",
+  "faq": [
+    {
+      "q": "A AWS instala servidores em todas as antenas?",
+      "a": "Não. Em pontos estratégicos da rede da operadora."
+    },
+    {
+      "q": "A AWS precisa ser dona das torres?",
+      "a": "Não. A operadora disponibiliza a infraestrutura; a AWS instala e opera a computação."
+    },
+    {
+      "q": "O tráfego pula de antena em antena?",
+      "a": "Não necessariamente. As antenas ligam-se à rede de transporte, que encaminha ao destino."
+    },
+    {
+      "q": "Como a AWS ganha dinheiro?",
+      "a": "Cobrando o consumo de computação, armazenamento e serviços. A operadora também monetiza."
+    }
+  ],
+  "useCases": [
+    {
+      "icon": "car",
+      "text": "Carros conectados"
+    },
+    {
+      "icon": "city",
+      "text": "Cidades inteligentes"
+    },
+    {
+      "icon": "vr",
+      "text": "Realidade aumentada e virtual"
+    },
+    {
+      "icon": "game",
+      "text": "Jogos em tempo real"
+    },
+    {
+      "icon": "video",
+      "text": "Vídeo interativo"
+    },
+    {
+      "icon": "ml",
+      "text": "Diagnóstico assistido por ML"
+    }
+  ]
+}

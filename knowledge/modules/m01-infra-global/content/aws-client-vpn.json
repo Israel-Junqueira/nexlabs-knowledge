@@ -1,0 +1,12 @@
+{
+  "module": "m01",
+  "subject": "aws:client-vpn",
+  "validation": "proposed",
+  "essence": "Usuários individuais conectam seus computadores à rede AWS por VPN.",
+  "steps": [
+    "Notebook do usuário remoto",
+    "Conexão VPN",
+    "Recursos privados na AWS"
+  ],
+  "diagram": "client-vpn"
+}

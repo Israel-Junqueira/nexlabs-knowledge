@@ -1,0 +1,10 @@
+{
+  "id": "aws:region-sa-east-1",
+  "kind": "infrastructure",
+  "name": "sa-east-1",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "São Paulo, Brasil",
+  "icon": "pin"
+}

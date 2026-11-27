@@ -1,0 +1,13 @@
+{
+  "id": "aws:availability-zone",
+  "kind": "infrastructure",
+  "name": "Availability Zones",
+  "acronyms": [
+    "AZ"
+  ],
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Um ou mais datacenters isolados dentro de uma região.",
+  "icon": "az"
+}

@@ -1,0 +1,6 @@
+{
+  "module": "m01",
+  "subject": "aws:elastic-load-balancing",
+  "validation": "proposed",
+  "essence": "Distribui tráfego entre instâncias em AZs diferentes. ALB e NLB podem ser endpoints do Global Accelerator."
+}

@@ -1,0 +1,10 @@
+{
+  "id": "aws:region-us-east-1",
+  "kind": "infrastructure",
+  "name": "us-east-1",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Norte da Virgínia, EUA",
+  "icon": "pin"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "aws:region",
+  "kind": "infrastructure",
+  "name": "Regions",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Localização geográfica independente com datacenters AWS.",
+  "icon": "region"
+}

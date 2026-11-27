@@ -1,0 +1,11 @@
+{
+  "id": "aws:cloudfront-origin",
+  "kind": "resource",
+  "name": "Origens",
+  "qualifier": "CloudFront",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "De onde o CloudFront busca o conteúdo.",
+  "icon": "origin"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "aws:ssm-inventory",
+  "kind": "feature",
+  "name": "Inventory",
+  "qualifier": "Systems Manager",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Consultar informações do servidor.",
+  "icon": "ssm-inventory"
+}

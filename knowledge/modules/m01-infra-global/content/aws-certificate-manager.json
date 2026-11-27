@@ -1,0 +1,6 @@
+{
+  "module": "m01",
+  "subject": "aws:certificate-manager",
+  "validation": "proposed",
+  "essence": "Emite certificados SSL/TLS. Para CloudFront, o certificado deve estar em us-east-1."
+}

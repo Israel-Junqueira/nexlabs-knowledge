@@ -1,0 +1,480 @@
+{
+  "module": "m01",
+  "entries": [
+    {
+      "legacyKey": "infra-global",
+      "class": "structure",
+      "target": "m01/root"
+    },
+    {
+      "legacyKey": "g-fisica",
+      "class": "structure",
+      "target": "m01/g-fisica"
+    },
+    {
+      "legacyKey": "regions",
+      "class": "entity",
+      "target": "aws:region"
+    },
+    {
+      "legacyKey": "region-codes",
+      "class": "entity",
+      "target": "aws:region-code"
+    },
+    {
+      "legacyKey": "us-east-1",
+      "class": "entity",
+      "target": "aws:region-us-east-1"
+    },
+    {
+      "legacyKey": "sa-east-1",
+      "class": "entity",
+      "target": "aws:region-sa-east-1"
+    },
+    {
+      "legacyKey": "eu-west-1",
+      "class": "entity",
+      "target": "aws:region-eu-west-1"
+    },
+    {
+      "legacyKey": "region-independence",
+      "class": "topic",
+      "target": "m01/region-independence"
+    },
+    {
+      "legacyKey": "disaster-recovery",
+      "class": "entity",
+      "target": "concept:recuperacao-de-desastres"
+    },
+    {
+      "legacyKey": "azs",
+      "class": "entity",
+      "target": "aws:availability-zone"
+    },
+    {
+      "legacyKey": "az-datacenters",
+      "class": "topic",
+      "target": "m01/az-datacenters"
+    },
+    {
+      "legacyKey": "az-isolation",
+      "class": "entity",
+      "target": "concept:isolamento-de-falhas"
+    },
+    {
+      "legacyKey": "az-network",
+      "class": "topic",
+      "target": "m01/az-network"
+    },
+    {
+      "legacyKey": "multi-az",
+      "class": "entity",
+      "target": "aws:multi-az"
+    },
+    {
+      "legacyKey": "pops",
+      "class": "entity",
+      "target": "aws:point-of-presence"
+    },
+    {
+      "legacyKey": "edge-locations",
+      "class": "entity",
+      "target": "aws:edge-location"
+    },
+    {
+      "legacyKey": "edge-cache",
+      "class": "topic",
+      "target": "m01/edge-cache"
+    },
+    {
+      "legacyKey": "global-network",
+      "class": "entity",
+      "target": "aws:global-network"
+    },
+    {
+      "legacyKey": "private-backbone",
+      "class": "topic",
+      "target": "m01/private-backbone"
+    },
+    {
+      "legacyKey": "submarine-cables",
+      "class": "entity",
+      "target": "concept:cabos-submarinos"
+    },
+    {
+      "legacyKey": "third-party-path",
+      "class": "topic",
+      "target": "m01/third-party-path"
+    },
+    {
+      "legacyKey": "g-distribuicao",
+      "class": "structure",
+      "target": "m01/g-distribuicao"
+    },
+    {
+      "legacyKey": "route53",
+      "class": "entity",
+      "target": "aws:route53"
+    },
+    {
+      "legacyKey": "dns",
+      "class": "entity",
+      "target": "std:dns"
+    },
+    {
+      "legacyKey": "hosted-zones",
+      "class": "entity",
+      "target": "aws:route53-hosted-zone"
+    },
+    {
+      "legacyKey": "public-hosted-zone",
+      "class": "entity",
+      "target": "aws:route53-public-hosted-zone"
+    },
+    {
+      "legacyKey": "dns-delegation",
+      "class": "entity",
+      "target": "std:dns-delegation"
+    },
+    {
+      "legacyKey": "dns-records",
+      "class": "entity",
+      "target": "std:dns-record"
+    },
+    {
+      "legacyKey": "rec-a",
+      "class": "entity",
+      "target": "std:dns-record-a"
+    },
+    {
+      "legacyKey": "rec-aaaa",
+      "class": "entity",
+      "target": "std:dns-record-aaaa"
+    },
+    {
+      "legacyKey": "rec-cname",
+      "class": "entity",
+      "target": "std:dns-record-cname"
+    },
+    {
+      "legacyKey": "rec-alias",
+      "class": "entity",
+      "target": "aws:route53-alias-record"
+    },
+    {
+      "legacyKey": "routing-policies",
+      "class": "entity",
+      "target": "aws:route53-routing-policy"
+    },
+    {
+      "legacyKey": "pol-simple",
+      "class": "entity",
+      "target": "aws:route53-simple-routing"
+    },
+    {
+      "legacyKey": "pol-weighted",
+      "class": "entity",
+      "target": "aws:route53-weighted-routing"
+    },
+    {
+      "legacyKey": "pol-latency",
+      "class": "entity",
+      "target": "aws:route53-latency-routing"
+    },
+    {
+      "legacyKey": "pol-failover",
+      "class": "entity",
+      "target": "aws:route53-failover-routing"
+    },
+    {
+      "legacyKey": "pol-geolocation",
+      "class": "entity",
+      "target": "aws:route53-geolocation-routing"
+    },
+    {
+      "legacyKey": "pol-geoproximity",
+      "class": "entity",
+      "target": "aws:route53-geoproximity-routing"
+    },
+    {
+      "legacyKey": "pol-multivalue",
+      "class": "entity",
+      "target": "aws:route53-multivalue-routing"
+    },
+    {
+      "legacyKey": "health-checks",
+      "class": "entity",
+      "target": "aws:route53-health-check"
+    },
+    {
+      "legacyKey": "cloudfront",
+      "class": "entity",
+      "target": "aws:cloudfront"
+    },
+    {
+      "legacyKey": "cf-cache",
+      "class": "entity",
+      "target": "concept:cache-na-borda"
+    },
+    {
+      "legacyKey": "cf-origins",
+      "class": "entity",
+      "target": "aws:cloudfront-origin"
+    },
+    {
+      "legacyKey": "s3-website-endpoint",
+      "class": "entity",
+      "target": "aws:s3-website-endpoint"
+    },
+    {
+      "legacyKey": "s3-rest-endpoint",
+      "class": "entity",
+      "target": "aws:s3-rest-endpoint"
+    },
+    {
+      "legacyKey": "cf-https",
+      "class": "topic",
+      "target": "m01/cf-https"
+    },
+    {
+      "legacyKey": "cf-oac",
+      "class": "entity",
+      "target": "aws:cloudfront-origin-access-control"
+    },
+    {
+      "legacyKey": "s3-ta",
+      "class": "entity",
+      "target": "aws:s3-transfer-acceleration"
+    },
+    {
+      "legacyKey": "s3ta-edge-entry",
+      "class": "topic",
+      "target": "m01/s3ta-edge-entry"
+    },
+    {
+      "legacyKey": "s3ta-backbone",
+      "class": "topic",
+      "target": "m01/s3ta-backbone"
+    },
+    {
+      "legacyKey": "global-accelerator",
+      "class": "entity",
+      "target": "aws:global-accelerator"
+    },
+    {
+      "legacyKey": "ga-anycast",
+      "class": "topic",
+      "target": "m01/ga-anycast"
+    },
+    {
+      "legacyKey": "ga-pop-entry",
+      "class": "topic",
+      "target": "m01/ga-pop-entry"
+    },
+    {
+      "legacyKey": "ga-endpoints",
+      "class": "entity",
+      "target": "aws:global-accelerator-endpoint"
+    },
+    {
+      "legacyKey": "ga-not-hosting",
+      "class": "topic",
+      "target": "m01/ga-not-hosting"
+    },
+    {
+      "legacyKey": "ga-ipv4-cost",
+      "class": "topic",
+      "target": "m01/ga-ipv4-cost"
+    },
+    {
+      "legacyKey": "g-hibrida",
+      "class": "structure",
+      "target": "m01/g-hibrida"
+    },
+    {
+      "legacyKey": "outposts",
+      "class": "entity",
+      "target": "aws:outposts"
+    },
+    {
+      "legacyKey": "op-hardware",
+      "class": "topic",
+      "target": "m01/op-hardware"
+    },
+    {
+      "legacyKey": "op-service-link",
+      "class": "entity",
+      "target": "aws:outposts-service-link"
+    },
+    {
+      "legacyKey": "op-local-gateway",
+      "class": "entity",
+      "target": "aws:outposts-local-gateway"
+    },
+    {
+      "legacyKey": "op-responsibility",
+      "class": "topic",
+      "target": "m01/op-responsibility"
+    },
+    {
+      "legacyKey": "op-formats",
+      "class": "topic",
+      "target": "m01/op-formats"
+    },
+    {
+      "legacyKey": "wavelength",
+      "class": "entity",
+      "target": "aws:wavelength"
+    },
+    {
+      "legacyKey": "wl-5g",
+      "class": "entity",
+      "target": "concept:estacao-radio-base"
+    },
+    {
+      "legacyKey": "wl-transport",
+      "class": "topic",
+      "target": "m01/wl-transport"
+    },
+    {
+      "legacyKey": "wl-zone",
+      "class": "entity",
+      "target": "aws:wavelength-zone"
+    },
+    {
+      "legacyKey": "wl-parent-region",
+      "class": "topic",
+      "target": "m01/wl-parent-region"
+    },
+    {
+      "legacyKey": "wl-use-cases",
+      "class": "topic",
+      "target": "m01/wl-use-cases"
+    },
+    {
+      "legacyKey": "local-zones",
+      "class": "entity",
+      "target": "aws:local-zones"
+    },
+    {
+      "legacyKey": "g-conectividade",
+      "class": "structure",
+      "target": "m01/g-conectividade"
+    },
+    {
+      "legacyKey": "s2s-vpn",
+      "class": "entity",
+      "target": "aws:site-to-site-vpn"
+    },
+    {
+      "legacyKey": "s2s-ipsec",
+      "class": "entity",
+      "target": "std:ipsec"
+    },
+    {
+      "legacyKey": "s2s-net-to-net",
+      "class": "topic",
+      "target": "m01/s2s-net-to-net"
+    },
+    {
+      "legacyKey": "direct-connect",
+      "class": "entity",
+      "target": "aws:direct-connect"
+    },
+    {
+      "legacyKey": "dx-dedicated",
+      "class": "topic",
+      "target": "m01/dx-dedicated"
+    },
+    {
+      "legacyKey": "dx-not-vpn",
+      "class": "topic",
+      "target": "m01/dx-not-vpn"
+    },
+    {
+      "legacyKey": "client-vpn",
+      "class": "entity",
+      "target": "aws:client-vpn"
+    },
+    {
+      "legacyKey": "cvpn-remote",
+      "class": "topic",
+      "target": "m01/cvpn-remote"
+    },
+    {
+      "legacyKey": "systems-manager",
+      "class": "entity",
+      "target": "aws:systems-manager"
+    },
+    {
+      "legacyKey": "ssm-managed-nodes",
+      "class": "entity",
+      "target": "aws:ssm-managed-node"
+    },
+    {
+      "legacyKey": "ssm-session-manager",
+      "class": "entity",
+      "target": "aws:ssm-session-manager"
+    },
+    {
+      "legacyKey": "ssm-port-forwarding",
+      "class": "entity",
+      "target": "aws:ssm-port-forwarding"
+    },
+    {
+      "legacyKey": "ssm-run-command",
+      "class": "entity",
+      "target": "aws:ssm-run-command"
+    },
+    {
+      "legacyKey": "ssm-patch-manager",
+      "class": "entity",
+      "target": "aws:ssm-patch-manager"
+    },
+    {
+      "legacyKey": "ssm-inventory",
+      "class": "entity",
+      "target": "aws:ssm-inventory"
+    },
+    {
+      "legacyKey": "ssm-fleet-manager",
+      "class": "entity",
+      "target": "aws:ssm-fleet-manager"
+    },
+    {
+      "legacyKey": "oracle-scenario",
+      "class": "topic",
+      "target": "m01/oracle-scenario"
+    },
+    {
+      "legacyKey": "g-apoio",
+      "class": "structure",
+      "target": "m01/g-apoio"
+    },
+    {
+      "legacyKey": "s3",
+      "class": "entity",
+      "target": "aws:s3"
+    },
+    {
+      "legacyKey": "acm",
+      "class": "entity",
+      "target": "aws:certificate-manager"
+    },
+    {
+      "legacyKey": "ec2",
+      "class": "entity",
+      "target": "aws:ec2"
+    },
+    {
+      "legacyKey": "elb",
+      "class": "entity",
+      "target": "aws:elastic-load-balancing"
+    },
+    {
+      "legacyKey": "vpc",
+      "class": "entity",
+      "target": "aws:vpc"
+    }
+  ]
+}

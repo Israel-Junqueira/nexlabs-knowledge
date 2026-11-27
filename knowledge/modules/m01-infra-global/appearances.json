@@ -1,0 +1,752 @@
+{
+  "module": "m01",
+  "appearances": [
+    {
+      "entity": "aws:region",
+      "role": "focus",
+      "parent": "m01/g-fisica",
+      "group": "m01/g-fisica",
+      "order": 1,
+      "legacyKey": "regions",
+      "display": {
+        "nodeKind": "service"
+      }
+    },
+    {
+      "entity": "aws:region-code",
+      "role": "support",
+      "parent": "aws:region",
+      "group": "m01/g-fisica",
+      "order": 1,
+      "legacyKey": "region-codes",
+      "display": {
+        "nodeKind": "concept"
+      }
+    },
+    {
+      "entity": "aws:region-us-east-1",
+      "role": "support",
+      "parent": "aws:region-code",
+      "group": "m01/g-fisica",
+      "order": 1,
+      "legacyKey": "us-east-1",
+      "display": {
+        "nodeKind": "detail",
+        "mono": "N. Virginia"
+      }
+    },
+    {
+      "entity": "aws:region-sa-east-1",
+      "role": "support",
+      "parent": "aws:region-code",
+      "group": "m01/g-fisica",
+      "order": 2,
+      "legacyKey": "sa-east-1",
+      "display": {
+        "nodeKind": "detail",
+        "mono": "São Paulo"
+      }
+    },
+    {
+      "entity": "aws:region-eu-west-1",
+      "role": "support",
+      "parent": "aws:region-code",
+      "group": "m01/g-fisica",
+      "order": 3,
+      "legacyKey": "eu-west-1",
+      "display": {
+        "nodeKind": "detail",
+        "mono": "Irlanda"
+      }
+    },
+    {
+      "entity": "concept:recuperacao-de-desastres",
+      "role": "support",
+      "parent": "aws:region",
+      "group": "m01/g-fisica",
+      "order": 3,
+      "legacyKey": "disaster-recovery",
+      "display": {
+        "nodeKind": "concept"
+      }
+    },
+    {
+      "entity": "aws:availability-zone",
+      "role": "focus",
+      "parent": "m01/g-fisica",
+      "group": "m01/g-fisica",
+      "order": 2,
+      "legacyKey": "azs",
+      "display": {
+        "nodeKind": "service"
+      }
+    },
+    {
+      "entity": "concept:isolamento-de-falhas",
+      "role": "support",
+      "parent": "aws:availability-zone",
+      "group": "m01/g-fisica",
+      "order": 2,
+      "legacyKey": "az-isolation",
+      "display": {
+        "nodeKind": "concept"
+      }
+    },
+    {
+      "entity": "aws:multi-az",
+      "role": "support",
+      "parent": "aws:availability-zone",
+      "group": "m01/g-fisica",
+      "order": 4,
+      "legacyKey": "multi-az",
+      "display": {
+        "nodeKind": "concept",
+        "label": "Multi-AZ com Load Balancer",
+        "summary": "EC2 em AZs diferentes atrás de um Load Balancer."
+      }
+    },
+    {
+      "entity": "aws:point-of-presence",
+      "role": "focus",
+      "parent": "m01/g-fisica",
+      "group": "m01/g-fisica",
+      "order": 3,
+      "legacyKey": "pops",
+      "display": {
+        "nodeKind": "service"
+      }
+    },
+    {
+      "entity": "aws:edge-location",
+      "role": "focus",
+      "parent": "m01/g-fisica",
+      "group": "m01/g-fisica",
+      "order": 4,
+      "legacyKey": "edge-locations",
+      "display": {
+        "nodeKind": "service"
+      }
+    },
+    {
+      "entity": "aws:global-network",
+      "role": "focus",
+      "parent": "m01/g-fisica",
+      "group": "m01/g-fisica",
+      "order": 5,
+      "legacyKey": "global-network",
+      "display": {
+        "nodeKind": "service"
+      }
+    },
+    {
+      "entity": "concept:cabos-submarinos",
+      "role": "support",
+      "parent": "aws:global-network",
+      "group": "m01/g-fisica",
+      "order": 2,
+      "legacyKey": "submarine-cables",
+      "display": {
+        "nodeKind": "concept",
+        "needsDepth": true
+      }
+    },
+    {
+      "entity": "aws:route53",
+      "role": "focus",
+      "parent": "m01/g-distribuicao",
+      "group": "m01/g-distribuicao",
+      "order": 1,
+      "legacyKey": "route53",
+      "lab": "done",
+      "display": {
+        "nodeKind": "service"
+      }
+    },
+    {
+      "entity": "std:dns",
+      "role": "support",
+      "parent": "aws:route53",
+      "group": "m01/g-distribuicao",
+      "order": 1,
+      "legacyKey": "dns",
+      "display": {
+        "nodeKind": "concept"
+      }
+    },
+    {
+      "entity": "aws:route53-hosted-zone",
+      "role": "support",
+      "parent": "aws:route53",
+      "group": "m01/g-distribuicao",
+      "order": 2,
+      "legacyKey": "hosted-zones",
+      "lab": "done",
+      "display": {
+        "nodeKind": "concept"
+      }
+    },
+    {
+      "entity": "aws:route53-public-hosted-zone",
+      "role": "support",
+      "parent": "aws:route53-hosted-zone",
+      "group": "m01/g-distribuicao",
+      "order": 1,
+      "legacyKey": "public-hosted-zone",
+      "lab": "done",
+      "display": {
+        "nodeKind": "detail",
+        "summary": "Zona pública aws.nexlabs.com.br criada no Route 53.",
+        "mono": "aws.nexlabs.com.br"
+      }
+    },
+    {
+      "entity": "std:dns-delegation",
+      "role": "support",
+      "parent": "aws:route53-public-hosted-zone",
+      "group": "m01/g-distribuicao",
+      "order": 1,
+      "legacyKey": "dns-delegation",
+      "lab": "done",
+      "display": {
+        "nodeKind": "detail",
+        "summary": "Registros NS no Cloudflare delegam o subdomínio ao Route 53."
+      }
+    },
+    {
+      "entity": "std:dns-record",
+      "role": "support",
+      "parent": "aws:route53",
+      "group": "m01/g-distribuicao",
+      "order": 3,
+      "legacyKey": "dns-records",
+      "lab": "done",
+      "display": {
+        "nodeKind": "concept"
+      }
+    },
+    {
+      "entity": "std:dns-record-a",
+      "role": "support",
+      "parent": "std:dns-record",
+      "group": "m01/g-distribuicao",
+      "order": 1,
+      "legacyKey": "rec-a",
+      "display": {
+        "nodeKind": "detail",
+        "mono": "IPv4"
+      }
+    },
+    {
+      "entity": "std:dns-record-aaaa",
+      "role": "support",
+      "parent": "std:dns-record",
+      "group": "m01/g-distribuicao",
+      "order": 2,
+      "legacyKey": "rec-aaaa",
+      "display": {
+        "nodeKind": "detail",
+        "mono": "IPv6"
+      }
+    },
+    {
+      "entity": "std:dns-record-cname",
+      "role": "support",
+      "parent": "std:dns-record",
+      "group": "m01/g-distribuicao",
+      "order": 3,
+      "legacyKey": "rec-cname",
+      "display": {
+        "nodeKind": "detail",
+        "mono": "nome"
+      }
+    },
+    {
+      "entity": "aws:route53-alias-record",
+      "role": "support",
+      "parent": "std:dns-record",
+      "group": "m01/g-distribuicao",
+      "order": 4,
+      "legacyKey": "rec-alias",
+      "lab": "done",
+      "display": {
+        "nodeKind": "detail",
+        "mono": "AWS"
+      }
+    },
+    {
+      "entity": "aws:route53-routing-policy",
+      "role": "support",
+      "parent": "aws:route53",
+      "group": "m01/g-distribuicao",
+      "order": 4,
+      "legacyKey": "routing-policies",
+      "display": {
+        "nodeKind": "concept"
+      }
+    },
+    {
+      "entity": "aws:route53-simple-routing",
+      "role": "support",
+      "parent": "aws:route53-routing-policy",
+      "group": "m01/g-distribuicao",
+      "order": 1,
+      "legacyKey": "pol-simple",
+      "display": {
+        "nodeKind": "detail"
+      }
+    },
+    {
+      "entity": "aws:route53-weighted-routing",
+      "role": "support",
+      "parent": "aws:route53-routing-policy",
+      "group": "m01/g-distribuicao",
+      "order": 2,
+      "legacyKey": "pol-weighted",
+      "display": {
+        "nodeKind": "detail"
+      }
+    },
+    {
+      "entity": "aws:route53-latency-routing",
+      "role": "support",
+      "parent": "aws:route53-routing-policy",
+      "group": "m01/g-distribuicao",
+      "order": 3,
+      "legacyKey": "pol-latency",
+      "display": {
+        "nodeKind": "detail"
+      }
+    },
+    {
+      "entity": "aws:route53-failover-routing",
+      "role": "support",
+      "parent": "aws:route53-routing-policy",
+      "group": "m01/g-distribuicao",
+      "order": 4,
+      "legacyKey": "pol-failover",
+      "display": {
+        "nodeKind": "detail"
+      }
+    },
+    {
+      "entity": "aws:route53-geolocation-routing",
+      "role": "support",
+      "parent": "aws:route53-routing-policy",
+      "group": "m01/g-distribuicao",
+      "order": 5,
+      "legacyKey": "pol-geolocation",
+      "display": {
+        "nodeKind": "detail"
+      }
+    },
+    {
+      "entity": "aws:route53-geoproximity-routing",
+      "role": "support",
+      "parent": "aws:route53-routing-policy",
+      "group": "m01/g-distribuicao",
+      "order": 6,
+      "legacyKey": "pol-geoproximity",
+      "display": {
+        "nodeKind": "detail"
+      }
+    },
+    {
+      "entity": "aws:route53-multivalue-routing",
+      "role": "support",
+      "parent": "aws:route53-routing-policy",
+      "group": "m01/g-distribuicao",
+      "order": 7,
+      "legacyKey": "pol-multivalue",
+      "display": {
+        "nodeKind": "detail"
+      }
+    },
+    {
+      "entity": "aws:route53-health-check",
+      "role": "support",
+      "parent": "aws:route53",
+      "group": "m01/g-distribuicao",
+      "order": 5,
+      "legacyKey": "health-checks",
+      "display": {
+        "nodeKind": "concept",
+        "needsDepth": true
+      }
+    },
+    {
+      "entity": "aws:cloudfront",
+      "role": "focus",
+      "parent": "m01/g-distribuicao",
+      "group": "m01/g-distribuicao",
+      "order": 2,
+      "legacyKey": "cloudfront",
+      "lab": "studied",
+      "display": {
+        "nodeKind": "service"
+      }
+    },
+    {
+      "entity": "concept:cache-na-borda",
+      "role": "support",
+      "parent": "aws:cloudfront",
+      "group": "m01/g-distribuicao",
+      "order": 1,
+      "legacyKey": "cf-cache",
+      "display": {
+        "nodeKind": "concept"
+      }
+    },
+    {
+      "entity": "aws:cloudfront-origin",
+      "role": "support",
+      "parent": "aws:cloudfront",
+      "group": "m01/g-distribuicao",
+      "order": 2,
+      "legacyKey": "cf-origins",
+      "display": {
+        "nodeKind": "concept"
+      }
+    },
+    {
+      "entity": "aws:s3-website-endpoint",
+      "role": "support",
+      "parent": "aws:cloudfront-origin",
+      "group": "m01/g-distribuicao",
+      "order": 1,
+      "legacyKey": "s3-website-endpoint",
+      "display": {
+        "nodeKind": "detail",
+        "needsDepth": true
+      }
+    },
+    {
+      "entity": "aws:s3-rest-endpoint",
+      "role": "support",
+      "parent": "aws:cloudfront-origin",
+      "group": "m01/g-distribuicao",
+      "order": 2,
+      "legacyKey": "s3-rest-endpoint",
+      "display": {
+        "nodeKind": "detail",
+        "needsDepth": true
+      }
+    },
+    {
+      "entity": "aws:cloudfront-origin-access-control",
+      "role": "support",
+      "parent": "aws:cloudfront",
+      "group": "m01/g-distribuicao",
+      "order": 4,
+      "legacyKey": "cf-oac",
+      "lab": "studied",
+      "display": {
+        "nodeKind": "concept"
+      }
+    },
+    {
+      "entity": "aws:s3-transfer-acceleration",
+      "role": "focus",
+      "parent": "m01/g-distribuicao",
+      "group": "m01/g-distribuicao",
+      "order": 3,
+      "legacyKey": "s3-ta",
+      "display": {
+        "nodeKind": "service"
+      }
+    },
+    {
+      "entity": "aws:global-accelerator",
+      "role": "focus",
+      "parent": "m01/g-distribuicao",
+      "group": "m01/g-distribuicao",
+      "order": 4,
+      "legacyKey": "global-accelerator",
+      "lab": "studied",
+      "display": {
+        "nodeKind": "service"
+      }
+    },
+    {
+      "entity": "aws:global-accelerator-endpoint",
+      "role": "support",
+      "parent": "aws:global-accelerator",
+      "group": "m01/g-distribuicao",
+      "order": 3,
+      "legacyKey": "ga-endpoints",
+      "display": {
+        "nodeKind": "concept",
+        "mono": "EC2 · ALB · NLB"
+      }
+    },
+    {
+      "entity": "aws:outposts",
+      "role": "focus",
+      "parent": "m01/g-hibrida",
+      "group": "m01/g-hibrida",
+      "order": 1,
+      "legacyKey": "outposts",
+      "display": {
+        "nodeKind": "service"
+      }
+    },
+    {
+      "entity": "aws:outposts-service-link",
+      "role": "support",
+      "parent": "aws:outposts",
+      "group": "m01/g-hibrida",
+      "order": 2,
+      "legacyKey": "op-service-link",
+      "display": {
+        "nodeKind": "concept"
+      }
+    },
+    {
+      "entity": "aws:outposts-local-gateway",
+      "role": "support",
+      "parent": "aws:outposts",
+      "group": "m01/g-hibrida",
+      "order": 3,
+      "legacyKey": "op-local-gateway",
+      "display": {
+        "nodeKind": "concept"
+      }
+    },
+    {
+      "entity": "aws:wavelength",
+      "role": "focus",
+      "parent": "m01/g-hibrida",
+      "group": "m01/g-hibrida",
+      "order": 2,
+      "legacyKey": "wavelength",
+      "display": {
+        "nodeKind": "service"
+      }
+    },
+    {
+      "entity": "concept:estacao-radio-base",
+      "role": "support",
+      "parent": "aws:wavelength",
+      "group": "m01/g-hibrida",
+      "order": 1,
+      "legacyKey": "wl-5g",
+      "display": {
+        "nodeKind": "concept",
+        "label": "Antena 5G (ERB)",
+        "summary": "O celular se conecta à antena da operadora."
+      }
+    },
+    {
+      "entity": "aws:wavelength-zone",
+      "role": "support",
+      "parent": "aws:wavelength",
+      "group": "m01/g-hibrida",
+      "order": 3,
+      "legacyKey": "wl-zone",
+      "display": {
+        "nodeKind": "concept",
+        "mono": "EC2 + EBS"
+      }
+    },
+    {
+      "entity": "aws:local-zones",
+      "role": "focus",
+      "parent": "m01/g-hibrida",
+      "group": "m01/g-hibrida",
+      "order": 3,
+      "legacyKey": "local-zones",
+      "display": {
+        "nodeKind": "service",
+        "needsDepth": true
+      }
+    },
+    {
+      "entity": "aws:site-to-site-vpn",
+      "role": "focus",
+      "parent": "m01/g-conectividade",
+      "group": "m01/g-conectividade",
+      "order": 1,
+      "legacyKey": "s2s-vpn",
+      "display": {
+        "nodeKind": "service"
+      }
+    },
+    {
+      "entity": "std:ipsec",
+      "role": "support",
+      "parent": "aws:site-to-site-vpn",
+      "group": "m01/g-conectividade",
+      "order": 1,
+      "legacyKey": "s2s-ipsec",
+      "display": {
+        "nodeKind": "concept",
+        "label": "Túneis IPsec"
+      }
+    },
+    {
+      "entity": "aws:direct-connect",
+      "role": "focus",
+      "parent": "m01/g-conectividade",
+      "group": "m01/g-conectividade",
+      "order": 2,
+      "legacyKey": "direct-connect",
+      "display": {
+        "nodeKind": "service"
+      }
+    },
+    {
+      "entity": "aws:client-vpn",
+      "role": "focus",
+      "parent": "m01/g-conectividade",
+      "group": "m01/g-conectividade",
+      "order": 3,
+      "legacyKey": "client-vpn",
+      "display": {
+        "nodeKind": "service"
+      }
+    },
+    {
+      "entity": "aws:systems-manager",
+      "role": "focus",
+      "parent": "m01/g-conectividade",
+      "group": "m01/g-conectividade",
+      "order": 4,
+      "legacyKey": "systems-manager",
+      "display": {
+        "nodeKind": "service"
+      }
+    },
+    {
+      "entity": "aws:ssm-managed-node",
+      "role": "support",
+      "parent": "aws:systems-manager",
+      "group": "m01/g-conectividade",
+      "order": 1,
+      "legacyKey": "ssm-managed-nodes",
+      "display": {
+        "nodeKind": "concept"
+      }
+    },
+    {
+      "entity": "aws:ssm-session-manager",
+      "role": "support",
+      "parent": "aws:systems-manager",
+      "group": "m01/g-conectividade",
+      "order": 2,
+      "legacyKey": "ssm-session-manager",
+      "display": {
+        "nodeKind": "concept"
+      }
+    },
+    {
+      "entity": "aws:ssm-port-forwarding",
+      "role": "support",
+      "parent": "aws:ssm-session-manager",
+      "group": "m01/g-conectividade",
+      "order": 1,
+      "legacyKey": "ssm-port-forwarding",
+      "display": {
+        "nodeKind": "detail"
+      }
+    },
+    {
+      "entity": "aws:ssm-run-command",
+      "role": "support",
+      "parent": "aws:systems-manager",
+      "group": "m01/g-conectividade",
+      "order": 3,
+      "legacyKey": "ssm-run-command",
+      "display": {
+        "nodeKind": "concept"
+      }
+    },
+    {
+      "entity": "aws:ssm-patch-manager",
+      "role": "support",
+      "parent": "aws:systems-manager",
+      "group": "m01/g-conectividade",
+      "order": 4,
+      "legacyKey": "ssm-patch-manager",
+      "display": {
+        "nodeKind": "concept"
+      }
+    },
+    {
+      "entity": "aws:ssm-inventory",
+      "role": "support",
+      "parent": "aws:systems-manager",
+      "group": "m01/g-conectividade",
+      "order": 5,
+      "legacyKey": "ssm-inventory",
+      "display": {
+        "nodeKind": "concept"
+      }
+    },
+    {
+      "entity": "aws:ssm-fleet-manager",
+      "role": "support",
+      "parent": "aws:systems-manager",
+      "group": "m01/g-conectividade",
+      "order": 6,
+      "legacyKey": "ssm-fleet-manager",
+      "display": {
+        "nodeKind": "concept"
+      }
+    },
+    {
+      "entity": "aws:s3",
+      "role": "focus",
+      "parent": "m01/g-apoio",
+      "group": "m01/g-apoio",
+      "order": 1,
+      "legacyKey": "s3",
+      "lab": "done",
+      "display": {
+        "nodeKind": "service"
+      }
+    },
+    {
+      "entity": "aws:certificate-manager",
+      "role": "focus",
+      "parent": "m01/g-apoio",
+      "group": "m01/g-apoio",
+      "order": 2,
+      "legacyKey": "acm",
+      "display": {
+        "nodeKind": "service"
+      }
+    },
+    {
+      "entity": "aws:ec2",
+      "role": "focus",
+      "parent": "m01/g-apoio",
+      "group": "m01/g-apoio",
+      "order": 3,
+      "legacyKey": "ec2",
+      "display": {
+        "nodeKind": "service"
+      }
+    },
+    {
+      "entity": "aws:elastic-load-balancing",
+      "role": "focus",
+      "parent": "m01/g-apoio",
+      "group": "m01/g-apoio",
+      "order": 4,
+      "legacyKey": "elb",
+      "display": {
+        "nodeKind": "service"
+      }
+    },
+    {
+      "entity": "aws:vpc",
+      "role": "focus",
+      "parent": "m01/g-apoio",
+      "group": "m01/g-apoio",
+      "order": 5,
+      "legacyKey": "vpc",
+      "display": {
+        "nodeKind": "service"
+      }
+    }
+  ]
+}

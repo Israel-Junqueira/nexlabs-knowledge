@@ -1,0 +1,20 @@
+{
+  "module": "m01",
+  "subject": "std:dns-delegation",
+  "validation": "proposed",
+  "essence": "Registros NS no Cloudflare passam a autoridade do subdomínio para o Route 53.",
+  "diagram": "delegation",
+  "steps": [
+    "Copiar os 4 servidores NS da Hosted Zone",
+    "Criar registros NS para \"aws\" no Cloudflare",
+    "Consultas a *.aws.nexlabs.com.br passam a ser respondidas pelo Route 53"
+  ],
+  "practice": {
+    "status": "done",
+    "title": "Lab · Delegação via Cloudflare",
+    "items": [
+      "Registros NS criados no Cloudflare para aws.nexlabs.com.br"
+    ]
+  },
+  "officialNote": "A quantidade de 4 name servers por Hosted Zone vem da documentação oficial do Route 53."
+}

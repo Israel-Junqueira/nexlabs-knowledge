@@ -1,0 +1,13 @@
+{
+  "id": "aws:systems-manager",
+  "kind": "service",
+  "name": "AWS Systems Manager",
+  "acronyms": [
+    "SSM"
+  ],
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Gerencia EC2 e servidores locais registrados como Managed Nodes.",
+  "icon": "systems-manager"
+}

@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "m01/dx-dedicated",
+  "validation": "proposed",
+  "essence": "Indicado quando é preciso conectividade dedicada, previsível e de maior escala.",
+  "diagram": "dx"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "aws:route53-routing-policy",
+  "kind": "feature",
+  "name": "Routing Policies",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Como o Route 53 escolhe a resposta para cada consulta.",
+  "icon": "r53-route-table"
+}

@@ -1,0 +1,13 @@
+{
+  "module": "m01",
+  "subject": "aws:global-network",
+  "validation": "proposed",
+  "essence": "Redes privadas globais e cabos submarinos interligam regiões e pontos de presença.",
+  "diagram": "global-network",
+  "faq": [
+    {
+      "q": "O tráfego passa por cabos da AWS desde o computador do usuário?",
+      "a": "Não necessariamente. O trecho inicial pode passar por redes de terceiros. Depois de entrar na AWS, segue pela rede global privada."
+    }
+  ]
+}

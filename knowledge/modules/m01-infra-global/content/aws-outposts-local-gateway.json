@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:outposts-local-gateway",
+  "validation": "proposed",
+  "essence": "Permite a comunicação entre os recursos do Outposts e a rede local da empresa.",
+  "diagram": "outposts"
+}

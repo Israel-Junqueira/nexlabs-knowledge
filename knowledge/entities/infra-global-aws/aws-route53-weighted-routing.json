@@ -1,0 +1,11 @@
+{
+  "id": "aws:route53-weighted-routing",
+  "kind": "feature",
+  "name": "Weighted",
+  "qualifier": "política de roteamento do Route 53",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Distribui por pesos",
+  "icon": "pol-weighted"
+}

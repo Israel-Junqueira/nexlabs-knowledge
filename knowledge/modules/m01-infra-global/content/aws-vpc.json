@@ -1,0 +1,6 @@
+{
+  "module": "m01",
+  "subject": "aws:vpc",
+  "validation": "proposed",
+  "essence": "Rede privada na AWS — destino das conexões VPN e Direct Connect."
+}

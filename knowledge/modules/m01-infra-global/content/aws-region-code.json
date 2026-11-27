@@ -1,0 +1,26 @@
+{
+  "module": "m01",
+  "subject": "aws:region-code",
+  "validation": "proposed",
+  "essence": "Cada região é identificada por um código — ele aparece no console, na CLI e nos endpoints.",
+  "table": [
+    {
+      "key": "us-east-1",
+      "value": "Norte da Virgínia, EUA",
+      "icon": "pin"
+    },
+    {
+      "key": "sa-east-1",
+      "value": "São Paulo, Brasil",
+      "icon": "pin"
+    },
+    {
+      "key": "eu-west-1",
+      "value": "Irlanda",
+      "icon": "pin"
+    }
+  ],
+  "review": [
+    "O certificado ACM usado pelo CloudFront precisa estar em us-east-1."
+  ]
+}

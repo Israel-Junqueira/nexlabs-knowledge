@@ -1,0 +1,10 @@
+{
+  "id": "aws:global-network",
+  "kind": "infrastructure",
+  "name": "Rede global AWS",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Rede privada global e cabos submarinos que interligam a infraestrutura.",
+  "icon": "network"
+}

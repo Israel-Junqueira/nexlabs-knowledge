@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:cloudfront-origin-access-control",
+  "validation": "proposed",
+  "essence": "Origin Access Control deixa o bucket S3 privado e acessível apenas pelo CloudFront.",
+  "diagram": "cloudfront"
+}

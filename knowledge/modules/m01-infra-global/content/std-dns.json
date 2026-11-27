@@ -1,0 +1,12 @@
+{
+  "module": "m01",
+  "subject": "std:dns",
+  "validation": "proposed",
+  "essence": "Tradução de nomes em destinos que os computadores conseguem acessar.",
+  "steps": [
+    "app.empresa.com.br",
+    "→ consulta DNS",
+    "→ endereço IP da aplicação"
+  ],
+  "diagram": "dns"
+}

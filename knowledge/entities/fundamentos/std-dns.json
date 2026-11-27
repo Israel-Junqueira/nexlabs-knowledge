@@ -1,0 +1,10 @@
+{
+  "id": "std:dns",
+  "kind": "standard",
+  "name": "DNS",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/fundamentos",
+  "summary": "app.empresa.com.br → endereço da aplicação.",
+  "icon": "dns"
+}

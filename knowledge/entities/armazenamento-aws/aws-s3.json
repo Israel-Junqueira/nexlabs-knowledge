@@ -1,0 +1,13 @@
+{
+  "id": "aws:s3",
+  "kind": "service",
+  "name": "Amazon S3",
+  "acronyms": [
+    "S3"
+  ],
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/armazenamento-aws",
+  "summary": "Armazenamento de objetos; hospedagem estática e origem do CloudFront.",
+  "icon": "s3"
+}

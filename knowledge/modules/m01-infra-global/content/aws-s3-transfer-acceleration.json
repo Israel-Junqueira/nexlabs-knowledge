@@ -1,0 +1,16 @@
+{
+  "module": "m01",
+  "subject": "aws:s3-transfer-acceleration",
+  "validation": "proposed",
+  "essence": "Recurso do S3 que acelera transferências de arquivos para um bucket.",
+  "steps": [
+    "Usuário no Brasil envia arquivo",
+    "Upload entra num ponto próximo da AWS",
+    "Rede global AWS transporta até a região",
+    "Arquivo chega ao bucket nos EUA"
+  ],
+  "diagram": "s3ta",
+  "review": [
+    "CloudFront: entrega de conteúdo com cache. S3 TA: transferências PARA o S3. Não são a mesma coisa."
+  ]
+}

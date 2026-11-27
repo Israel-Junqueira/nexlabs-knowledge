@@ -1,0 +1,13 @@
+{
+  "id": "aws:certificate-manager",
+  "kind": "service",
+  "name": "AWS Certificate Manager",
+  "acronyms": [
+    "ACM"
+  ],
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/seguranca-aws",
+  "summary": "Certificados SSL/TLS para HTTPS.",
+  "icon": "acm"
+}

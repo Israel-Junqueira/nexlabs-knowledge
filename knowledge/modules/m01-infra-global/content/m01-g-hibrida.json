@@ -1,0 +1,24 @@
+{
+  "module": "m01",
+  "subject": "m01/g-hibrida",
+  "validation": "proposed",
+  "essence": "Três formas de levar a AWS para fora da região: datacenter do cliente, rede 5G e centros urbanos.",
+  "table": [
+    {
+      "key": "Outposts",
+      "value": "AWS no datacenter do cliente",
+      "icon": "outposts"
+    },
+    {
+      "key": "Wavelength",
+      "value": "AWS na borda das redes 5G",
+      "icon": "wavelength"
+    },
+    {
+      "key": "Local Zones",
+      "value": "AWS perto de grandes centros urbanos",
+      "icon": "local-zones"
+    }
+  ],
+  "diagram": "hybrid-edge"
+}

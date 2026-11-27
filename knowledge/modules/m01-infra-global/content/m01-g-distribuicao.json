@@ -1,0 +1,29 @@
+{
+  "module": "m01",
+  "subject": "m01/g-distribuicao",
+  "validation": "proposed",
+  "essence": "Quatro serviços que usam a borda AWS — cada um com uma finalidade diferente.",
+  "table": [
+    {
+      "key": "Route 53",
+      "value": "DNS e roteamento de tráfego",
+      "icon": "route53"
+    },
+    {
+      "key": "CloudFront",
+      "value": "CDN e cache de conteúdo",
+      "icon": "cloudfront"
+    },
+    {
+      "key": "S3 Transfer Acceleration",
+      "value": "Acelerar transferências para o S3",
+      "icon": "s3"
+    },
+    {
+      "key": "Global Accelerator",
+      "value": "Melhorar o caminho de rede até aplicações",
+      "icon": "global-accelerator"
+    }
+  ],
+  "diagram": "distribution"
+}

@@ -1,0 +1,25 @@
+{
+  "module": "m01",
+  "subject": "m01/root",
+  "validation": "proposed",
+  "essence": "A AWS distribui infraestrutura física pelo mundo para aproximar aplicações dos usuários.",
+  "purpose": [
+    {
+      "icon": "latency",
+      "text": "Menor latência"
+    },
+    {
+      "icon": "shield",
+      "text": "Maior disponibilidade"
+    },
+    {
+      "icon": "dr",
+      "text": "Recuperação em falhas"
+    }
+  ],
+  "diagram": "global-network",
+  "review": [
+    "A AWS fornece a infraestrutura física — você configura serviços e arquiteturas para aproveitá-la.",
+    "Domine 6 diferenças: Region × AZ, Edge × AZ, CloudFront × Global Accelerator, Route 53 × CloudFront, Outposts × Wavelength, VPN × Direct Connect."
+  ]
+}

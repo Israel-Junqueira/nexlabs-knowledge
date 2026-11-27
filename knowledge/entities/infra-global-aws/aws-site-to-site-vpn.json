@@ -1,0 +1,10 @@
+{
+  "id": "aws:site-to-site-vpn",
+  "kind": "service",
+  "name": "AWS Site-to-Site VPN",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Rede local ↔ VPC por túneis IPsec pela internet.",
+  "icon": "site-to-site-vpn"
+}

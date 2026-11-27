@@ -1,3 +1,10 @@
 {
-  "sources": []
+  "sources": [
+    {
+      "id": "src:m01-resumo-infra-global",
+      "title": "Resumo de estudo: Infraestrutura Global AWS (material original do M01)",
+      "kind": "study-material",
+      "reference": "conhecimento-aws-infra-global.md, material de estudo entregue pelo Israel em 25/11/2026"
+    }
+  ]
 }

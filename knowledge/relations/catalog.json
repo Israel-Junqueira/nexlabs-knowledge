@@ -1,3 +1,230 @@
 {
-  "relations": []
+  "relations": [
+    {
+      "id": "aws:region>contains>aws:availability-zone",
+      "source": "aws:region",
+      "target": "aws:availability-zone",
+      "verb": "contains",
+      "label": "contém",
+      "explain": "Uma Region possui múltiplas Availability Zones. Cada AZ é composta por um ou mais datacenters.",
+      "validation": "proposed"
+    },
+    {
+      "id": "aws:elastic-load-balancing>connects>aws:availability-zone",
+      "source": "aws:elastic-load-balancing",
+      "target": "aws:availability-zone",
+      "verb": "connects",
+      "label": "distribui entre",
+      "explain": "Duas instâncias EC2 em AZs diferentes atrás de um Load Balancer: se uma AZ falhar, a outra continua atendendo.",
+      "validation": "proposed",
+      "flow": true
+    },
+    {
+      "id": "aws:edge-location>part-of>aws:global-network",
+      "source": "aws:edge-location",
+      "target": "aws:global-network",
+      "verb": "part-of",
+      "label": "borda da",
+      "explain": "Edge Locations fazem parte da infraestrutura de borda da AWS, distribuída globalmente.",
+      "validation": "proposed"
+    },
+    {
+      "id": "aws:point-of-presence>part-of>aws:global-network",
+      "source": "aws:point-of-presence",
+      "target": "aws:global-network",
+      "verb": "part-of",
+      "label": "entrada da",
+      "explain": "Points of Presence são pontos da infraestrutura global AWS distribuídos em diversas localidades.",
+      "validation": "proposed"
+    },
+    {
+      "id": "aws:cloudfront>uses>aws:edge-location",
+      "source": "aws:cloudfront",
+      "target": "aws:edge-location",
+      "verb": "uses",
+      "label": "distribui via",
+      "explain": "O CloudFront direciona a requisição para uma Edge Location adequada e pode entregar o conteúdo a partir do cache.",
+      "validation": "proposed",
+      "flow": true
+    },
+    {
+      "id": "aws:cloudfront>origin>aws:s3",
+      "source": "aws:cloudfront",
+      "target": "aws:s3",
+      "verb": "origin",
+      "label": "origem",
+      "explain": "O CloudFront pode usar um bucket S3 como origem: em cache miss, busca o conteúdo no bucket.",
+      "validation": "proposed",
+      "flow": true
+    },
+    {
+      "id": "aws:cloudfront-origin-access-control>protects>aws:s3",
+      "source": "aws:cloudfront-origin-access-control",
+      "target": "aws:s3",
+      "verb": "protects",
+      "label": "acesso privado",
+      "explain": "Com Origin Access Control o bucket S3 fica privado e só o CloudFront consegue ler os objetos.",
+      "validation": "proposed"
+    },
+    {
+      "id": "aws:s3-transfer-acceleration>uses>aws:edge-location",
+      "source": "aws:s3-transfer-acceleration",
+      "target": "aws:edge-location",
+      "verb": "uses",
+      "label": "entra pela borda",
+      "explain": "O upload entra num ponto próximo da infraestrutura AWS em vez de ir direto até o bucket.",
+      "validation": "proposed",
+      "flow": true
+    },
+    {
+      "id": "aws:s3-transfer-acceleration>accelerates>aws:s3",
+      "source": "aws:s3-transfer-acceleration",
+      "target": "aws:s3",
+      "verb": "accelerates",
+      "label": "acelera uploads",
+      "explain": "S3 Transfer Acceleration acelera transferências de arquivos PARA um bucket S3.",
+      "validation": "proposed",
+      "flow": true
+    },
+    {
+      "id": "aws:global-accelerator>uses>aws:point-of-presence",
+      "source": "aws:global-accelerator",
+      "target": "aws:point-of-presence",
+      "verb": "uses",
+      "label": "entrada do tráfego",
+      "explain": "O Global Accelerator recebe o tráfego dos usuários em pontos de presença próximos.",
+      "validation": "proposed",
+      "flow": true
+    },
+    {
+      "id": "aws:outposts-service-link>connects>aws:region",
+      "source": "aws:outposts-service-link",
+      "target": "aws:region",
+      "verb": "connects",
+      "label": "conecta à região",
+      "explain": "O Service Link conecta o Outposts à região AWS principal.",
+      "validation": "proposed",
+      "flow": true
+    },
+    {
+      "id": "aws:site-to-site-vpn>connects>aws:vpc",
+      "source": "aws:site-to-site-vpn",
+      "target": "aws:vpc",
+      "verb": "connects",
+      "label": "conecta rede a",
+      "explain": "Conecta a rede local da empresa a uma VPC usando túneis IPsec pela internet.",
+      "validation": "proposed",
+      "flow": true
+    },
+    {
+      "id": "aws:direct-connect>connects>aws:vpc",
+      "source": "aws:direct-connect",
+      "target": "aws:vpc",
+      "verb": "connects",
+      "label": "link dedicado",
+      "explain": "Conexão de rede dedicada entre a infraestrutura da empresa e a AWS.",
+      "validation": "proposed",
+      "flow": true
+    },
+    {
+      "id": "aws:client-vpn>connects>aws:vpc",
+      "source": "aws:client-vpn",
+      "target": "aws:vpc",
+      "verb": "connects",
+      "label": "usuário → recursos",
+      "explain": "Usuários individuais conectam seus computadores à rede AWS para acessar recursos privados.",
+      "validation": "proposed",
+      "flow": true
+    },
+    {
+      "id": "aws:systems-manager>manages>aws:ec2",
+      "source": "aws:systems-manager",
+      "target": "aws:ec2",
+      "verb": "manages",
+      "label": "gerencia",
+      "explain": "O Systems Manager gerencia instâncias EC2 e também servidores locais registrados como Managed Nodes.",
+      "validation": "proposed"
+    },
+    {
+      "id": "aws:global-accelerator>uses>aws:global-network",
+      "source": "aws:global-accelerator",
+      "target": "aws:global-network",
+      "verb": "uses",
+      "label": "trafega pela",
+      "explain": "Depois da entrada, o tráfego segue pela rede global otimizada da AWS até o endpoint.",
+      "validation": "proposed"
+    },
+    {
+      "id": "aws:global-accelerator>routes>aws:global-accelerator-endpoint",
+      "source": "aws:global-accelerator",
+      "target": "aws:global-accelerator-endpoint",
+      "verb": "routes",
+      "label": "encaminha para",
+      "explain": "O Global Accelerator recebe o tráfego e o encaminha pela rede global da AWS até os endpoints configurados; ele não hospeda a aplicação.",
+      "validation": "proposed"
+    },
+    {
+      "id": "aws:ec2>serves-as>aws:global-accelerator-endpoint",
+      "source": "aws:ec2",
+      "target": "aws:global-accelerator-endpoint",
+      "verb": "serves-as",
+      "label": "pode ser endpoint",
+      "explain": "Uma instância EC2 pode ser configurada como endpoint do Global Accelerator.",
+      "validation": "proposed"
+    },
+    {
+      "id": "aws:application-load-balancer>serves-as>aws:global-accelerator-endpoint",
+      "source": "aws:application-load-balancer",
+      "target": "aws:global-accelerator-endpoint",
+      "verb": "serves-as",
+      "label": "pode ser endpoint",
+      "explain": "Um Application Load Balancer pode ser configurado como endpoint do Global Accelerator.",
+      "validation": "proposed"
+    },
+    {
+      "id": "aws:network-load-balancer>serves-as>aws:global-accelerator-endpoint",
+      "source": "aws:network-load-balancer",
+      "target": "aws:global-accelerator-endpoint",
+      "verb": "serves-as",
+      "label": "pode ser endpoint",
+      "explain": "Um Network Load Balancer pode ser configurado como endpoint do Global Accelerator.",
+      "validation": "proposed"
+    },
+    {
+      "id": "aws:route53-alias-record>points-to>aws:cloudfront",
+      "source": "aws:route53-alias-record",
+      "target": "aws:cloudfront",
+      "verb": "points-to",
+      "label": "Alias",
+      "explain": "Um registro Alias no Route 53 pode apontar o domínio para uma distribuição CloudFront sem informar IP.",
+      "validation": "proposed"
+    },
+    {
+      "id": "aws:route53-alias-record>points-to>aws:global-accelerator",
+      "source": "aws:route53-alias-record",
+      "target": "aws:global-accelerator",
+      "verb": "points-to",
+      "label": "Alias",
+      "explain": "Um registro Alias no Route 53 pode apontar o domínio para o acelerador.",
+      "validation": "proposed"
+    },
+    {
+      "id": "aws:route53-alias-record>points-to>aws:elastic-load-balancing",
+      "source": "aws:route53-alias-record",
+      "target": "aws:elastic-load-balancing",
+      "verb": "points-to",
+      "label": "Alias",
+      "explain": "Um registro Alias pode apontar para Load Balancers.",
+      "validation": "proposed"
+    },
+    {
+      "id": "aws:ec2>runs-in>aws:wavelength-zone",
+      "source": "aws:ec2",
+      "target": "aws:wavelength-zone",
+      "verb": "runs-in",
+      "label": "executa em",
+      "explain": "Na Wavelength Zone rodam recursos de computação e armazenamento, como EC2 e EBS.",
+      "validation": "proposed"
+    }
+  ]
 }

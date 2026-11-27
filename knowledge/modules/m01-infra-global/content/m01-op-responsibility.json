@@ -1,0 +1,24 @@
+{
+  "module": "m01",
+  "subject": "m01/op-responsibility",
+  "validation": "proposed",
+  "essence": "A AWS gerencia a infraestrutura; o cliente cuida do ambiente físico.",
+  "purpose": [
+    {
+      "icon": "building",
+      "text": "Espaço"
+    },
+    {
+      "icon": "power",
+      "text": "Energia"
+    },
+    {
+      "icon": "cool",
+      "text": "Refrigeração"
+    },
+    {
+      "icon": "shield",
+      "text": "Segurança"
+    }
+  ]
+}

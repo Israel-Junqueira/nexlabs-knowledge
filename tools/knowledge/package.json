@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "validate": "node src/cli.mjs ../../knowledge",
-    "test": "node --test test/validator.test.mjs"
+    "test": "node --test test/validator.test.mjs test/m01.test.mjs",
+    "extract:m01": "node migration/extract-m01.mjs"
   },
   "dependencies": {
     "ajv": "8.20.0"

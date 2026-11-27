@@ -1,0 +1,13 @@
+{
+  "id": "aws:vpc",
+  "kind": "service",
+  "name": "Amazon VPC",
+  "acronyms": [
+    "VPC"
+  ],
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/redes-aws",
+  "summary": "Rede privada na AWS.",
+  "icon": "vpc"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "aws:dynamodb",
+  "kind": "service",
+  "name": "Amazon DynamoDB",
+  "presence": "sketch",
+  "validation": "proposed",
+  "mentionedIn": [
+    {
+      "module": "m01",
+      "note": "citado como serviço da região principal do Wavelength"
+    }
+  ]
+}

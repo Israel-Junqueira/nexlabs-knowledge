@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "m01/ga-pop-entry",
+  "validation": "proposed",
+  "essence": "O tráfego entra na AWS no ponto de presença próximo ao usuário.",
+  "diagram": "ga"
+}

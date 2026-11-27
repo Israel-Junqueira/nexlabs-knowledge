@@ -1,0 +1,6 @@
+{
+  "module": "m01",
+  "subject": "std:dns-record-aaaa",
+  "validation": "proposed",
+  "essence": "Associa um nome a um endereço IPv6."
+}

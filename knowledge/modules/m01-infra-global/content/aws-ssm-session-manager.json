@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:ssm-session-manager",
+  "validation": "proposed",
+  "essence": "Abre sessões de acesso a nós gerenciados — e túneis de port forwarding.",
+  "diagram": "ssm"
+}

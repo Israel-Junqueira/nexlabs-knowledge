@@ -1,0 +1,10 @@
+{
+  "id": "concept:cabos-submarinos",
+  "kind": "infrastructure",
+  "name": "Cabos submarinos",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/fundamentos",
+  "summary": "Parte da rede global que conecta continentes.",
+  "icon": "submarine"
+}

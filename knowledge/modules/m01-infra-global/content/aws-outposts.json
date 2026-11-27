@@ -1,0 +1,28 @@
+{
+  "module": "m01",
+  "subject": "aws:outposts",
+  "validation": "proposed",
+  "essence": "A AWS leva equipamento físico próprio para dentro do datacenter do cliente.",
+  "purpose": [
+    {
+      "icon": "building",
+      "text": "Serviços AWS rodando localmente"
+    }
+  ],
+  "steps": [
+    "Equipamento AWS instalado no datacenter da empresa",
+    "Service Link conecta à região AWS",
+    "Local Gateway conecta à rede local"
+  ],
+  "diagram": "outposts",
+  "faq": [
+    {
+      "q": "Posso transformar qualquer servidor Dell ou HP em Outposts?",
+      "a": "Não. O hardware é fornecido e gerenciado pela AWS."
+    }
+  ],
+  "review": [
+    "Outposts ≠ Wavelength: datacenter do cliente × rede 5G da operadora.",
+    "Cliente cuida de espaço, energia, refrigeração e segurança física."
+  ]
+}

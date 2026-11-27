@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:global-accelerator-endpoint",
+  "validation": "proposed",
+  "essence": "Destinos configurados: EC2, ALB ou NLB.",
+  "diagram": "ga"
+}

@@ -1,0 +1,8 @@
+{
+  "module": "m01",
+  "subject": "aws:s3-rest-endpoint",
+  "validation": "proposed",
+  "essence": "Endpoint de API do S3 — usado como origem privada com OAC.",
+  "depthNote": "O resumo registra que a diferença entre Website e REST Endpoint foi discutida, mas não detalha os pontos.",
+  "officialNote": "Pela documentação oficial, OAC funciona com o endpoint REST do bucket (não com o Website Endpoint)."
+}

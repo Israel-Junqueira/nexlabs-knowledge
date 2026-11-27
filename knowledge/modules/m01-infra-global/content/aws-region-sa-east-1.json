@@ -1,0 +1,6 @@
+{
+  "module": "m01",
+  "subject": "aws:region-sa-east-1",
+  "validation": "proposed",
+  "essence": "São Paulo, Brasil."
+}

@@ -1,0 +1,10 @@
+{
+  "id": "concept:cache-na-borda",
+  "kind": "concept",
+  "name": "Cache na borda",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/fundamentos",
+  "summary": "Hit: entrega direto da borda. Miss: busca na origem.",
+  "icon": "cache"
+}

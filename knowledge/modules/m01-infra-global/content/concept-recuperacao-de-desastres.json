@@ -1,0 +1,12 @@
+{
+  "module": "m01",
+  "subject": "concept:recuperacao-de-desastres",
+  "validation": "proposed",
+  "essence": "Ter estrutura em outra região permite recuperar a aplicação se uma região inteira falhar.",
+  "steps": [
+    "Aplicação principal em São Paulo",
+    "Estrutura também em outra região",
+    "Região principal com problema → a outra mantém a aplicação disponível"
+  ],
+  "diagram": "region-az"
+}

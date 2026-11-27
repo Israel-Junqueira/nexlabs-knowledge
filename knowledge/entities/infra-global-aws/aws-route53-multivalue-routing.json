@@ -1,0 +1,11 @@
+{
+  "id": "aws:route53-multivalue-routing",
+  "kind": "feature",
+  "name": "Multivalue Answer",
+  "qualifier": "política de roteamento do Route 53",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Vários valores + health checks",
+  "icon": "pol-multivalue"
+}

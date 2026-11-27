@@ -1,0 +1,6 @@
+{
+  "module": "m01",
+  "subject": "aws:ec2",
+  "validation": "proposed",
+  "essence": "Servidores virtuais — endpoint do Global Accelerator, Multi-AZ, Wavelength Zone."
+}

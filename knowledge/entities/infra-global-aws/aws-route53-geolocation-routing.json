@@ -1,0 +1,11 @@
+{
+  "id": "aws:route53-geolocation-routing",
+  "kind": "feature",
+  "name": "Geolocation",
+  "qualifier": "política de roteamento do Route 53",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Localização do usuário",
+  "icon": "pol-geolocation"
+}

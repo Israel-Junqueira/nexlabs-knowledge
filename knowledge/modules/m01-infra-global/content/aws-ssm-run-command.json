@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:ssm-run-command",
+  "validation": "proposed",
+  "essence": "Executar comandos remotamente — ex.: um PowerShell no Windows Server, sem abrir RDP.",
+  "diagram": "ssm"
+}

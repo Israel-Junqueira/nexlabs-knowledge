@@ -1,0 +1,8 @@
+{
+  "module": "m01",
+  "subject": "concept:cabos-submarinos",
+  "validation": "proposed",
+  "essence": "Fazem parte da rede global que interliga os continentes.",
+  "diagram": "global-network",
+  "depthNote": "O resumo cita cabos submarinos como parte da infraestrutura, sem detalhar rotas ou funcionamento."
+}

@@ -1,0 +1,32 @@
+{
+  "module": "m01",
+  "subject": "m01/wl-use-cases",
+  "validation": "proposed",
+  "essence": "Aplicações que precisam de latência extremamente baixa em redes 5G.",
+  "useCases": [
+    {
+      "icon": "car",
+      "text": "Carros conectados"
+    },
+    {
+      "icon": "city",
+      "text": "Cidades inteligentes"
+    },
+    {
+      "icon": "vr",
+      "text": "AR / VR"
+    },
+    {
+      "icon": "game",
+      "text": "Jogos em tempo real"
+    },
+    {
+      "icon": "video",
+      "text": "Vídeo interativo"
+    },
+    {
+      "icon": "ml",
+      "text": "Diagnóstico com ML"
+    }
+  ]
+}

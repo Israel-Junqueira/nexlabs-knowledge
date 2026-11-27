@@ -1,0 +1,38 @@
+{
+  "module": "m01",
+  "subject": "std:dns-record",
+  "validation": "proposed",
+  "essence": "Cada registro diz para onde um nome aponta.",
+  "table": [
+    {
+      "key": "A",
+      "value": "Associa um nome a um IPv4",
+      "icon": "record"
+    },
+    {
+      "key": "AAAA",
+      "value": "Associa um nome a um IPv6",
+      "icon": "record"
+    },
+    {
+      "key": "CNAME",
+      "value": "Aponta um nome para outro nome",
+      "icon": "record"
+    },
+    {
+      "key": "Alias",
+      "value": "Aponta para recursos AWS (CloudFront, Load Balancers…)",
+      "icon": "record"
+    }
+  ],
+  "practice": {
+    "status": "done",
+    "title": "Registros A e Alias criados",
+    "items": [
+      "Registros na zona aws.nexlabs.com.br"
+    ]
+  },
+  "review": [
+    "Registro A tradicional = IPv4. Alias = recurso AWS, sem informar IP manualmente."
+  ]
+}

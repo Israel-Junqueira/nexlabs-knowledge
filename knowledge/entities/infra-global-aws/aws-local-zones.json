@@ -1,0 +1,13 @@
+{
+  "id": "aws:local-zones",
+  "kind": "service",
+  "name": "AWS Local Zones",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Infraestrutura AWS próxima a grandes centros urbanos.",
+  "icon": "local-zones",
+  "attributes": {
+    "aws.category": "Compute"
+  }
+}

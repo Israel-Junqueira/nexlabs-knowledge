@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "m01/g-fisica",
+  "validation": "proposed",
+  "essence": "A base física: regiões com zonas isoladas, pontos de presença na borda e a rede global entre eles.",
+  "diagram": "region-az"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "aws:outposts-service-link",
+  "kind": "feature",
+  "name": "Service Link",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Conecta o Outposts à região AWS.",
+  "icon": "link"
+}

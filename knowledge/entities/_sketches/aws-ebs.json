@@ -1,0 +1,16 @@
+{
+  "id": "aws:ebs",
+  "kind": "service",
+  "name": "Amazon EBS",
+  "acronyms": [
+    "EBS"
+  ],
+  "presence": "sketch",
+  "validation": "proposed",
+  "mentionedIn": [
+    {
+      "module": "m01",
+      "note": "citado na Wavelength Zone (EC2 + EBS)"
+    }
+  ]
+}

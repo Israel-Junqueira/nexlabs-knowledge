@@ -1,0 +1,10 @@
+{
+  "id": "aws:cloudfront",
+  "kind": "service",
+  "name": "Amazon CloudFront",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "CDN da AWS: distribui e armazena conteúdo em cache na borda.",
+  "icon": "cloudfront"
+}

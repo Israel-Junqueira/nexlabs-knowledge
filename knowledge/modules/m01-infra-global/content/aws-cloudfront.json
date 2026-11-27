@@ -1,0 +1,37 @@
+{
+  "module": "m01",
+  "subject": "aws:cloudfront",
+  "validation": "proposed",
+  "essence": "A CDN da AWS: distribui conteúdo por pontos de presença no mundo, com cache.",
+  "purpose": [
+    {
+      "icon": "latency",
+      "text": "Menor latência na entrega"
+    },
+    {
+      "icon": "origin",
+      "text": "Menos requisições na origem"
+    }
+  ],
+  "steps": [
+    "Usuário acessa o endereço do CloudFront",
+    "Requisição vai para uma Edge Location adequada",
+    "Em cache? Entrega direto da borda",
+    "Não está? Busca na origem e pode guardar em cache"
+  ],
+  "diagram": "cloudfront",
+  "practice": {
+    "status": "studied",
+    "title": "Estudos: CloudFront + S3",
+    "items": [
+      "CloudFront com S3",
+      "HTTPS com certificado ACM em us-east-1",
+      "S3 Website Endpoint × REST Endpoint",
+      "OAC para acesso privado ao bucket"
+    ]
+  },
+  "review": [
+    "CloudFront ≠ Global Accelerator: CDN com cache × IPs Anycast sem cache.",
+    "CloudFront ≠ S3 Transfer Acceleration: entrega × upload."
+  ]
+}

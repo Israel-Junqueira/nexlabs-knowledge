@@ -1,0 +1,16 @@
+{
+  "module": "m01",
+  "subject": "aws:site-to-site-vpn",
+  "validation": "proposed",
+  "essence": "Conecta a rede local da empresa a uma VPC com túneis IPsec pela internet.",
+  "steps": [
+    "Empresa",
+    "Internet",
+    "Túnel IPsec",
+    "VPC AWS"
+  ],
+  "diagram": "s2s",
+  "review": [
+    "Site-to-Site VPN ≠ Direct Connect: internet + IPsec × conexão dedicada."
+  ]
+}

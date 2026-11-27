@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "std:ipsec",
+  "validation": "proposed",
+  "essence": "Túneis IPsec protegem o tráfego entre as redes pela internet.",
+  "diagram": "s2s"
+}

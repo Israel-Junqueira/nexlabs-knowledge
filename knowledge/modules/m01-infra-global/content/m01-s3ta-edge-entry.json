@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "m01/s3ta-edge-entry",
+  "validation": "proposed",
+  "essence": "Em vez de ir direto até o bucket, o arquivo entra num ponto próximo da AWS.",
+  "diagram": "s3ta"
+}

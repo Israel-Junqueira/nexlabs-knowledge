@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "m01/az-network",
+  "validation": "proposed",
+  "essence": "As AZs são conectadas por uma rede de alta capacidade e baixa latência.",
+  "diagram": "region-az"
+}

@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "concept:cache-na-borda",
+  "validation": "proposed",
+  "essence": "Hit: a borda entrega. Miss: a borda busca na origem e pode guardar.",
+  "diagram": "cloudfront"
+}

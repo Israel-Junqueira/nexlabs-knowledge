@@ -1,0 +1,13 @@
+{
+  "id": "aws:elastic-load-balancing",
+  "kind": "service",
+  "name": "Elastic Load Balancing",
+  "acronyms": [
+    "ELB"
+  ],
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/redes-aws",
+  "summary": "Distribui tráfego entre instâncias (ALB, NLB).",
+  "icon": "elb"
+}

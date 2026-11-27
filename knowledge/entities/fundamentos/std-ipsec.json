@@ -1,0 +1,10 @@
+{
+  "id": "std:ipsec",
+  "kind": "standard",
+  "name": "IPsec",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/fundamentos",
+  "summary": "Tráfego criptografado pela internet.",
+  "icon": "tunnel"
+}

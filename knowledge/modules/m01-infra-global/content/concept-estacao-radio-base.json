@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "concept:estacao-radio-base",
+  "validation": "proposed",
+  "essence": "O celular se conecta à antena (ERB) da operadora.",
+  "diagram": "wavelength"
+}

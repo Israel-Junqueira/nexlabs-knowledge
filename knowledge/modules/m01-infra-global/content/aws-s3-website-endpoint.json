@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:s3-website-endpoint",
+  "validation": "proposed",
+  "essence": "Endpoint de hospedagem de site estático do S3.",
+  "depthNote": "O resumo registra que a diferença entre Website e REST Endpoint foi discutida, mas não detalha os pontos."
+}

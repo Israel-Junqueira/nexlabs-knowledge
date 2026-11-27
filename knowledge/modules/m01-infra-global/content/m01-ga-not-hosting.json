@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "m01/ga-not-hosting",
+  "validation": "proposed",
+  "essence": "O Global Accelerator não hospeda a aplicação: só recebe e encaminha.",
+  "diagram": "ga"
+}

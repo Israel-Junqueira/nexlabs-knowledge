@@ -1,0 +1,10 @@
+{
+  "id": "aws:route53",
+  "kind": "service",
+  "name": "Amazon Route 53",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Serviço de DNS da AWS: traduz nomes em destinos.",
+  "icon": "route53"
+}

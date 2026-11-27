@@ -1,0 +1,10 @@
+{
+  "id": "aws:wavelength-zone",
+  "kind": "infrastructure",
+  "name": "Wavelength Zone",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "EC2 + EBS em pontos estratégicos da operadora.",
+  "icon": "ec2-instance"
+}

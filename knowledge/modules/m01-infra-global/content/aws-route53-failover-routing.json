@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:route53-failover-routing",
+  "validation": "proposed",
+  "essence": "Direciona para o destino principal ou secundário conforme a saúde.",
+  "diagram": "routing"
+}

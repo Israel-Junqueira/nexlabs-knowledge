@@ -1,0 +1,13 @@
+{
+  "id": "aws:wavelength",
+  "kind": "service",
+  "name": "AWS Wavelength",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Infraestrutura AWS dentro da rede 5G das operadoras.",
+  "icon": "wavelength",
+  "attributes": {
+    "aws.category": "Compute"
+  }
+}

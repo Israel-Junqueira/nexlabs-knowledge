@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:route53-geoproximity-routing",
+  "validation": "proposed",
+  "essence": "Considera proximidade geográfica e ajustes de direcionamento.",
+  "diagram": "routing"
+}

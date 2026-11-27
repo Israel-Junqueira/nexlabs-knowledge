@@ -1,0 +1,12 @@
+{
+  "module": "m01",
+  "subject": "aws:multi-az",
+  "validation": "proposed",
+  "essence": "Distribuir a aplicação entre AZs: duas EC2 em AZs diferentes atrás de um Load Balancer.",
+  "diagram": "region-az",
+  "steps": [
+    "Usuário acessa o Load Balancer",
+    "Tráfego vai para EC2 na AZ A e na AZ B",
+    "AZ A falha → AZ B continua atendendo"
+  ]
+}

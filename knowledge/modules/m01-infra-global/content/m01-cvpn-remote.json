@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "m01/cvpn-remote",
+  "validation": "proposed",
+  "essence": "Útil para funcionários que precisam acessar recursos privados remotamente.",
+  "diagram": "client-vpn"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "aws:edge-location",
+  "kind": "infrastructure",
+  "name": "Edge Locations",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Locais usados por serviços como o CloudFront para aproximar conteúdo.",
+  "icon": "edge-location"
+}

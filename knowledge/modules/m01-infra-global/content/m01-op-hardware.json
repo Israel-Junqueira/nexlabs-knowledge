@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "m01/op-hardware",
+  "validation": "proposed",
+  "essence": "Hardware fornecido e gerenciado pela AWS — não é possível usar servidores próprios.",
+  "diagram": "outposts"
+}

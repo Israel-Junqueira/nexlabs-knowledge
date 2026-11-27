@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:ssm-patch-manager",
+  "validation": "proposed",
+  "essence": "Aplicar atualizações nos nós gerenciados.",
+  "diagram": "ssm"
+}

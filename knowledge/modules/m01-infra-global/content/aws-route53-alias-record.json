@@ -1,0 +1,13 @@
+{
+  "module": "m01",
+  "subject": "aws:route53-alias-record",
+  "validation": "proposed",
+  "essence": "Aponta para recursos AWS — CloudFront, Load Balancers, Global Accelerator — sem informar IP.",
+  "practice": {
+    "status": "done",
+    "title": "Alias para o bucket S3 do site estático",
+    "items": [
+      "Criado na zona aws.nexlabs.com.br"
+    ]
+  }
+}

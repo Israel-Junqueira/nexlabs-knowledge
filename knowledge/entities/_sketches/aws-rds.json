@@ -1,0 +1,16 @@
+{
+  "id": "aws:rds",
+  "kind": "service",
+  "name": "Amazon RDS",
+  "acronyms": [
+    "RDS"
+  ],
+  "presence": "sketch",
+  "validation": "proposed",
+  "mentionedIn": [
+    {
+      "module": "m01",
+      "note": "citado como serviço da região principal do Wavelength"
+    }
+  ]
+}

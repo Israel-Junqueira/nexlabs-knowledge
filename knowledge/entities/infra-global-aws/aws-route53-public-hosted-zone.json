@@ -1,0 +1,10 @@
+{
+  "id": "aws:route53-public-hosted-zone",
+  "kind": "resource",
+  "name": "Public Hosted Zone",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Zona hospedada do Route 53 que responde a consultas DNS na internet.",
+  "icon": "r53-hosted-zone"
+}

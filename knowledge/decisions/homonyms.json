@@ -1,3 +1,13 @@
 {
-  "decisions": []
+  "decisions": [
+    {
+      "pair": [
+        "aws:region-us-east-1",
+        "aws:region-sa-east-1"
+      ],
+      "decision": "distinct",
+      "reason": "Regiões diferentes; os nomes só se parecem por serem códigos de região (E7).",
+      "decidedOn": "2026-11-26"
+    }
+  ]
 }

@@ -1,0 +1,275 @@
+{
+  "module": "m01",
+  "relations": [
+    {
+      "ref": "aws:region>contains>aws:availability-zone"
+    },
+    {
+      "ref": "aws:elastic-load-balancing>connects>aws:availability-zone"
+    },
+    {
+      "ref": "aws:edge-location>part-of>aws:global-network"
+    },
+    {
+      "ref": "aws:point-of-presence>part-of>aws:global-network"
+    },
+    {
+      "ref": "aws:cloudfront>uses>aws:edge-location"
+    },
+    {
+      "ref": "aws:cloudfront>origin>aws:s3"
+    },
+    {
+      "ref": "aws:cloudfront-origin-access-control>protects>aws:s3"
+    },
+    {
+      "id": "m01/cf-https>uses>aws:certificate-manager",
+      "source": "m01/cf-https",
+      "target": "aws:certificate-manager",
+      "verb": "uses",
+      "label": "certificado",
+      "explain": "O HTTPS do CloudFront usa um certificado do ACM, que precisa estar na região us-east-1.",
+      "validation": "proposed"
+    },
+    {
+      "ref": "aws:s3-transfer-acceleration>uses>aws:edge-location"
+    },
+    {
+      "ref": "aws:s3-transfer-acceleration>accelerates>aws:s3"
+    },
+    {
+      "id": "m01/s3ta-backbone>uses>aws:global-network",
+      "source": "m01/s3ta-backbone",
+      "target": "aws:global-network",
+      "verb": "uses",
+      "label": "transporte",
+      "explain": "A AWS usa sua rede global para transportar os dados até a região de destino.",
+      "validation": "proposed",
+      "flow": true
+    },
+    {
+      "ref": "aws:global-accelerator>uses>aws:point-of-presence"
+    },
+    {
+      "id": "aws:global-accelerator>routes>aws:global-network",
+      "source": "aws:global-accelerator",
+      "target": "aws:global-network",
+      "verb": "routes",
+      "label": "encaminha pela",
+      "explain": "Depois da entrada, o tráfego segue pela rede global otimizada da AWS até o endpoint.",
+      "validation": "proposed",
+      "flow": true,
+      "represents": [
+        "aws:global-accelerator>uses>aws:global-network"
+      ],
+      "presentationIssue": "O verbo legado routes sugere que o tráfego é encaminhado para a rede global; o correto é usar a rede global como caminho (uses)."
+    },
+    {
+      "id": "aws:global-accelerator-endpoint>routes>aws:ec2",
+      "source": "aws:global-accelerator-endpoint",
+      "target": "aws:ec2",
+      "verb": "routes",
+      "label": "endpoint",
+      "explain": "Uma instância EC2 pode ser endpoint do acelerador. Se o IP público dela mudar, os IPs do acelerador continuam os mesmos.",
+      "validation": "proposed",
+      "flow": true,
+      "represents": [
+        "aws:ec2>serves-as>aws:global-accelerator-endpoint"
+      ],
+      "presentationIssue": "A aresta legada parte do endpoint com o verbo routes, mas representa um tipo de destino possível: no catálogo é EC2 serves-as endpoint."
+    },
+    {
+      "id": "aws:global-accelerator-endpoint>routes>aws:elastic-load-balancing",
+      "source": "aws:global-accelerator-endpoint",
+      "target": "aws:elastic-load-balancing",
+      "verb": "routes",
+      "label": "endpoint",
+      "explain": "ALB e NLB podem ser endpoints do Global Accelerator.",
+      "validation": "proposed",
+      "flow": true,
+      "represents": [
+        "aws:application-load-balancer>serves-as>aws:global-accelerator-endpoint",
+        "aws:network-load-balancer>serves-as>aws:global-accelerator-endpoint"
+      ],
+      "presentationIssue": "A aresta legada parte do endpoint com o verbo routes e aponta para o Elastic Load Balancing em geral; no catálogo são ALB e NLB serves-as endpoint."
+    },
+    {
+      "id": "aws:route53>routes>aws:cloudfront",
+      "source": "aws:route53",
+      "target": "aws:cloudfront",
+      "verb": "routes",
+      "label": "Alias",
+      "explain": "Um registro Alias no Route 53 pode apontar o domínio para uma distribuição CloudFront sem informar IP.",
+      "validation": "proposed",
+      "represents": [
+        "aws:route53-alias-record>points-to>aws:cloudfront"
+      ],
+      "presentationIssue": "A aresta legada parte do Route 53 com o verbo routes, mas é resolução DNS por registro Alias: no catálogo é o Alias points-to CloudFront."
+    },
+    {
+      "id": "aws:route53>routes>aws:global-accelerator",
+      "source": "aws:route53",
+      "target": "aws:global-accelerator",
+      "verb": "routes",
+      "label": "Alias",
+      "explain": "O domínio pode apontar para o acelerador usando um registro Alias.",
+      "validation": "proposed",
+      "represents": [
+        "aws:route53-alias-record>points-to>aws:global-accelerator"
+      ],
+      "presentationIssue": "A aresta legada parte do Route 53 com o verbo routes, mas é resolução DNS por registro Alias: no catálogo é o Alias points-to Global Accelerator."
+    },
+    {
+      "id": "aws:route53-alias-record>routes>aws:s3",
+      "source": "aws:route53-alias-record",
+      "target": "aws:s3",
+      "verb": "routes",
+      "label": "site estático",
+      "explain": "No laboratório, o domínio foi associado a um bucket S3 de hospedagem estática usando Alias.",
+      "validation": "proposed",
+      "presentationIssue": "O verbo legado routes descreve resolução DNS por registro Alias; a forma correta seria points-to. Fica só local porque a explicação depende do laboratório."
+    },
+    {
+      "id": "aws:route53-alias-record>routes>aws:elastic-load-balancing",
+      "source": "aws:route53-alias-record",
+      "target": "aws:elastic-load-balancing",
+      "verb": "routes",
+      "label": "Load Balancer",
+      "explain": "Alias aponta para determinados recursos AWS, como Load Balancers.",
+      "validation": "proposed",
+      "represents": [
+        "aws:route53-alias-record>points-to>aws:elastic-load-balancing"
+      ],
+      "presentationIssue": "O verbo legado routes descreve resolução DNS por registro Alias: no catálogo é points-to."
+    },
+    {
+      "ref": "aws:outposts-service-link>connects>aws:region"
+    },
+    {
+      "id": "m01/wl-parent-region>connects>aws:region",
+      "source": "m01/wl-parent-region",
+      "target": "aws:region",
+      "verb": "connects",
+      "label": "vinculada a",
+      "explain": "A Wavelength Zone se liga a uma região AWS principal, onde ficam serviços como RDS e DynamoDB.",
+      "validation": "proposed"
+    },
+    {
+      "id": "aws:wavelength-zone>runs-in>aws:ec2",
+      "source": "aws:wavelength-zone",
+      "target": "aws:ec2",
+      "verb": "runs-in",
+      "label": "executa",
+      "explain": "Na Wavelength Zone rodam recursos de computação e armazenamento, como EC2 e EBS.",
+      "validation": "proposed",
+      "represents": [
+        "aws:ec2>runs-in>aws:wavelength-zone"
+      ],
+      "presentationIssue": "Direção legada invertida: no catálogo, EC2 runs-in Wavelength Zone."
+    },
+    {
+      "id": "aws:local-zones>part-of>aws:global-network",
+      "source": "aws:local-zones",
+      "target": "aws:global-network",
+      "verb": "part-of",
+      "label": "infra de borda",
+      "explain": "O resumo lista Local Zones como parte da infraestrutura de borda da AWS.",
+      "validation": "proposed"
+    },
+    {
+      "ref": "aws:site-to-site-vpn>connects>aws:vpc"
+    },
+    {
+      "ref": "aws:direct-connect>connects>aws:vpc"
+    },
+    {
+      "ref": "aws:client-vpn>connects>aws:vpc"
+    },
+    {
+      "ref": "aws:systems-manager>manages>aws:ec2"
+    },
+    {
+      "id": "m01/oracle-scenario>alternative>aws:client-vpn",
+      "source": "m01/oracle-scenario",
+      "target": "aws:client-vpn",
+      "verb": "alternative",
+      "label": "opção 2",
+      "explain": "Opção 2 do cenário Oracle: AWS Client VPN + Site-to-Site VPN.",
+      "validation": "proposed",
+      "presentationIssue": "O verbo legado alternative sugere mecanismos equivalentes; a aresta liga o cenário a uma opção (conectividade de rede por Client VPN), não a um equivalente da opção 3."
+    },
+    {
+      "id": "m01/oracle-scenario>alternative>aws:ssm-port-forwarding",
+      "source": "m01/oracle-scenario",
+      "target": "aws:ssm-port-forwarding",
+      "verb": "alternative",
+      "label": "opção 3",
+      "explain": "Opção 3: Systems Manager com Port Forwarding — túnel até a porta 1521 sem expô-la à internet.",
+      "validation": "proposed",
+      "presentationIssue": "O verbo legado alternative sugere mecanismos equivalentes; a aresta liga o cenário a uma opção (encaminhamento de porta pelo Session Manager), não a um equivalente da opção 2."
+    },
+    {
+      "id": "aws:region>contrast>aws:availability-zone",
+      "source": "aws:region",
+      "target": "aws:availability-zone",
+      "verb": "contrast",
+      "label": "≠",
+      "explain": "Region = área geográfica independente. AZ = datacenters isolados DENTRO da região.",
+      "validation": "proposed"
+    },
+    {
+      "id": "aws:edge-location>contrast>aws:availability-zone",
+      "source": "aws:edge-location",
+      "target": "aws:availability-zone",
+      "verb": "contrast",
+      "label": "≠",
+      "explain": "Edge Location aproxima conteúdo dos usuários. AZ dá isolamento e disponibilidade dentro de uma região.",
+      "validation": "proposed"
+    },
+    {
+      "id": "aws:cloudfront>contrast>aws:global-accelerator",
+      "source": "aws:cloudfront",
+      "target": "aws:global-accelerator",
+      "verb": "contrast",
+      "label": "≠",
+      "explain": "CloudFront = CDN com cache de conteúdo. Global Accelerator = IPs estáticos Anycast e caminho de rede melhor, sem cache.",
+      "validation": "proposed"
+    },
+    {
+      "id": "aws:route53>contrast>aws:cloudfront",
+      "source": "aws:route53",
+      "target": "aws:cloudfront",
+      "verb": "contrast",
+      "label": "≠",
+      "explain": "Route 53 resolve nomes (DNS) e direciona usuários. CloudFront entrega o conteúdo com cache.",
+      "validation": "proposed"
+    },
+    {
+      "id": "aws:cloudfront>contrast>aws:s3-transfer-acceleration",
+      "source": "aws:cloudfront",
+      "target": "aws:s3-transfer-acceleration",
+      "verb": "contrast",
+      "label": "≠",
+      "explain": "CloudFront acelera a ENTREGA de conteúdo com cache. S3 Transfer Acceleration acelera transferências PARA o S3.",
+      "validation": "proposed"
+    },
+    {
+      "id": "aws:outposts>contrast>aws:wavelength",
+      "source": "aws:outposts",
+      "target": "aws:wavelength",
+      "verb": "contrast",
+      "label": "≠",
+      "explain": "Outposts = AWS dentro do datacenter do cliente. Wavelength = AWS dentro da rede 5G da operadora.",
+      "validation": "proposed"
+    },
+    {
+      "id": "aws:site-to-site-vpn>contrast>aws:direct-connect",
+      "source": "aws:site-to-site-vpn",
+      "target": "aws:direct-connect",
+      "verb": "contrast",
+      "label": "≠",
+      "explain": "Site-to-Site VPN usa túneis IPsec pela internet. Direct Connect é uma conexão dedicada.",
+      "validation": "proposed"
+    }
+  ]
+}

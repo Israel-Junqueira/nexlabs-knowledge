@@ -1,0 +1,27 @@
+{
+  "module": "m01",
+  "subject": "aws:availability-zone",
+  "validation": "proposed",
+  "essence": "Um ou mais datacenters com infraestrutura independente, dentro de uma região.",
+  "purpose": [
+    {
+      "icon": "isolation",
+      "text": "Isolar falhas"
+    },
+    {
+      "icon": "shield",
+      "text": "Aumentar disponibilidade"
+    }
+  ],
+  "steps": [
+    "Uma região possui múltiplas AZs",
+    "AZs são isoladas para reduzir o impacto de falhas",
+    "Conectadas por rede de alta capacidade e baixa latência",
+    "Se uma AZ falha, outra continua atendendo"
+  ],
+  "diagram": "region-az",
+  "review": [
+    "Exemplo clássico: 2 instâncias EC2 em AZs diferentes atrás de um Load Balancer.",
+    "Finalidade: isolamento e disponibilidade DENTRO de uma região."
+  ]
+}

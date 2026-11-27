@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:route53-latency-routing",
+  "validation": "proposed",
+  "essence": "Direciona considerando a menor latência estimada.",
+  "diagram": "routing"
+}

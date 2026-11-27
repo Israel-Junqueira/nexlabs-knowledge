@@ -1,0 +1,10 @@
+{
+  "id": "aws:outposts-local-gateway",
+  "kind": "feature",
+  "name": "Local Gateway",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Comunicação com a rede local da empresa.",
+  "icon": "gateway"
+}

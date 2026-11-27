@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:ssm-fleet-manager",
+  "validation": "proposed",
+  "essence": "Gerenciar o servidor pelo navegador, no console AWS.",
+  "diagram": "ssm"
+}

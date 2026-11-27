@@ -1,0 +1,13 @@
+{
+  "module": "m01",
+  "subject": "aws:s3",
+  "validation": "proposed",
+  "essence": "Armazenamento de objetos — no módulo, aparece como site estático e como origem do CloudFront.",
+  "practice": {
+    "status": "done",
+    "title": "Bucket de hospedagem estática",
+    "items": [
+      "Associado ao domínio via Route 53"
+    ]
+  }
+}

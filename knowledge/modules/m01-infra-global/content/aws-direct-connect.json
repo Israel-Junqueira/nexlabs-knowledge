@@ -1,0 +1,20 @@
+{
+  "module": "m01",
+  "subject": "aws:direct-connect",
+  "validation": "proposed",
+  "essence": "Conexão de rede dedicada entre a infraestrutura da empresa e a AWS.",
+  "purpose": [
+    {
+      "icon": "fiber",
+      "text": "Conectividade dedicada"
+    },
+    {
+      "icon": "latency",
+      "text": "Previsível e em maior escala"
+    }
+  ],
+  "diagram": "dx",
+  "review": [
+    "Não é simplesmente uma VPN mais rápida."
+  ]
+}

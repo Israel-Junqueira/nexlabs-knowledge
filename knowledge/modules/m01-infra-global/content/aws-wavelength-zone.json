@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:wavelength-zone",
+  "validation": "proposed",
+  "essence": "Infraestrutura AWS em datacenter ou instalação estratégica da operadora, com EC2 e EBS.",
+  "diagram": "wavelength"
+}

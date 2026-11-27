@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:route53-health-check",
+  "validation": "proposed",
+  "essence": "Verificações de saúde usadas pelas políticas Failover e Multivalue Answer.",
+  "depthNote": "O resumo cita health checks apenas dentro das políticas de roteamento — vale aprofundar tipos e configuração."
+}

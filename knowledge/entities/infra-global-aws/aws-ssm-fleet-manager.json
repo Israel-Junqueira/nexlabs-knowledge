@@ -1,0 +1,11 @@
+{
+  "id": "aws:ssm-fleet-manager",
+  "kind": "feature",
+  "name": "Fleet Manager",
+  "qualifier": "Systems Manager",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Gerenciar o servidor pelo navegador.",
+  "icon": "fleet"
+}

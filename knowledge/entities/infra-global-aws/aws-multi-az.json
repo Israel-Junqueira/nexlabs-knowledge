@@ -1,0 +1,10 @@
+{
+  "id": "aws:multi-az",
+  "kind": "concept",
+  "name": "Multi-AZ",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Distribuir a aplicação entre Availability Zones.",
+  "icon": "elb"
+}

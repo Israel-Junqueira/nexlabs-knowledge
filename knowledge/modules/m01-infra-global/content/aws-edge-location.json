@@ -1,0 +1,27 @@
+{
+  "module": "m01",
+  "subject": "aws:edge-location",
+  "validation": "proposed",
+  "essence": "Locais usados por serviços como o CloudFront para aproximar conteúdos dos usuários.",
+  "purpose": [
+    {
+      "icon": "cache",
+      "text": "Conteúdo em cache perto do usuário"
+    },
+    {
+      "icon": "latency",
+      "text": "Menor distância, menor latência"
+    }
+  ],
+  "steps": [
+    "Site hospedado em São Paulo",
+    "Usuário acessa de Portugal",
+    "Sem cache: busca na origem",
+    "Com CloudFront: entrega da Edge Location mais próxima"
+  ],
+  "diagram": "edge",
+  "review": [
+    "A grande ideia: reduzir a distância que os dados precisam percorrer.",
+    "Edge Location ≠ AZ: borda aproxima conteúdo; AZ dá isolamento dentro da região."
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:route53-simple-routing",
+  "validation": "proposed",
+  "essence": "Roteamento simples para um destino.",
+  "diagram": "routing"
+}

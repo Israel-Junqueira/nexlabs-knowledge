@@ -1,0 +1,11 @@
+{
+  "id": "aws:ssm-port-forwarding",
+  "kind": "feature",
+  "name": "Port Forwarding",
+  "qualifier": "Session Manager",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/infra-global-aws",
+  "summary": "Túnel para uma porta remota, sem expô-la à internet.",
+  "icon": "port"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "concept:isolamento-de-falhas",
+  "kind": "concept",
+  "name": "Isolamento de falhas",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/fundamentos",
+  "summary": "AZs isoladas reduzem o impacto de falhas.",
+  "icon": "isolation"
+}

@@ -1,0 +1,52 @@
+{
+  "module": "m01",
+  "subject": "aws:global-accelerator",
+  "validation": "proposed",
+  "essence": "Dois IPv4 estáticos Anycast como entrada, e a rede global AWS até seus endpoints.",
+  "purpose": [
+    {
+      "icon": "anycast",
+      "text": "IPs fixos de entrada"
+    },
+    {
+      "icon": "route",
+      "text": "Caminho de rede melhor"
+    }
+  ],
+  "steps": [
+    "Aplicação em uma EC2 (ou ALB/NLB)",
+    "Usuário acessa um dos IPs estáticos",
+    "Tráfego chega a um PoP próximo",
+    "Rede global AWS encaminha",
+    "Chega ao endpoint configurado"
+  ],
+  "diagram": "ga",
+  "faq": [
+    {
+      "q": "Hospeda minha aplicação?",
+      "a": "Não. Ele apenas recebe e encaminha o tráfego."
+    },
+    {
+      "q": "Por que dois IPs?",
+      "a": "Redundância nos pontos de entrada — não significa dois servidores nem aplicação redundante."
+    },
+    {
+      "q": "O Route 53 pode apontar para ele?",
+      "a": "Sim, usando Alias."
+    },
+    {
+      "q": "E se o IP público da EC2 mudar?",
+      "a": "O acelerador mantém seus próprios IPs estáticos e encaminha para o endpoint."
+    }
+  ],
+  "review": [
+    "IPv4 público é escasso — a AWS cobra por endereços IPv4 públicos."
+  ],
+  "practice": {
+    "status": "studied",
+    "title": "Experimentos com Global Accelerator",
+    "items": [
+      "Citado no resumo como experimento — passos não registrados"
+    ]
+  }
+}

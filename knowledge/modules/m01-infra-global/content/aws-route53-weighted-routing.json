@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:route53-weighted-routing",
+  "validation": "proposed",
+  "essence": "Distribui tráfego conforme pesos definidos.",
+  "diagram": "routing"
+}

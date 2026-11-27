@@ -1,0 +1,16 @@
+{
+  "module": "m01",
+  "subject": "aws:route53-hosted-zone",
+  "validation": "proposed",
+  "essence": "Contêiner dos registros DNS de um domínio dentro do Route 53.",
+  "diagram": "delegation",
+  "practice": {
+    "status": "done",
+    "title": "Hosted Zone pública aws.nexlabs.com.br",
+    "items": [
+      "Criada no Route 53",
+      "Delegada pelo Cloudflare via NS"
+    ]
+  },
+  "officialNote": "Definição de \"contêiner de registros\" complementada pela documentação oficial do Route 53."
+}

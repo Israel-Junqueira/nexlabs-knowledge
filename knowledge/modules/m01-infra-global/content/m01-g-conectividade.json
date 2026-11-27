@@ -1,0 +1,32 @@
+{
+  "module": "m01",
+  "subject": "m01/g-conectividade",
+  "validation": "proposed",
+  "essence": "Conectar redes, pessoas e servidores locais à AWS — e gerenciar esses servidores.",
+  "table": [
+    {
+      "key": "Site-to-Site VPN",
+      "value": "Rede da empresa ↔ AWS por VPN",
+      "icon": "site-to-site-vpn"
+    },
+    {
+      "key": "Direct Connect",
+      "value": "Conexão dedicada empresa ↔ AWS",
+      "icon": "direct-connect"
+    },
+    {
+      "key": "Client VPN",
+      "value": "Usuários individuais ↔ rede",
+      "icon": "client-vpn"
+    },
+    {
+      "key": "Systems Manager",
+      "value": "Gerenciar servidores e recursos",
+      "icon": "systems-manager"
+    }
+  ],
+  "diagram": "hybrid-conn",
+  "review": [
+    "Gerenciar servidores (Systems Manager) ≠ conectar redes (VPN, Direct Connect)."
+  ]
+}

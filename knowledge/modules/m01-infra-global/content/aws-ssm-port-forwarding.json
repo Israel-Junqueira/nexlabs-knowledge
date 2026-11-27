@@ -1,0 +1,28 @@
+{
+  "module": "m01",
+  "subject": "aws:ssm-port-forwarding",
+  "validation": "proposed",
+  "essence": "Túnel do Session Manager até uma porta remota, sem expô-la à internet.",
+  "diagram": "oracle",
+  "steps": [
+    "Notebook: AWS CLI + Session Manager Plugin",
+    "IAM autentica e autoriza; sessão criptografada",
+    "SSM Agent no Windows Server recebe o túnel",
+    "DBeaver → localhost:11521 → Oracle 192.168.1.50:1521"
+  ],
+  "table": [
+    {
+      "key": "localhost:11521",
+      "value": "→ Oracle 192.168.1.50:1521 (DBeaver)",
+      "icon": "database"
+    },
+    {
+      "key": "localhost:13389",
+      "value": "→ Windows Server 192.168.1.50:3389 (RDP)",
+      "icon": "servers"
+    }
+  ],
+  "review": [
+    "Nenhuma porta de entrada aberta na internet: o SSM Agent inicia a comunicação."
+  ]
+}

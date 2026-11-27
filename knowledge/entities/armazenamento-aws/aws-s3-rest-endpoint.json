@@ -1,0 +1,10 @@
+{
+  "id": "aws:s3-rest-endpoint",
+  "kind": "feature",
+  "name": "S3 REST Endpoint",
+  "presence": "active",
+  "validation": "proposed",
+  "primaryUniverse": "nx:universe/armazenamento-aws",
+  "summary": "Endpoint de API do S3 (usado com OAC).",
+  "icon": "s3-bucket"
+}

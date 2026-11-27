@@ -1,0 +1,37 @@
+{
+  "module": "m01",
+  "subject": "aws:route53",
+  "validation": "proposed",
+  "essence": "O serviço de DNS da AWS: traduz nomes de domínio em destinos acessíveis.",
+  "purpose": [
+    {
+      "icon": "dns",
+      "text": "Resolver nomes"
+    },
+    {
+      "icon": "route",
+      "text": "Direcionar usuários"
+    }
+  ],
+  "steps": [
+    "Usuário digita app.empresa.com.br",
+    "Resolver consulta o Route 53",
+    "Hosted Zone responde com IP ou Alias",
+    "Usuário chega ao destino"
+  ],
+  "diagram": "dns",
+  "practice": {
+    "status": "done",
+    "title": "Domínio nexlabs.com.br no Route 53",
+    "items": [
+      "Hosted Zone pública para aws.nexlabs.com.br",
+      "Delegação DNS com registros NS no Cloudflare",
+      "Registros A e Alias",
+      "Domínio associado a bucket S3 de hospedagem estática"
+    ]
+  },
+  "review": [
+    "Route 53 ≠ CloudFront: um resolve nomes, o outro entrega conteúdo com cache.",
+    "Pode apontar para CloudFront e Global Accelerator via Alias."
+  ]
+}

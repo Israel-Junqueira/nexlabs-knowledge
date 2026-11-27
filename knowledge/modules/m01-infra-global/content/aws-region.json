@@ -1,0 +1,38 @@
+{
+  "module": "m01",
+  "subject": "aws:region",
+  "validation": "proposed",
+  "essence": "Localização geográfica onde a AWS mantém datacenters — independente das outras regiões.",
+  "purpose": [
+    {
+      "icon": "pin",
+      "text": "Hospedar perto dos usuários"
+    },
+    {
+      "icon": "dr",
+      "text": "Disaster Recovery entre regiões"
+    }
+  ],
+  "diagram": "region-az",
+  "table": [
+    {
+      "key": "us-east-1",
+      "value": "Norte da Virgínia, EUA",
+      "icon": "pin"
+    },
+    {
+      "key": "sa-east-1",
+      "value": "São Paulo, Brasil",
+      "icon": "pin"
+    },
+    {
+      "key": "eu-west-1",
+      "value": "Irlanda",
+      "icon": "pin"
+    }
+  ],
+  "review": [
+    "Uma região inteira pode apresentar problemas: manter recursos em outra região ajuda a manter a aplicação no ar.",
+    "Finalidade: hospedar infraestrutura AWS em uma região geográfica."
+  ]
+}

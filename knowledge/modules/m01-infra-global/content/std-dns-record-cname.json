@@ -1,0 +1,6 @@
+{
+  "module": "m01",
+  "subject": "std:dns-record-cname",
+  "validation": "proposed",
+  "essence": "Aponta um nome para outro nome."
+}

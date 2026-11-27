@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "m01/wl-parent-region",
+  "validation": "proposed",
+  "essence": "A região AWS principal oferece serviços compatíveis, como RDS e DynamoDB.",
+  "diagram": "wavelength"
+}

@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "m01/az-datacenters",
+  "validation": "proposed",
+  "essence": "Uma AZ é composta por um ou mais datacenters com infraestrutura independente.",
+  "diagram": "region-az"
+}

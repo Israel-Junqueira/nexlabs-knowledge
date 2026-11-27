@@ -1,0 +1,9 @@
+{
+  "module": "m01",
+  "subject": "aws:region-us-east-1",
+  "validation": "proposed",
+  "essence": "Norte da Virgínia, Estados Unidos.",
+  "review": [
+    "Região exigida para certificados ACM usados no CloudFront."
+  ]
+}

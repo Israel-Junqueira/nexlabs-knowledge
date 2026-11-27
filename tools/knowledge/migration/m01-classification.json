@@ -1,0 +1,1063 @@
+{
+  "about": "Classificação do M01 aprovada pelo Israel em 26/11/2026 (A3.2, revisão 2 + E9). Entrada do extrator extract-m01.mjs.",
+  "approvedOn": "2026-11-26",
+  "document": "https://claude.ai/artifact/5Whs2hkk1AsnJYciXFWiGg",
+  "module": {
+    "id": "nx:module/m01-infra-global",
+    "key": "m01",
+    "legacyId": "aws-global-infra",
+    "universe": "nx:universe/infra-global-aws",
+    "dir": "m01-infra-global"
+  },
+  "universes": [
+    {
+      "id": "nx:universe/infra-global-aws",
+      "name": "Infraestrutura Global AWS",
+      "description": "Como a AWS distribui e conecta sua infraestrutura pelo mundo: regiões, borda, distribuição e conectividade híbrida.",
+      "status": "ativo",
+      "color": "#01A88D",
+      "icon": "globe"
+    },
+    {
+      "id": "nx:universe/fundamentos",
+      "name": "Fundamentos",
+      "description": "Conceitos e padrões independentes de fornecedor, reutilizáveis entre domínios. Não é depósito genérico.",
+      "status": "em-formacao",
+      "color": "#6B9BD8",
+      "icon": "layers"
+    },
+    {
+      "id": "nx:universe/computacao-aws",
+      "name": "Computação AWS",
+      "description": "Serviços de computação da AWS.",
+      "status": "em-formacao",
+      "color": "#F58536",
+      "icon": "ec2"
+    },
+    {
+      "id": "nx:universe/armazenamento-aws",
+      "name": "Armazenamento AWS",
+      "description": "Serviços de armazenamento da AWS.",
+      "status": "em-formacao",
+      "color": "#9D6BFF",
+      "icon": "s3"
+    },
+    {
+      "id": "nx:universe/redes-aws",
+      "name": "Redes AWS",
+      "description": "Serviços de rede da AWS.",
+      "status": "em-formacao",
+      "color": "#F0468F",
+      "icon": "vpc"
+    },
+    {
+      "id": "nx:universe/seguranca-aws",
+      "name": "Segurança AWS",
+      "description": "Serviços de segurança da AWS.",
+      "status": "em-formacao",
+      "color": "#6B9BD8",
+      "icon": "acm"
+    }
+  ],
+  "source": {
+    "id": "src:m01-resumo-infra-global",
+    "title": "Resumo de estudo: Infraestrutura Global AWS (material original do M01)",
+    "kind": "study-material",
+    "reference": "conhecimento-aws-infra-global.md, material de estudo entregue pelo Israel em 25/11/2026"
+  },
+  "nodes": {
+    "infra-global": {
+      "class": "structure",
+      "id": "m01/root",
+      "why": "Raiz do módulo; só organiza o grafo."
+    },
+    "g-fisica": {
+      "class": "structure",
+      "id": "m01/g-fisica",
+      "why": "Grupo visual do M01."
+    },
+    "g-distribuicao": {
+      "class": "structure",
+      "id": "m01/g-distribuicao",
+      "why": "Grupo visual do M01."
+    },
+    "g-hibrida": {
+      "class": "structure",
+      "id": "m01/g-hibrida",
+      "why": "Grupo visual do M01."
+    },
+    "g-conectividade": {
+      "class": "structure",
+      "id": "m01/g-conectividade",
+      "why": "Grupo visual do M01."
+    },
+    "g-apoio": {
+      "class": "structure",
+      "id": "m01/g-apoio",
+      "why": "Grupo visual do M01 (\"serviços que aparecem nas arquiteturas\")."
+    },
+    "regions": {
+      "class": "entity",
+      "id": "aws:region",
+      "why": "Infraestrutura AWS com identidade própria; reaparece em qualquer módulo AWS.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "infrastructure"
+    },
+    "region-codes": {
+      "class": "entity",
+      "id": "aws:region-code",
+      "why": "Conceito AWS (identificador de região) usado no console, CLI e endpoints.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "concept"
+    },
+    "us-east-1": {
+      "class": "entity",
+      "id": "aws:region-us-east-1",
+      "why": "Região concreta; já é citada fora do tema (certificado do ACM para CloudFront).",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "infrastructure"
+    },
+    "sa-east-1": {
+      "class": "entity",
+      "id": "aws:region-sa-east-1",
+      "why": "Região concreta, reutilizável.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "infrastructure"
+    },
+    "eu-west-1": {
+      "class": "entity",
+      "id": "aws:region-eu-west-1",
+      "why": "Região concreta, reutilizável.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "infrastructure"
+    },
+    "region-independence": {
+      "class": "topic",
+      "id": "m01/region-independence",
+      "why": "Característica da Region ensinada na aula; é uma afirmação sobre aws:region, não um conceito à parte. (caso duvidoso)"
+    },
+    "disaster-recovery": {
+      "class": "entity",
+      "id": "concept:recuperacao-de-desastres",
+      "why": "Conceito independente de fornecedor; reutilizável em vários universos.",
+      "universe": "nx:universe/fundamentos",
+      "kind": "concept",
+      "acronyms": [
+        "DR"
+      ]
+    },
+    "azs": {
+      "class": "entity",
+      "id": "aws:availability-zone",
+      "why": "Infraestrutura AWS com identidade própria.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "infrastructure",
+      "acronyms": [
+        "AZ"
+      ]
+    },
+    "az-datacenters": {
+      "class": "topic",
+      "id": "m01/az-datacenters",
+      "why": "Descreve a composição da AZ; afirmação sobre aws:availability-zone."
+    },
+    "az-isolation": {
+      "class": "entity",
+      "id": "concept:isolamento-de-falhas",
+      "why": "Princípio de arquitetura independente da aula (exemplo citado na proposta aprovada).",
+      "universe": "nx:universe/fundamentos",
+      "kind": "concept"
+    },
+    "az-network": {
+      "class": "topic",
+      "id": "m01/az-network",
+      "why": "Característica da AZ (rede entre zonas); afirmação, não conceito próprio."
+    },
+    "multi-az": {
+      "class": "entity",
+      "id": "aws:multi-az",
+      "why": "Padrão AWS conhecido e reutilizável; o rótulo do M01 (\"com Load Balancer\") fica como ajuste de exibição. (caso duvidoso)",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "concept",
+      "name": "Multi-AZ",
+      "summary": "Distribuir a aplicação entre Availability Zones."
+    },
+    "pops": {
+      "class": "entity",
+      "id": "aws:point-of-presence",
+      "why": "Infraestrutura AWS com identidade própria.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "infrastructure",
+      "acronyms": [
+        "PoP"
+      ]
+    },
+    "edge-locations": {
+      "class": "entity",
+      "id": "aws:edge-location",
+      "why": "Infraestrutura AWS com identidade própria.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "infrastructure"
+    },
+    "edge-cache": {
+      "class": "topic",
+      "id": "m01/edge-cache",
+      "why": "Benefício do cache na borda, do ponto de vista das Edge Locations; o conceito vira entidade em cf-cache. (duplicação)",
+      "relatedEntities": [
+        "concept:cache-na-borda"
+      ]
+    },
+    "global-network": {
+      "class": "entity",
+      "id": "aws:global-network",
+      "why": "Infraestrutura AWS com identidade própria.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "infrastructure"
+    },
+    "private-backbone": {
+      "class": "topic",
+      "id": "m01/private-backbone",
+      "why": "Aspecto da rede global (trecho depois da entrada); sobreposto a global-network. (duplicação)"
+    },
+    "submarine-cables": {
+      "class": "entity",
+      "id": "concept:cabos-submarinos",
+      "why": "Infraestrutura física genérica, reutilizável em redes.",
+      "universe": "nx:universe/fundamentos",
+      "kind": "infrastructure"
+    },
+    "third-party-path": {
+      "class": "topic",
+      "id": "m01/third-party-path",
+      "why": "Enquadramento da aula sobre o primeiro trecho até a AWS."
+    },
+    "route53": {
+      "class": "entity",
+      "id": "aws:route53",
+      "why": "Serviço AWS.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "service"
+    },
+    "dns": {
+      "class": "entity",
+      "id": "std:dns",
+      "why": "Protocolo público.",
+      "universe": "nx:universe/fundamentos",
+      "kind": "standard"
+    },
+    "hosted-zones": {
+      "class": "entity",
+      "id": "aws:route53-hosted-zone",
+      "why": "Recurso do Route 53 com identidade própria.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "resource"
+    },
+    "public-hosted-zone": {
+      "class": "entity",
+      "id": "aws:route53-public-hosted-zone",
+      "why": "Tipo de recurso do Route 53; o domínio do laboratório (aws.nexlabs.com.br) fica como exibição do M01. (caso duvidoso)",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "resource",
+      "name": "Public Hosted Zone",
+      "summary": "Zona hospedada do Route 53 que responde a consultas DNS na internet."
+    },
+    "dns-delegation": {
+      "class": "entity",
+      "id": "std:dns-delegation",
+      "why": "Mecanismo do DNS, reutilizável; o detalhe do Cloudflare fica no conteúdo do M01.",
+      "universe": "nx:universe/fundamentos",
+      "kind": "standard",
+      "name": "Delegação DNS (NS)",
+      "summary": "Registros NS passam a autoridade de um domínio ou subdomínio para outros servidores DNS."
+    },
+    "dns-records": {
+      "class": "entity",
+      "id": "std:dns-record",
+      "why": "Conceito do protocolo DNS.",
+      "universe": "nx:universe/fundamentos",
+      "kind": "standard"
+    },
+    "rec-a": {
+      "class": "entity",
+      "id": "std:dns-record-a",
+      "why": "Tipo de registro definido pelo DNS.",
+      "universe": "nx:universe/fundamentos",
+      "kind": "standard"
+    },
+    "rec-aaaa": {
+      "class": "entity",
+      "id": "std:dns-record-aaaa",
+      "why": "Tipo de registro definido pelo DNS.",
+      "universe": "nx:universe/fundamentos",
+      "kind": "standard"
+    },
+    "rec-cname": {
+      "class": "entity",
+      "id": "std:dns-record-cname",
+      "why": "Tipo de registro definido pelo DNS.",
+      "universe": "nx:universe/fundamentos",
+      "kind": "standard"
+    },
+    "rec-alias": {
+      "class": "entity",
+      "id": "aws:route53-alias-record",
+      "why": "Registro específico do Route 53 (não é do padrão DNS).",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "feature"
+    },
+    "routing-policies": {
+      "class": "entity",
+      "id": "aws:route53-routing-policy",
+      "why": "Recurso do Route 53.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "feature"
+    },
+    "pol-simple": {
+      "class": "entity",
+      "id": "aws:route53-simple-routing",
+      "why": "Política do Route 53; recebe qualificador.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "feature",
+      "qualifier": "política de roteamento do Route 53"
+    },
+    "pol-weighted": {
+      "class": "entity",
+      "id": "aws:route53-weighted-routing",
+      "why": "Política do Route 53; recebe qualificador.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "feature",
+      "qualifier": "política de roteamento do Route 53"
+    },
+    "pol-latency": {
+      "class": "entity",
+      "id": "aws:route53-latency-routing",
+      "why": "Política do Route 53; recebe qualificador.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "feature",
+      "qualifier": "política de roteamento do Route 53"
+    },
+    "pol-failover": {
+      "class": "entity",
+      "id": "aws:route53-failover-routing",
+      "why": "Política do Route 53; distinta de um futuro concept:failover.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "feature",
+      "qualifier": "política de roteamento do Route 53"
+    },
+    "pol-geolocation": {
+      "class": "entity",
+      "id": "aws:route53-geolocation-routing",
+      "why": "Política do Route 53; recebe qualificador.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "feature",
+      "qualifier": "política de roteamento do Route 53"
+    },
+    "pol-geoproximity": {
+      "class": "entity",
+      "id": "aws:route53-geoproximity-routing",
+      "why": "Política do Route 53; recebe qualificador.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "feature",
+      "qualifier": "política de roteamento do Route 53"
+    },
+    "pol-multivalue": {
+      "class": "entity",
+      "id": "aws:route53-multivalue-routing",
+      "why": "Política do Route 53; recebe qualificador.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "feature",
+      "qualifier": "política de roteamento do Route 53"
+    },
+    "health-checks": {
+      "class": "entity",
+      "id": "aws:route53-health-check",
+      "why": "Recurso do Route 53; distinto de health checks de outros serviços.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "feature",
+      "qualifier": "Route 53"
+    },
+    "cloudfront": {
+      "class": "entity",
+      "id": "aws:cloudfront",
+      "why": "Serviço AWS.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "service"
+    },
+    "cf-cache": {
+      "class": "entity",
+      "id": "concept:cache-na-borda",
+      "why": "Conceito de CDN (hit/miss) independente de fornecedor. (duplicação com edge-cache)",
+      "universe": "nx:universe/fundamentos",
+      "kind": "concept"
+    },
+    "cf-origins": {
+      "class": "entity",
+      "id": "aws:cloudfront-origin",
+      "why": "Recurso do CloudFront com identidade própria.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "resource",
+      "qualifier": "CloudFront"
+    },
+    "s3-website-endpoint": {
+      "class": "entity",
+      "id": "aws:s3-website-endpoint",
+      "why": "Recurso do S3, reutilizável em módulos de armazenamento.",
+      "universe": "nx:universe/armazenamento-aws",
+      "kind": "feature"
+    },
+    "s3-rest-endpoint": {
+      "class": "entity",
+      "id": "aws:s3-rest-endpoint",
+      "why": "Recurso do S3, reutilizável.",
+      "universe": "nx:universe/armazenamento-aws",
+      "kind": "feature"
+    },
+    "cf-https": {
+      "class": "topic",
+      "id": "m01/cf-https",
+      "why": "Combinação montada na aula (CloudFront + ACM em us-east-1); a relação com o ACM fica local."
+    },
+    "cf-oac": {
+      "class": "entity",
+      "id": "aws:cloudfront-origin-access-control",
+      "why": "Recurso do CloudFront com nome oficial.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "feature",
+      "acronyms": [
+        "OAC"
+      ]
+    },
+    "s3-ta": {
+      "class": "entity",
+      "id": "aws:s3-transfer-acceleration",
+      "why": "Recurso do S3 com nome oficial.",
+      "universe": "nx:universe/infra-global-aws",
+      "secondaryUniverses": [
+        "nx:universe/armazenamento-aws"
+      ],
+      "kind": "feature"
+    },
+    "s3ta-edge-entry": {
+      "class": "topic",
+      "id": "m01/s3ta-edge-entry",
+      "why": "Passo do funcionamento explicado na aula."
+    },
+    "s3ta-backbone": {
+      "class": "topic",
+      "id": "m01/s3ta-backbone",
+      "why": "Passo do funcionamento explicado na aula."
+    },
+    "global-accelerator": {
+      "class": "entity",
+      "id": "aws:global-accelerator",
+      "why": "Serviço AWS.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "service"
+    },
+    "ga-anycast": {
+      "class": "topic",
+      "id": "m01/ga-anycast",
+      "why": "Detalhe do Global Accelerator (\"2 IPs\"); Anycast como conceito pode virar entidade depois. (caso duvidoso)"
+    },
+    "ga-pop-entry": {
+      "class": "topic",
+      "id": "m01/ga-pop-entry",
+      "why": "Passo do funcionamento explicado na aula."
+    },
+    "ga-endpoints": {
+      "class": "entity",
+      "id": "aws:global-accelerator-endpoint",
+      "why": "Recurso do Global Accelerator; recebe qualificador.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "resource",
+      "qualifier": "Global Accelerator"
+    },
+    "ga-not-hosting": {
+      "class": "topic",
+      "id": "m01/ga-not-hosting",
+      "why": "Advertência da aula."
+    },
+    "ga-ipv4-cost": {
+      "class": "topic",
+      "id": "m01/ga-ipv4-cost",
+      "why": "Fato de cobrança citado na aula; candidato a afirmação com evidência no futuro."
+    },
+    "outposts": {
+      "class": "entity",
+      "id": "aws:outposts",
+      "why": "Serviço AWS (universo aprovado: Infraestrutura Global AWS, aws.category Compute).",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "service",
+      "attributes": {
+        "aws.category": "Compute"
+      }
+    },
+    "op-hardware": {
+      "class": "topic",
+      "id": "m01/op-hardware",
+      "why": "Característica do Outposts explicada na aula."
+    },
+    "op-service-link": {
+      "class": "entity",
+      "id": "aws:outposts-service-link",
+      "why": "Componente do Outposts com nome oficial.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "feature"
+    },
+    "op-local-gateway": {
+      "class": "entity",
+      "id": "aws:outposts-local-gateway",
+      "why": "Componente do Outposts com nome oficial.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "feature"
+    },
+    "op-responsibility": {
+      "class": "topic",
+      "id": "m01/op-responsibility",
+      "why": "Divisão de responsabilidades explicada na aula."
+    },
+    "op-formats": {
+      "class": "topic",
+      "id": "m01/op-formats",
+      "why": "Agrupa dois formatos (Rack e Server) num nó só; os formatos podem virar entidades depois. (caso duvidoso)"
+    },
+    "wavelength": {
+      "class": "entity",
+      "id": "aws:wavelength",
+      "why": "Serviço AWS (universo aprovado: Infraestrutura Global AWS).",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "service",
+      "attributes": {
+        "aws.category": "Compute"
+      }
+    },
+    "wl-5g": {
+      "class": "entity",
+      "id": "concept:estacao-radio-base",
+      "why": "Identifica a ERB e o papel dela.",
+      "universe": "nx:universe/fundamentos",
+      "kind": "infrastructure",
+      "name": "Estação Rádio Base",
+      "summary": "Antena da operadora à qual o celular se conecta.",
+      "acronyms": [
+        "ERB"
+      ]
+    },
+    "wl-transport": {
+      "class": "topic",
+      "id": "m01/wl-transport",
+      "why": "Passo do fluxo do Wavelength na aula."
+    },
+    "wl-zone": {
+      "class": "entity",
+      "id": "aws:wavelength-zone",
+      "why": "Infraestrutura AWS com nome oficial.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "infrastructure"
+    },
+    "wl-parent-region": {
+      "class": "topic",
+      "id": "m01/wl-parent-region",
+      "why": "Papel da região principal no Wavelength; \"parent Region\" pode virar entidade quando Local Zones for aprofundado. (caso duvidoso)"
+    },
+    "wl-use-cases": {
+      "class": "topic",
+      "id": "m01/wl-use-cases",
+      "why": "Lista de casos de uso da aula."
+    },
+    "local-zones": {
+      "class": "entity",
+      "id": "aws:local-zones",
+      "why": "Serviço AWS (universo aprovado: Infraestrutura Global AWS).",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "service",
+      "attributes": {
+        "aws.category": "Compute"
+      }
+    },
+    "s2s-vpn": {
+      "class": "entity",
+      "id": "aws:site-to-site-vpn",
+      "why": "Serviço AWS.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "service"
+    },
+    "s2s-ipsec": {
+      "class": "entity",
+      "id": "std:ipsec",
+      "why": "Protocolo público; o rótulo \"Túneis IPsec\" fica como exibição do M01.",
+      "universe": "nx:universe/fundamentos",
+      "kind": "standard",
+      "name": "IPsec"
+    },
+    "s2s-net-to-net": {
+      "class": "topic",
+      "id": "m01/s2s-net-to-net",
+      "why": "Característica do Site-to-Site VPN explicada na aula."
+    },
+    "direct-connect": {
+      "class": "entity",
+      "id": "aws:direct-connect",
+      "why": "Serviço AWS.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "service"
+    },
+    "dx-dedicated": {
+      "class": "topic",
+      "id": "m01/dx-dedicated",
+      "why": "Característica do Direct Connect explicada na aula."
+    },
+    "dx-not-vpn": {
+      "class": "topic",
+      "id": "m01/dx-not-vpn",
+      "why": "Advertência da aula."
+    },
+    "client-vpn": {
+      "class": "entity",
+      "id": "aws:client-vpn",
+      "why": "Serviço AWS.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "service"
+    },
+    "cvpn-remote": {
+      "class": "topic",
+      "id": "m01/cvpn-remote",
+      "why": "Caso de uso citado na aula."
+    },
+    "systems-manager": {
+      "class": "entity",
+      "id": "aws:systems-manager",
+      "why": "Serviço AWS.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "service",
+      "acronyms": [
+        "SSM"
+      ]
+    },
+    "ssm-managed-nodes": {
+      "class": "entity",
+      "id": "aws:ssm-managed-node",
+      "why": "Recurso do Systems Manager com nome oficial.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "resource"
+    },
+    "ssm-session-manager": {
+      "class": "entity",
+      "id": "aws:ssm-session-manager",
+      "why": "Capacidade do Systems Manager com nome oficial.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "feature"
+    },
+    "ssm-port-forwarding": {
+      "class": "entity",
+      "id": "aws:ssm-port-forwarding",
+      "why": "Capacidade do Session Manager; recebe qualificador (distinta de port forwarding genérico).",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "feature",
+      "qualifier": "Session Manager"
+    },
+    "ssm-run-command": {
+      "class": "entity",
+      "id": "aws:ssm-run-command",
+      "why": "Capacidade do Systems Manager com nome oficial.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "feature",
+      "qualifier": "Systems Manager"
+    },
+    "ssm-patch-manager": {
+      "class": "entity",
+      "id": "aws:ssm-patch-manager",
+      "why": "Capacidade do Systems Manager com nome oficial.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "feature",
+      "qualifier": "Systems Manager"
+    },
+    "ssm-inventory": {
+      "class": "entity",
+      "id": "aws:ssm-inventory",
+      "why": "Capacidade do Systems Manager; recebe qualificador.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "feature",
+      "qualifier": "Systems Manager"
+    },
+    "ssm-fleet-manager": {
+      "class": "entity",
+      "id": "aws:ssm-fleet-manager",
+      "why": "Capacidade do Systems Manager com nome oficial.",
+      "universe": "nx:universe/infra-global-aws",
+      "kind": "feature",
+      "qualifier": "Systems Manager"
+    },
+    "oracle-scenario": {
+      "class": "topic",
+      "id": "m01/oracle-scenario",
+      "why": "Cenário montado para a aula, apesar de estar marcado como service hoje."
+    },
+    "s3": {
+      "class": "entity",
+      "id": "aws:s3",
+      "why": "Serviço AWS citado como apoio. (universo a decidir)",
+      "universe": "nx:universe/armazenamento-aws",
+      "kind": "service",
+      "acronyms": [
+        "S3"
+      ]
+    },
+    "acm": {
+      "class": "entity",
+      "id": "aws:certificate-manager",
+      "why": "Serviço AWS citado como apoio. (universo a decidir)",
+      "universe": "nx:universe/seguranca-aws",
+      "kind": "service",
+      "acronyms": [
+        "ACM"
+      ]
+    },
+    "ec2": {
+      "class": "entity",
+      "id": "aws:ec2",
+      "why": "Serviço AWS citado como apoio. (universo a decidir)",
+      "universe": "nx:universe/computacao-aws",
+      "kind": "service",
+      "acronyms": [
+        "EC2"
+      ]
+    },
+    "elb": {
+      "class": "entity",
+      "id": "aws:elastic-load-balancing",
+      "why": "Serviço AWS citado como apoio. (universo a decidir)",
+      "universe": "nx:universe/redes-aws",
+      "kind": "service",
+      "acronyms": [
+        "ELB"
+      ]
+    },
+    "vpc": {
+      "class": "entity",
+      "id": "aws:vpc",
+      "why": "Serviço AWS citado como apoio. (universo a decidir)",
+      "universe": "nx:universe/redes-aws",
+      "kind": "service",
+      "acronyms": [
+        "VPC"
+      ]
+    }
+  },
+  "sketches": [
+    {
+      "id": "aws:application-load-balancer",
+      "kind": "service",
+      "name": "Application Load Balancer",
+      "acronyms": [
+        "ALB"
+      ],
+      "note": "citado como endpoint do Global Accelerator (ga-endpoints, relação #15)"
+    },
+    {
+      "id": "aws:network-load-balancer",
+      "kind": "service",
+      "name": "Network Load Balancer",
+      "acronyms": [
+        "NLB"
+      ],
+      "note": "citado como endpoint do Global Accelerator (ga-endpoints, relação #15)"
+    },
+    {
+      "id": "aws:ebs",
+      "kind": "service",
+      "name": "Amazon EBS",
+      "acronyms": [
+        "EBS"
+      ],
+      "note": "citado na Wavelength Zone (EC2 + EBS)"
+    },
+    {
+      "id": "aws:rds",
+      "kind": "service",
+      "name": "Amazon RDS",
+      "acronyms": [
+        "RDS"
+      ],
+      "note": "citado como serviço da região principal do Wavelength"
+    },
+    {
+      "id": "aws:dynamodb",
+      "kind": "service",
+      "name": "Amazon DynamoDB",
+      "note": "citado como serviço da região principal do Wavelength"
+    }
+  ],
+  "catalogRelationsNew": [
+    {
+      "id": "aws:global-accelerator>uses>aws:global-network",
+      "source": "aws:global-accelerator",
+      "target": "aws:global-network",
+      "verb": "uses",
+      "label": "trafega pela",
+      "explain": "Depois da entrada, o tráfego segue pela rede global otimizada da AWS até o endpoint.",
+      "basis": "#13"
+    },
+    {
+      "id": "aws:global-accelerator>routes>aws:global-accelerator-endpoint",
+      "source": "aws:global-accelerator",
+      "target": "aws:global-accelerator-endpoint",
+      "verb": "routes",
+      "label": "encaminha para",
+      "explain": "O Global Accelerator recebe o tráfego e o encaminha pela rede global da AWS até os endpoints configurados; ele não hospeda a aplicação.",
+      "basis": "conteúdo de global-accelerator e ga-not-hosting"
+    },
+    {
+      "id": "aws:ec2>serves-as>aws:global-accelerator-endpoint",
+      "source": "aws:ec2",
+      "target": "aws:global-accelerator-endpoint",
+      "verb": "serves-as",
+      "label": "pode ser endpoint",
+      "explain": "Uma instância EC2 pode ser configurada como endpoint do Global Accelerator.",
+      "basis": "#14"
+    },
+    {
+      "id": "aws:application-load-balancer>serves-as>aws:global-accelerator-endpoint",
+      "source": "aws:application-load-balancer",
+      "target": "aws:global-accelerator-endpoint",
+      "verb": "serves-as",
+      "label": "pode ser endpoint",
+      "explain": "Um Application Load Balancer pode ser configurado como endpoint do Global Accelerator.",
+      "basis": "#15"
+    },
+    {
+      "id": "aws:network-load-balancer>serves-as>aws:global-accelerator-endpoint",
+      "source": "aws:network-load-balancer",
+      "target": "aws:global-accelerator-endpoint",
+      "verb": "serves-as",
+      "label": "pode ser endpoint",
+      "explain": "Um Network Load Balancer pode ser configurado como endpoint do Global Accelerator.",
+      "basis": "#15"
+    },
+    {
+      "id": "aws:route53-alias-record>points-to>aws:cloudfront",
+      "source": "aws:route53-alias-record",
+      "target": "aws:cloudfront",
+      "verb": "points-to",
+      "label": "Alias",
+      "explain": "Um registro Alias no Route 53 pode apontar o domínio para uma distribuição CloudFront sem informar IP.",
+      "basis": "#16"
+    },
+    {
+      "id": "aws:route53-alias-record>points-to>aws:global-accelerator",
+      "source": "aws:route53-alias-record",
+      "target": "aws:global-accelerator",
+      "verb": "points-to",
+      "label": "Alias",
+      "explain": "Um registro Alias no Route 53 pode apontar o domínio para o acelerador.",
+      "basis": "#17"
+    },
+    {
+      "id": "aws:route53-alias-record>points-to>aws:elastic-load-balancing",
+      "source": "aws:route53-alias-record",
+      "target": "aws:elastic-load-balancing",
+      "verb": "points-to",
+      "label": "Alias",
+      "explain": "Um registro Alias pode apontar para Load Balancers.",
+      "basis": "#19"
+    },
+    {
+      "id": "aws:ec2>runs-in>aws:wavelength-zone",
+      "source": "aws:ec2",
+      "target": "aws:wavelength-zone",
+      "verb": "runs-in",
+      "label": "executa em",
+      "explain": "Na Wavelength Zone rodam recursos de computação e armazenamento, como EC2 e EBS.",
+      "basis": "#22"
+    }
+  ],
+  "edges": [
+    {
+      "index": 1,
+      "form": "ref"
+    },
+    {
+      "index": 2,
+      "form": "ref"
+    },
+    {
+      "index": 3,
+      "form": "ref"
+    },
+    {
+      "index": 4,
+      "form": "ref"
+    },
+    {
+      "index": 5,
+      "form": "ref"
+    },
+    {
+      "index": 6,
+      "form": "ref"
+    },
+    {
+      "index": 7,
+      "form": "ref"
+    },
+    {
+      "index": 8,
+      "form": "local"
+    },
+    {
+      "index": 9,
+      "form": "ref"
+    },
+    {
+      "index": 10,
+      "form": "ref"
+    },
+    {
+      "index": 11,
+      "form": "local"
+    },
+    {
+      "index": 12,
+      "form": "ref"
+    },
+    {
+      "index": 13,
+      "form": "local",
+      "represents": [
+        "aws:global-accelerator>uses>aws:global-network"
+      ],
+      "presentationIssue": "O verbo legado routes sugere que o tráfego é encaminhado para a rede global; o correto é usar a rede global como caminho (uses)."
+    },
+    {
+      "index": 14,
+      "form": "local",
+      "represents": [
+        "aws:ec2>serves-as>aws:global-accelerator-endpoint"
+      ],
+      "presentationIssue": "A aresta legada parte do endpoint com o verbo routes, mas representa um tipo de destino possível: no catálogo é EC2 serves-as endpoint."
+    },
+    {
+      "index": 15,
+      "form": "local",
+      "represents": [
+        "aws:application-load-balancer>serves-as>aws:global-accelerator-endpoint",
+        "aws:network-load-balancer>serves-as>aws:global-accelerator-endpoint"
+      ],
+      "presentationIssue": "A aresta legada parte do endpoint com o verbo routes e aponta para o Elastic Load Balancing em geral; no catálogo são ALB e NLB serves-as endpoint."
+    },
+    {
+      "index": 16,
+      "form": "local",
+      "represents": [
+        "aws:route53-alias-record>points-to>aws:cloudfront"
+      ],
+      "presentationIssue": "A aresta legada parte do Route 53 com o verbo routes, mas é resolução DNS por registro Alias: no catálogo é o Alias points-to CloudFront."
+    },
+    {
+      "index": 17,
+      "form": "local",
+      "represents": [
+        "aws:route53-alias-record>points-to>aws:global-accelerator"
+      ],
+      "presentationIssue": "A aresta legada parte do Route 53 com o verbo routes, mas é resolução DNS por registro Alias: no catálogo é o Alias points-to Global Accelerator."
+    },
+    {
+      "index": 18,
+      "form": "local",
+      "presentationIssue": "O verbo legado routes descreve resolução DNS por registro Alias; a forma correta seria points-to. Fica só local porque a explicação depende do laboratório."
+    },
+    {
+      "index": 19,
+      "form": "local",
+      "represents": [
+        "aws:route53-alias-record>points-to>aws:elastic-load-balancing"
+      ],
+      "presentationIssue": "O verbo legado routes descreve resolução DNS por registro Alias: no catálogo é points-to."
+    },
+    {
+      "index": 20,
+      "form": "ref"
+    },
+    {
+      "index": 21,
+      "form": "local"
+    },
+    {
+      "index": 22,
+      "form": "local",
+      "represents": [
+        "aws:ec2>runs-in>aws:wavelength-zone"
+      ],
+      "presentationIssue": "Direção legada invertida: no catálogo, EC2 runs-in Wavelength Zone."
+    },
+    {
+      "index": 23,
+      "form": "local"
+    },
+    {
+      "index": 24,
+      "form": "ref"
+    },
+    {
+      "index": 25,
+      "form": "ref"
+    },
+    {
+      "index": 26,
+      "form": "ref"
+    },
+    {
+      "index": 27,
+      "form": "ref"
+    },
+    {
+      "index": 28,
+      "form": "local",
+      "presentationIssue": "O verbo legado alternative sugere mecanismos equivalentes; a aresta liga o cenário a uma opção (conectividade de rede por Client VPN), não a um equivalente da opção 3."
+    },
+    {
+      "index": 29,
+      "form": "local",
+      "presentationIssue": "O verbo legado alternative sugere mecanismos equivalentes; a aresta liga o cenário a uma opção (encaminhamento de porta pelo Session Manager), não a um equivalente da opção 2."
+    },
+    {
+      "index": 30,
+      "form": "local"
+    },
+    {
+      "index": 31,
+      "form": "local"
+    },
+    {
+      "index": 32,
+      "form": "local"
+    },
+    {
+      "index": 33,
+      "form": "local"
+    },
+    {
+      "index": 34,
+      "form": "local"
+    },
+    {
+      "index": 35,
+      "form": "local"
+    },
+    {
+      "index": 36,
+      "form": "local"
+    }
+  ],
+  "homonyms": [
+    {
+      "pair": [
+        "aws:region-us-east-1",
+        "aws:region-sa-east-1"
+      ],
+      "decision": "distinct",
+      "reason": "Regiões diferentes; os nomes só se parecem por serem códigos de região (E7).",
+      "decidedOn": "2026-11-26"
+    }
+  ]
+}

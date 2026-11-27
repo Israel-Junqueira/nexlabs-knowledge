@@ -1,0 +1,7 @@
+{
+  "module": "m01",
+  "subject": "aws:cloudfront-origin",
+  "validation": "proposed",
+  "essence": "Origem é de onde o CloudFront busca o conteúdo quando não está em cache — por exemplo, um bucket S3.",
+  "diagram": "cloudfront"
+}
