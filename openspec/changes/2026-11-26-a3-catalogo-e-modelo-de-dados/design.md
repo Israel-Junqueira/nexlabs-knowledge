@@ -39,6 +39,14 @@ Desenho aprovado em 2026-11-26 (documento da A3, revisão 3). A A3.1 entrega a b
 - **E9c: `serves-as` e `points-to`** corrigem #14/#15 (tipos de endpoint) e #16/#17/#19 (resolução DNS por Alias).
 - **Extração por script determinístico** (`tools/knowledge/migration/extract-m01.mjs`) a partir de `m01-classification.json`, lendo o M01 atual só para leitura; o teste de completude compara campo a campo com o M01.
 
+## Decisions (A3.3, aprovadas em 2026-11-26)
+
+- **P1: adaptador em `src/knowledge/adapter.ts`**, função pura e genérica, ainda não importada pelo app. Fica em `src/` para o `tsc` do build conferir os tipos desde já; o hash do build prova que nada muda no app.
+- **P2: fotografia fixa** do `KnowledgeModule` atual, gerada do código antigo, com SHA-256 registrado. É a referência que sobrevive à remoção do código antigo na A3.4. Os testes só a leem; regenerar exige `--force`.
+- **P3: comparação.** Só `undefined` é tratado como ausência (o transporte em JSON entre processos já o remove); `null` não é convertido, a ordem dos arrays é preservada e `flow` é comparado como está. O adaptador grava `flow: false` quando a aresta não declara `flow`, como o código antigo fazia.
+- **Execução do TypeScript nos testes**: o adaptador roda num processo separado (`test/adapt-cli.mjs`), com `--experimental-strip-types` só no Node 22, e é importado por `pathToFileURL` (lição do Windows na A3.2).
+- **Sketch que aparece num módulo** precisa de `display.icon` e `display.summary`, porque sketch não tem ícone nem resumo próprios; o adaptador recusa a aparição sem eles. No M01 nenhum sketch aparece.
+
 ## Risks / Trade-offs
 
 - [Leitura dos ícones e diagramas por expressão regular no código do app] → Coberta por teste que compara com tudo o que o M01 usa hoje; se o formato de `src/icons/index.tsx` mudar, o teste falha.

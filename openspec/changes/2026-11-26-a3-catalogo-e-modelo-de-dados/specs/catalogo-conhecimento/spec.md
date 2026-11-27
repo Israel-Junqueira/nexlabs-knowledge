@@ -167,3 +167,21 @@ O M01 SHALL estar em `knowledge/` conforme a classificação aprovada em 2026-11
 #### Scenario: Campo alterado na extração
 - **WHEN** um texto do M01 extraído difere do M01 atual
 - **THEN** o teste de completude MUST falhar
+
+### Requirement: Adaptador do catálogo
+O projeto SHALL ter um adaptador genérico (`src/knowledge/adapter.ts`) que recebe o catálogo carregado e a chave de um módulo e devolve o `KnowledgeModule` consumido pela interface, usando as chaves antigas como ids quando existirem. O adaptador MUST NOT incluir `represents`, `presentationIssue`, `relatedEntities`, entidades não listadas no módulo nem relações do catálogo que o módulo não exibe, e MUST falhar com erro claro diante de dado inconsistente.
+
+#### Scenario: Equivalência do M01
+- **WHEN** o adaptador monta o módulo `m01` a partir de `knowledge/`
+- **THEN** o resultado MUST ser igual à fotografia de referência e ao `KnowledgeModule` do código antigo, com a mesma ordem de nós, grupos e arestas e os mesmos valores de `flow`
+
+#### Scenario: Módulo fora da AWS
+- **WHEN** o adaptador monta o módulo fictício `d01` da fixture
+- **THEN** o resultado MUST conter os nós, arestas e conteúdos do módulo, sem código específico do M01
+
+### Requirement: Fotografia de referência do M01
+A fotografia `tools/knowledge/test/golden/m01-knowledge-module.json` SHALL ser gerada a partir do M01 antigo, ter o SHA-256 registrado e permanecer fixa; os testes MUST NOT regenerá-la.
+
+#### Scenario: Fotografia alterada
+- **WHEN** o conteúdo da fotografia não corresponde ao SHA-256 registrado
+- **THEN** o teste MUST falhar

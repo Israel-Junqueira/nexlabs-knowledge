@@ -1,0 +1,45 @@
+# A3.3 — Adaptador do catálogo e equivalência do M01
+
+Data: 2026-11-26 · Mudança OpenSpec: `2026-11-26-a3-catalogo-e-modelo-de-dados` (tarefas 2.7 e 3.1 a 3.5) · Proposta aprovada: https://claude.ai/artifact/VsGdhipHRdiTNR6HkFfAjp
+
+## Sincronização com a main (P4)
+
+| Verificação | Resultado |
+| --- | --- |
+| SHA-256 do bundle `nexlabs-main-22975e8.bundle` | `9eaefb5267966489362fc85c2c7147157a71a17a10b6f9b573ee3f51383d2c7c`, igual ao `SHA256SUMS.txt` |
+| `git bundle verify` | OK |
+| `refs/heads/main` no bundle | `22975e8eeef398c4c51f99ef1f0796d3939c731b` |
+| Clone a partir do bundle | Íntegro (`git fsck` sem erros), árvore limpa, inclui `5dccc08` |
+| Linha de base antes de mudar | build `400298c9…f326a2`; `npm test` 134/134; validador sem erro e sem pendência |
+
+## O que foi feito
+
+- **Adaptador** `src/knowledge/adapter.ts` (P1): função pura `adaptModule(catálogo, chave)` → `KnowledgeModule`. Ids exibidos = chaves antigas (`legacy-ids.json`); nós pela hierarquia com irmãos por `order`; arestas na ordem do `relations.json` do módulo (`ref` resolvida no catálogo); `flow: false` quando a aresta não declara `flow`, como no código antigo; conteúdo sem `module`, `subject`, `validation` e `claims`. Ignora `represents`, `presentationIssue`, `relatedEntities`, universos, validação e relações não listadas. Erro `AdapterError` com a causa para dado inconsistente. SHA-256 do arquivo: `84a2c39d4d17b356b8b67c04a74d21f2da1491443355aa85a307e7b5f7c1f508`.
+- **Fotografia** (P2): `tools/knowledge/test/golden/m01-knowledge-module.json`, gerada uma vez do M01 antigo por `migration/snapshot-m01.mjs`. **SHA-256: `cb7960789a9ea21c679ec795eeb8c4ed56283b751899ab97456cbb913a7b694e`** (registrado em `.sha256`). O script se recusa a sobrescrever sem `--force`; os testes só a leem.
+- **Testes** `tools/knowledge/test/adapter.test.mjs` (28) e `test/adapt-cli.mjs` (executa o TypeScript em processo separado, via `pathToFileURL`).
+- **OpenSpec**: tarefa 2.7 fechada (aprovação formal da A3.2 em 26/11/2026); tarefas 3.1 a 3.5 concluídas com evidência; 3.6 (Windows) e 3.7 (sua avaliação) abertas; requisitos “Adaptador do catálogo” e “Fotografia de referência do M01” no delta da spec; decisões P1–P3 no design.
+
+## Critérios A1–A11
+
+| # | Resultado |
+| --- | --- |
+| A1 | Adaptador = M01 antigo, com comparação estrita (`deepStrictEqual`): 95 nós, 36 arestas e 5 grupos na mesma ordem, ids antigos, 14 arestas com `flow: true`, 95 conteúdos |
+| A2 | Adaptador = fotografia; fotografia = M01 antigo; SHA-256 conferido |
+| A3 | 6 mutações (ordem de irmãos, rótulo, `nodeKind`, `flow`, texto de conteúdo, ordem de arestas) mudam o objeto e são detectadas; prova inversa: ordem dos irmãos invertida no adaptador → 9 testes falharam; restaurado → 162/162 |
+| A4 | Nenhum sketch, nenhuma relação não listada; `represents`, `presentationIssue`, `relatedEntities`, universo e relação nova no catálogo não mudam o objeto (5 testes) |
+| A5 | O mesmo adaptador monta o módulo fictício `d01`; o código do adaptador não contém “m01”, “aws”, “infra-global”, “route53”, “Infraestrutura” nem “d01” |
+| A6 | 8 erros claros: módulo inexistente, `ref` ausente, chave antiga faltando, entidade ausente, `nodeKind` ausente, ciclo, pai fora do módulo, sketch sem ícone |
+| A7 | `dist/index.html` = `400298c9c7c4a73408718a79b22b6788afe094f1f6705e9b067236b07bf326a2` com o adaptador em `src/`; `build-reproducible.mjs` → REPRODUZÍVEL; `git diff` vazio em `src/` exceto o arquivo novo |
+| A8 | `tsc -p .` sem erros (também dentro do `npm run build`) |
+| A9 | `npm test` 162/162; `npm run validate` sem erro e sem pendência |
+| A10 | **Pendente**: execução no Windows pelo Claude do terminal (tarefa 3.6) |
+| A11 | `openspec validate` sem avisos; nenhuma ocorrência na varredura de segredos e de menções à empresa |
+
+## Limites respeitados
+
+Adaptador não importado pelo app; `registry.ts` e componentes intocados; `src/content/aws-global-infra` mantido; nenhum schema, vocabulário, dado de `knowledge/`, fixture ou extrator alterado; progresso intocado; nada do M02; nada da A3.4 ou A3.5; sem merge e sem push.
+
+## Observações
+
+- No checkout do Windows a fotografia pode vir com CRLF; o teste compara o SHA-256 com as quebras normalizadas para LF, que é como ela foi gerada e registrada.
+- Na fixture, o sketch `concept:levain` aparece no módulo sem ícone nem resumo; o adaptador recusa isso (teste A6). O teste A5 fornece `display.icon` e `display.summary` em memória, sem alterar a fixture. No M01 nenhum sketch aparece.

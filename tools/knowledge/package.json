@@ -2,12 +2,13 @@
   "name": "nexlabs-knowledge-tools",
   "private": true,
   "version": "0.1.0",
-  "description": "Validador do catálogo de conhecimento do NEXLABS (A3.1). Não faz parte do app.",
+  "description": "Validador do catálogo de conhecimento do NEXLABS (A3.1), extração do M01 (A3.2) e testes do adaptador (A3.3). Não faz parte do app.",
   "type": "module",
   "scripts": {
     "validate": "node src/cli.mjs ../../knowledge",
-    "test": "node --test test/validator.test.mjs test/m01.test.mjs",
-    "extract:m01": "node migration/extract-m01.mjs"
+    "test": "node --test test/validator.test.mjs test/m01.test.mjs test/adapter.test.mjs",
+    "extract:m01": "node migration/extract-m01.mjs",
+    "snapshot:m01": "node migration/snapshot-m01.mjs"
   },
   "dependencies": {
     "ajv": "8.20.0"

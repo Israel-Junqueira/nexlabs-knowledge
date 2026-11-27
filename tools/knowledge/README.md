@@ -38,3 +38,9 @@ Código de saída: `0` válido · `1` há erros · `2` sem erros, mas com pendê
 - `migration/m01-classification.json`: classificação aprovada em 2026-11-26 (95 nós, sketches, relações corrigidas, arestas, homônimos).
 - `migration/extract-m01.mjs`: lê `src/content/aws-global-infra` só para leitura (via `migration/read-legacy.mjs`) e grava `knowledge/`.
 - `test/m01.test.mjs`: contagens aprovadas, restrições (nada `validated`, sketches sem aparição, pendências visuais) e completude campo a campo em relação ao M01 atual.
+
+## Adaptador (A3.3)
+
+- `src/knowledge/adapter.ts`: `adaptModule(catálogo, chave)` devolve o `KnowledgeModule` da interface a partir de `knowledge/`. Ainda não é usado pelo app (A3.4).
+- `test/golden/m01-knowledge-module.json`: fotografia fixa do M01 antigo, com SHA-256 em `.sha256`. Os testes só a leem; regenerar exige `npm run snapshot:m01 -- --force`.
+- `test/adapter.test.mjs`: equivalência com a fotografia e com o M01 antigo, mutações, módulo fictício `d01` e erros. O adaptador roda em processo separado (`test/adapt-cli.mjs`), com `--experimental-strip-types` só no Node 22.
