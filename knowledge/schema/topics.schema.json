@@ -4,26 +4,76 @@
   "title": "modules/<slug>/topics.json — tópicos locais (dependem da aula; não entram no catálogo)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["module", "topics"],
+  "required": [
+    "module",
+    "topics"
+  ],
   "properties": {
-    "module": { "$ref": "common.schema.json#/$defs/moduleKey" },
+    "module": {
+      "$ref": "common.schema.json#/$defs/moduleKey"
+    },
     "topics": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "parent", "label", "summary", "icon", "order"],
+        "required": [
+          "id",
+          "parent",
+          "label",
+          "summary",
+          "icon",
+          "order"
+        ],
         "properties": {
-          "id": { "$ref": "common.schema.json#/$defs/localId" },
-          "parent": { "$ref": "common.schema.json#/$defs/nodeRef" },
-          "label": { "$ref": "common.schema.json#/$defs/text" },
-          "summary": { "$ref": "common.schema.json#/$defs/text" },
-          "icon": { "$ref": "common.schema.json#/$defs/icon" },
-          "order": { "type": "integer", "minimum": 0 },
-          "legacyKey": { "$ref": "common.schema.json#/$defs/text" },
-          "lab": { "$ref": "common.schema.json#/$defs/labStatus" },
-          "mono": { "$ref": "common.schema.json#/$defs/text" },
-          "needsDepth": { "type": "boolean" }
+          "id": {
+            "$ref": "common.schema.json#/$defs/localId"
+          },
+          "parent": {
+            "$ref": "common.schema.json#/$defs/nodeRef"
+          },
+          "label": {
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "summary": {
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "icon": {
+            "$ref": "common.schema.json#/$defs/icon"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "legacyKey": {
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "lab": {
+            "$ref": "common.schema.json#/$defs/labStatus"
+          },
+          "mono": {
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "needsDepth": {
+            "type": "boolean"
+          },
+          "nodeKind": {
+            "enum": [
+              "service",
+              "concept",
+              "detail"
+            ],
+            "description": "Tipo visual do nó no módulo (como ele é desenhado). Raiz e grupos não usam este campo: o tipo deles fica em structure[].kind (root, group)."
+          },
+          "relatedEntities": {
+            "description": "Entidades do catálogo de que o tópico trata. Só liga o tópico ao catálogo: não cria aresta visual nem progresso.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "common.schema.json#/$defs/entityId"
+            }
+          }
         }
       }
     }

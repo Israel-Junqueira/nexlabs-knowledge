@@ -121,6 +121,32 @@ export const mutations = [
   { name: 'linhagem invertida', expect: 'LINEAGE_MISMATCH', ops: [{ op: 'set', file: CLAIMS, path: [...claim('claim:demo-forno-eletrico-linhagem'), 'lineage'], value: { descendant: 'demo:forno-a-lenha', ancestor: 'demo:forno-eletrico' } }] },
   { name: 'linhagem em afirmação que não é sobre evolved-from', expect: 'LINEAGE_ON_NON_EVOLVED', ops: [{ op: 'set', file: CLAIMS, path: [...claim('claim:demo-forno-temperatura'), 'lineage'], value: { descendant: 'demo:forno', ancestor: 'demo:forno-a-lenha' } }] },
 
+  // E1: tipo visual do nó e id legado do módulo
+  { name: 'nodeKind com valor de estrutura (root)', expect: 'SCHEMA', ops: [{ op: 'set', file: `${M}/appearances.json`, path: ['appearances', { entity: 'demo:forno' }, 'display', 'nodeKind'], value: 'root' }] },
+  { name: 'nodeKind com valor de estrutura (group) em tópico', expect: 'SCHEMA', ops: [{ op: 'set', file: `${M}/topics.json`, path: ['topics', 0, 'nodeKind'], value: 'group' }] },
+  { name: 'módulo com legacyId e aparição sem nodeKind', expect: 'LEGACY_NODEKIND_MISSING', ops: [{ op: 'set', file: `${M}/module.json`, path: ['legacyId'], value: 'cozinha-antiga' }, { op: 'delete', file: `${M}/appearances.json`, path: ['appearances', { entity: 'demo:forno' }, 'display'] }] },
+  { name: 'módulo com legacyId e tópico sem nodeKind', expect: 'LEGACY_NODEKIND_MISSING', ops: [{ op: 'set', file: `${M}/module.json`, path: ['legacyId'], value: 'cozinha-antiga' }, { op: 'delete', file: `${M}/topics.json`, path: ['topics', 0, 'nodeKind'] }] },
+  { name: 'legacyId fora do formato', expect: 'SCHEMA', ops: [{ op: 'set', file: `${M}/module.json`, path: ['legacyId'], value: 'Cozinha Antiga' }] },
+
+  // E9a: arestas exibidas pelo módulo
+  { name: 'aresta ref para relação que não existe', expect: 'REF_MISSING', ops: [{ op: 'push', file: `${M}/relations.json`, path: ['relations'], value: { ref: 'demo:forno>uses>demo:pao-frances' } }] },
+  { name: 'aresta ref com ponta fora do módulo', expect: 'RELATION_ENDPOINT_NOT_IN_MODULE', ops: [{ op: 'push', file: `${M}/relations.json`, path: ['relations'], value: { ref: 'demo:forno-a-lenha>uses>concept:fermentacao' } }] },
+  { name: 'mesma aresta ref exibida duas vezes', expect: 'ID_DUPLICATE', ops: [{ op: 'push', file: `${M}/relations.json`, path: ['relations'], value: { ref: EVO } }] },
+  { name: 'aresta ref com campos extras', expect: 'SCHEMA', ops: [{ op: 'set', file: `${M}/relations.json`, path: ['relations', 0], value: { ref: EVO, label: 'outro rótulo' } }] },
+  { name: 'represents para relação que não existe', expect: 'REF_MISSING', ops: [{ op: 'set', file: `${M}/relations.json`, path: ['relations', 2, 'represents'], value: ['demo:forno>uses>demo:pao-frances'] }] },
+  { name: 'represents apontando para id local', expect: 'SCHEMA', ops: [{ op: 'set', file: `${M}/relations.json`, path: ['relations', 2, 'represents'], value: ['d01'] }] },
+  { name: 'aresta com pendência visual marcada como validated', expect: 'PRESENTATION_ISSUE_VALIDATED', ops: [{ op: 'set', file: `${M}/relations.json`, path: ['relations', 2, 'validation'], value: 'validated' }] },
+  { name: 'aresta local validated sem afirmações próprias (represents não valida)', expect: 'VALIDATED_WITHOUT_CLAIMS', ops: [{ op: 'delete', file: `${M}/relations.json`, path: ['relations', 2, 'presentationIssue'] }, { op: 'set', file: `${M}/relations.json`, path: ['relations', 2, 'validation'], value: 'validated' }] },
+
+  // E9b: relatedEntities
+  { name: 'relatedEntities para entidade inexistente', expect: 'REF_MISSING', ops: [{ op: 'set', file: `${M}/topics.json`, path: ['topics', 0, 'relatedEntities'], value: ['demo:batedeira'] }] },
+  { name: 'relatedEntities com id local', expect: 'SCHEMA', ops: [{ op: 'set', file: `${M}/topics.json`, path: ['topics', 0, 'relatedEntities'], value: ['d01/root'] }] },
+  { name: 'relatedEntities vazio', expect: 'SCHEMA', ops: [{ op: 'set', file: `${M}/topics.json`, path: ['topics', 0, 'relatedEntities'], value: [] }] },
+
+  // E9c: verbos novos
+  { name: 'serves-as fora do vocabulário', expect: 'VERB_UNKNOWN', ops: [{ op: 'delete', file: 'vocab/relation-verbs.json', path: ['verbs', { id: 'serves-as' }] }] },
+  { name: 'points-to fora do vocabulário', expect: 'VERB_UNKNOWN', ops: [{ op: 'delete', file: 'vocab/relation-verbs.json', path: ['verbs', { id: 'points-to' }] }] },
+
   // Mapa de chaves antigas
   { name: 'chave antiga sem entrada no mapa', expect: 'LEGACY_UNCOVERED', ops: [{ op: 'delete', file: `${M}/legacy-ids.json`, path: ['entries', { legacyKey: 'pao' }] }] },
   { name: 'mapa com quantidade diferente da exigida', expect: 'LEGACY_COUNT', ops: [{ op: 'set', file: `${M}/module.json`, path: ['legacyExpectedCount'], value: 95 }] },
@@ -149,6 +175,9 @@ export const nonBlocking = [
   { name: 'artigo como secondary (o tipo não fixa a qualidade)', ops: [{ op: 'set', file: CLAIMS, path: [...claim('claim:demo-ponto-fumaca-faixa'), 'evidence', 0, 'quality'], value: 'secondary' }] },
   { name: 'documentação do fornecedor marcada como insufficient para uma afirmação', ops: [{ op: 'push', file: CLAIMS, path: [...claim('claim:demo-ponto-fumaca-faixa'), 'evidence'], value: { source: 'src:demo-manual-forno', locator: 'seção 9', quality: 'insufficient', stance: 'supports', accessedOn: D } }] },
   { name: 'evidência contrária pendente em afirmação proposed', ops: [{ op: 'push', file: CLAIMS, path: [...claim('claim:demo-ponto-fumaca-faixa'), 'evidence'], value: { source: 'src:demo-artigo-sintese', locator: 'p. 2', quality: 'secondary', stance: 'contradicts', accessedOn: D } }] },
+  { name: 'relação do catálogo validated representada por aresta local proposed (represents não propaga)', ops: [] },
+  { name: 'relatedEntities apontando para sketch', ops: [{ op: 'set', file: `${M}/topics.json`, path: ['topics', 0, 'relatedEntities'], value: ['concept:levain'] }] },
+  { name: 'módulo com legacyId e nodeKind em todas as aparições e tópicos', ops: [{ op: 'set', file: `${M}/module.json`, path: ['legacyId'], value: 'cozinha-antiga' }] },
   { name: 'evolved-from sustentado por documentação official', ops: [{ op: 'set', file: CLAIMS, path: [...claim('claim:demo-forno-eletrico-linhagem'), 'evidence', 0], value: { source: 'src:demo-manual-forno', locator: 'histórico', quality: 'official', stance: 'supports', accessedOn: D } }] },
 ]
 

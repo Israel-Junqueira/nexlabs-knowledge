@@ -25,6 +25,7 @@ function schemas(schemaDir = DEFAULT_SCHEMA_DIR) {
     universes: get('universes.schema.json'),
     entity: get('entity.schema.json'),
     relations: get('relations.schema.json'),
+    moduleRelations: get('module-relations.schema.json'),
     claims: get('claims.schema.json'),
     sources: get('sources.schema.json'),
     module: get('module.schema.json'),
@@ -63,7 +64,7 @@ function classify(path) {
   if (/^claims\/[^/]+\.json$/.test(path)) return 'claims'
   if (/^entities\/[^/]+\/[^/]+\.json$/.test(path)) return 'entity'
   const m = /^modules\/[^/]+\/(module|appearances|topics|relations|legacy-ids)\.json$/.exec(path)
-  if (m) return { module: 'module', appearances: 'appearances', topics: 'topics', relations: 'relations', 'legacy-ids': 'legacy' }[m[1]]
+  if (m) return { module: 'module', appearances: 'appearances', topics: 'topics', relations: 'moduleRelations', 'legacy-ids': 'legacy' }[m[1]]
   if (/^modules\/[^/]+\/content\/[^/]+\.json$/.test(path)) return 'content'
   return null
 }
@@ -246,6 +247,9 @@ export function validateTree(tree, opts = {}) {
         if (localOwner(t.id) !== mod.key) err('LOCAL_ID_PREFIX', `${base}/topics.json`, `"${t.id}" deve começar com "${mod.key}/"`)
         mod.locals.set(t.id, { ...t, class: 'topic' })
         icon(t.icon, `${base}/topics.json`, t.id)
+        // E9b: só liga o tópico ao catálogo (não cria aresta nem progresso)
+        for (const ref of t.relatedEntities ?? []) if (!entities.has(ref)) err('REF_MISSING', `${base}/topics.json`, `${t.id}: relatedEntities "${ref}" não existe no catálogo`)
+        if (mod.legacyId && !t.nodeKind) err('LEGACY_NODEKIND_MISSING', `${base}/topics.json`, `${t.id}: módulo com legacyId exige nodeKind`)
       }
     }
     const appFile = tree[`${base}/appearances.json`]
@@ -256,6 +260,7 @@ export function validateTree(tree, opts = {}) {
         if (mod.appearances.has(a.entity)) err('APPEARANCE_DUPLICATE', `${base}/appearances.json`, `"${a.entity}" aparece duas vezes no módulo`)
         mod.appearances.set(a.entity, a)
         if (a.display?.icon) icon(a.display.icon, `${base}/appearances.json`, a.entity)
+        if (mod.legacyId && !a.display?.nodeKind) err('LEGACY_NODEKIND_MISSING', `${base}/appearances.json`, `${a.entity}: módulo com legacyId exige display.nodeKind`)
       }
     }
   }
@@ -352,16 +357,35 @@ export function validateTree(tree, opts = {}) {
     catalogRelations.set(r.id, r)
     checkRelation(r, 'relations/catalog.json', null)
   }
-  if (get('relations/catalog.json', {}).module) err('MODULE_MISMATCH', 'relations/catalog.json', 'relações do catálogo não têm "module"')
   for (const mod of modules.values()) {
     const p = `modules/${mod.dir}/relations.json`
     const f = tree[p]
     if (!f) continue
     if (f.module !== mod.key) err('MODULE_MISMATCH', p, `"module" deve ser "${mod.key}"`)
+    mod.edges = []
+    const shown = new Set()
     for (const r of f.relations) {
-      if (mod.relations.has(r.id) || catalogRelations.has(r.id)) err('ID_DUPLICATE', p, `relação "${r.id}" repetida`)
+      if (r.ref) {
+        // E9a: aresta que exibe diretamente uma relação do catálogo
+        const cat = catalogRelations.get(r.ref)
+        if (!cat) {
+          err('REF_MISSING', p, `aresta ref "${r.ref}" não existe em relations/catalog.json`)
+          continue
+        }
+        if (shown.has(r.ref)) err('ID_DUPLICATE', p, `aresta "${r.ref}" exibida duas vezes`)
+        shown.add(r.ref)
+        for (const end of [cat.source, cat.target]) nodeInModule(mod, end, p, `ponta de "${r.ref}"`, 'RELATION_ENDPOINT_NOT_IN_MODULE')
+        mod.edges.push({ kind: 'ref', id: r.ref })
+        continue
+      }
+      if (mod.relations.has(r.id) || catalogRelations.has(r.id) || shown.has(r.id)) err('ID_DUPLICATE', p, `relação "${r.id}" repetida`)
+      shown.add(r.id)
       mod.relations.set(r.id, r)
+      mod.edges.push({ kind: 'local', id: r.id })
       checkRelation(r, p, mod)
+      // E9a: represents é só mapeamento para relações do catálogo
+      for (const id of r.represents ?? []) if (!catalogRelations.has(id)) err('REF_MISSING', p, `"${r.id}": represents "${id}" não existe em relations/catalog.json`)
+      if (r.presentationIssue && r.validation === 'validated') err('PRESENTATION_ISSUE_VALIDATED', p, `"${r.id}": aresta com pendência de correção visual não pode ser validated`)
     }
   }
 

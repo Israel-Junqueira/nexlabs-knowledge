@@ -8,14 +8,20 @@
       "group": "d01/g-equipamentos",
       "order": 1,
       "legacyKey": "forno",
-      "lab": "done"
+      "lab": "done",
+      "display": {
+        "nodeKind": "service"
+      }
     },
     {
       "entity": "demo:forno-a-lenha",
       "role": "support",
       "parent": "demo:forno",
       "order": 1,
-      "legacyKey": "forno-lenha"
+      "legacyKey": "forno-lenha",
+      "display": {
+        "nodeKind": "detail"
+      }
     },
     {
       "entity": "demo:forno-eletrico",
@@ -24,7 +30,8 @@
       "order": 2,
       "legacyKey": "forno-eletrico",
       "display": {
-        "mono": "220 V"
+        "mono": "220 V",
+        "nodeKind": "detail"
       }
     },
     {
@@ -33,14 +40,20 @@
       "parent": "d01/g-tecnicas",
       "group": "d01/g-tecnicas",
       "order": 1,
-      "legacyKey": "pao"
+      "legacyKey": "pao",
+      "display": {
+        "nodeKind": "service"
+      }
     },
     {
       "entity": "demo:fermentacao",
       "role": "support",
       "parent": "demo:pao-frances",
       "order": 1,
-      "legacyKey": "fermentacao-forno"
+      "legacyKey": "fermentacao-forno",
+      "display": {
+        "nodeKind": "detail"
+      }
     },
     {
       "entity": "concept:levain",
@@ -49,7 +62,8 @@
       "order": 2,
       "legacyKey": "levain",
       "display": {
-        "needsDepth": true
+        "needsDepth": true,
+        "nodeKind": "detail"
       }
     }
   ]

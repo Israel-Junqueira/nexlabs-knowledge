@@ -1,17 +1,65 @@
 {
   "verbs": [
-    { "id": "contains", "description": "A contém B." },
-    { "id": "uses", "description": "A usa B para funcionar." },
-    { "id": "connects", "description": "A conecta-se a B ou conecta redes por meio de B." },
-    { "id": "routes", "description": "A direciona tráfego ou requisições para B." },
-    { "id": "origin", "description": "B é a origem de onde A busca o conteúdo." },
-    { "id": "accelerates", "description": "A acelera o acesso a B." },
-    { "id": "runs-in", "description": "A executa dentro de B." },
-    { "id": "manages", "description": "A gerencia B." },
-    { "id": "protects", "description": "A protege B." },
-    { "id": "part-of", "description": "A faz parte de B." },
-    { "id": "alternative", "description": "A e B atendem a necessidades parecidas; a escolha depende do caso." },
-    { "id": "contrast", "description": "A e B costumam ser confundidos; a relação destaca a diferença." },
-    { "id": "evolved-from", "restricted": true, "description": "A evoluiu diretamente de B. Só é aceito com afirmação validated que declare explicitamente essa linhagem, com evidência official ou fonte histórica primary. Semelhança, contemporaneidade ou resolver o mesmo problema não justificam este verbo." }
+    {
+      "id": "contains",
+      "description": "A contém B."
+    },
+    {
+      "id": "uses",
+      "description": "A usa B para funcionar."
+    },
+    {
+      "id": "connects",
+      "description": "A conecta-se a B ou conecta redes por meio de B."
+    },
+    {
+      "id": "routes",
+      "description": "A direciona tráfego ou requisições para B."
+    },
+    {
+      "id": "origin",
+      "description": "B é a origem de onde A busca o conteúdo."
+    },
+    {
+      "id": "accelerates",
+      "description": "A acelera o acesso a B."
+    },
+    {
+      "id": "runs-in",
+      "description": "A executa dentro de B."
+    },
+    {
+      "id": "manages",
+      "description": "A gerencia B."
+    },
+    {
+      "id": "protects",
+      "description": "A protege B."
+    },
+    {
+      "id": "part-of",
+      "description": "A faz parte de B."
+    },
+    {
+      "id": "alternative",
+      "description": "A e B atendem a necessidades parecidas; a escolha depende do caso."
+    },
+    {
+      "id": "contrast",
+      "description": "A e B costumam ser confundidos; a relação destaca a diferença."
+    },
+    {
+      "id": "serves-as",
+      "description": "A pode atuar como B: A é um dos tipos de recurso que podem ser configurados no papel B (ex.: uma instância EC2 pode atuar como endpoint do Global Accelerator). Descreve uma possibilidade de configuração, não um fluxo de tráfego."
+    },
+    {
+      "id": "points-to",
+      "description": "A aponta, por resolução de nomes (DNS), para B (ex.: um registro Alias aponta para uma distribuição CloudFront). Descreve a resposta do DNS, não o encaminhamento do tráfego."
+    },
+    {
+      "id": "evolved-from",
+      "restricted": true,
+      "description": "A evoluiu diretamente de B. Só é aceito com afirmação validated que declare explicitamente essa linhagem, com evidência official ou fonte histórica primary. Semelhança, contemporaneidade ou resolver o mesmo problema não justificam este verbo."
+    }
   ]
 }

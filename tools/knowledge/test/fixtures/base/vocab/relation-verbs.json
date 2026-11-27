@@ -49,6 +49,14 @@
       "description": "A e B costumam ser confundidos; a relação destaca a diferença."
     },
     {
+      "id": "serves-as",
+      "description": "A pode atuar como B: A é um dos tipos de recurso que podem ser configurados no papel B (ex.: uma instância EC2 pode atuar como endpoint do Global Accelerator). Descreve uma possibilidade de configuração, não um fluxo de tráfego."
+    },
+    {
+      "id": "points-to",
+      "description": "A aponta, por resolução de nomes (DNS), para B (ex.: um registro Alias aponta para uma distribuição CloudFront). Descreve a resposta do DNS, não o encaminhamento do tráfego."
+    },
+    {
       "id": "evolved-from",
       "restricted": true,
       "description": "A evoluiu diretamente de B. Só é aceito com afirmação validated que declare explicitamente essa linhagem, com evidência official ou fonte histórica primary. Semelhança, contemporaneidade ou resolver o mesmo problema não justificam este verbo."

@@ -4,45 +4,146 @@
   "title": "modules/<slug>/module.json — módulo e sua estrutura local (raiz e grupos, fora do catálogo)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "key", "universe", "title", "tagline", "root", "structure"],
+  "required": [
+    "id",
+    "key",
+    "universe",
+    "title",
+    "tagline",
+    "root",
+    "structure"
+  ],
   "properties": {
-    "id": { "$ref": "common.schema.json#/$defs/moduleId" },
-    "key": { "$ref": "common.schema.json#/$defs/moduleKey" },
-    "universe": { "$ref": "common.schema.json#/$defs/universeId" },
-    "title": { "$ref": "common.schema.json#/$defs/text" },
-    "tagline": { "$ref": "common.schema.json#/$defs/text" },
+    "id": {
+      "$ref": "common.schema.json#/$defs/moduleId"
+    },
+    "key": {
+      "$ref": "common.schema.json#/$defs/moduleKey"
+    },
+    "legacyId": {
+      "$ref": "common.schema.json#/$defs/slug",
+      "description": "Id do módulo antes da A3 (ex.: aws-global-infra). Quando presente, toda aparição e todo tópico precisam de nodeKind."
+    },
+    "universe": {
+      "$ref": "common.schema.json#/$defs/universeId"
+    },
+    "title": {
+      "$ref": "common.schema.json#/$defs/text"
+    },
+    "tagline": {
+      "$ref": "common.schema.json#/$defs/text"
+    },
     "area": {
-      "type": "object", "additionalProperties": false,
-      "required": ["id", "label", "icon"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "icon"
+      ],
       "properties": {
-        "id": { "$ref": "common.schema.json#/$defs/slug" },
-        "label": { "$ref": "common.schema.json#/$defs/text" },
-        "icon": { "$ref": "common.schema.json#/$defs/icon" }
+        "id": {
+          "$ref": "common.schema.json#/$defs/slug"
+        },
+        "label": {
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "icon": {
+          "$ref": "common.schema.json#/$defs/icon"
+        }
       }
     },
-    "root": { "$ref": "common.schema.json#/$defs/localId" },
-    "legacyExpectedCount": { "type": "integer", "minimum": 0, "description": "Quantidade exata de chaves antigas que legacy-ids.json precisa ter (95 no M01)." },
+    "root": {
+      "$ref": "common.schema.json#/$defs/localId"
+    },
+    "legacyExpectedCount": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Quantidade exata de chaves antigas que legacy-ids.json precisa ter (95 no M01)."
+    },
     "structure": {
-      "type": "array", "minItems": 1,
+      "type": "array",
+      "minItems": 1,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "kind", "label", "icon", "summary", "order"],
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "icon",
+          "summary",
+          "order"
+        ],
         "properties": {
-          "id": { "$ref": "common.schema.json#/$defs/localId" },
-          "kind": { "enum": ["root", "group"] },
-          "parent": { "$ref": "common.schema.json#/$defs/localId" },
-          "label": { "$ref": "common.schema.json#/$defs/text" },
-          "short": { "$ref": "common.schema.json#/$defs/text" },
-          "color": { "$ref": "common.schema.json#/$defs/hexColor" },
-          "icon": { "$ref": "common.schema.json#/$defs/icon" },
-          "summary": { "$ref": "common.schema.json#/$defs/text" },
-          "order": { "type": "integer", "minimum": 0 },
-          "legacyKey": { "$ref": "common.schema.json#/$defs/text" }
+          "id": {
+            "$ref": "common.schema.json#/$defs/localId"
+          },
+          "kind": {
+            "enum": [
+              "root",
+              "group"
+            ]
+          },
+          "parent": {
+            "$ref": "common.schema.json#/$defs/localId"
+          },
+          "label": {
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "short": {
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "color": {
+            "$ref": "common.schema.json#/$defs/hexColor"
+          },
+          "icon": {
+            "$ref": "common.schema.json#/$defs/icon"
+          },
+          "summary": {
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "legacyKey": {
+            "$ref": "common.schema.json#/$defs/text"
+          }
         },
         "allOf": [
-          { "if": { "properties": { "kind": { "const": "group" } } }, "then": { "required": ["parent", "short", "color"] } },
-          { "if": { "properties": { "kind": { "const": "root" } } }, "then": { "not": { "required": ["parent"] } } }
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "group"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "parent",
+                "short",
+                "color"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "root"
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "parent"
+                ]
+              }
+            }
+          }
         ]
       }
     }

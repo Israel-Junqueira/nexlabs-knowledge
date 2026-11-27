@@ -17,6 +17,24 @@
       "label": "evoluiu de",
       "explain": "Linhagem fictícia documentada no manual de teste.",
       "validation": "validated"
+    },
+    {
+      "id": "demo:forno-eletrico>serves-as>demo:forno",
+      "source": "demo:forno-eletrico",
+      "target": "demo:forno",
+      "verb": "serves-as",
+      "label": "pode ser",
+      "explain": "Relação fictícia de teste (possibilidade de configuração).",
+      "validation": "proposed"
+    },
+    {
+      "id": "demo:fermentacao>points-to>concept:fermentacao",
+      "source": "demo:fermentacao",
+      "target": "concept:fermentacao",
+      "verb": "points-to",
+      "label": "aponta para",
+      "explain": "Relação fictícia de teste (resolução de nomes).",
+      "validation": "proposed"
     }
   ]
 }

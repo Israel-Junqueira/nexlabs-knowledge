@@ -14,17 +14,6 @@ test('catálogo real (knowledge/) é válido', () => {
   assert.equal(r.errors.length + r.pending.length, 0, fmt(r))
 })
 
-test('A3.1 não contém dados do M01 no catálogo real', () => {
-  const tree = loadTree(join(REPO, 'knowledge'))
-  const dataFiles = Object.keys(tree).filter((p) => !p.startsWith('vocab/'))
-  for (const p of dataFiles) {
-    const v = tree[p]
-    const items = v.universes ?? v.sources ?? v.relations ?? v.decisions ?? [...(v.issued ?? []), ...(v.retired ?? [])]
-    assert.equal(items.length, 0, `${p} deveria estar vazio na A3.1`)
-  }
-  assert.deepEqual(dataFiles.sort(), ['decisions/homonyms.json', 'ids-ledger.json', 'relations/catalog.json', 'sources.json', 'universes.json'])
-})
-
 test('fixture base (domínio fictício fora da AWS) é válida', () => {
   const r = run(baseTree())
   assert.equal(r.errors.length + r.pending.length, 0, fmt(r))

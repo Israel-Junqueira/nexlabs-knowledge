@@ -2,13 +2,23 @@
   "module": "d01",
   "relations": [
     {
+      "ref": "demo:forno-eletrico>evolved-from>demo:forno-a-lenha"
+    },
+    {
+      "ref": "demo:forno-eletrico>serves-as>demo:forno"
+    },
+    {
       "id": "demo:forno-a-lenha>contrast>demo:forno-eletrico",
       "source": "demo:forno-a-lenha",
       "target": "demo:forno-eletrico",
       "verb": "contrast",
       "label": "diferente de",
       "explain": "Comparação montada para a aula de teste.",
-      "validation": "proposed"
+      "validation": "proposed",
+      "represents": [
+        "demo:forno-eletrico>evolved-from>demo:forno-a-lenha"
+      ],
+      "presentationIssue": "Direção legada: a aresta compara os fornos em vez de mostrar a linhagem (teste)."
     },
     {
       "id": "d01/dica-preaquecer>part-of>demo:forno",

@@ -8,7 +8,12 @@
       "summary": "Dica da aula de teste.",
       "icon": "info",
       "order": 3,
-      "legacyKey": "dica-preaquecer"
+      "legacyKey": "dica-preaquecer",
+      "relatedEntities": [
+        "demo:forno-eletrico",
+        "concept:levain"
+      ],
+      "nodeKind": "concept"
     }
   ]
 }

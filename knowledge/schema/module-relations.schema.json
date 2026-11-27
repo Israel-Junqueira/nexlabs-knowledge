@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlabs.knowledge/schema/module-relations.schema.json",
+  "title": "modules/<slug>/relations.json — arestas que o módulo exibe (E9a)",
+  "description": "Cada aresta é uma referência direta a uma relação do catálogo ({ref}) ou uma aresta local completa. Uma aresta local pode declarar, em represents, as relações do catálogo que ela apresenta do jeito legado: é só um mapeamento, não valida a aresta nem altera a relação do catálogo.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["module", "relations"],
+  "$defs": {
+    "refEdge": {
+      "type": "object", "additionalProperties": false, "required": ["ref"],
+      "properties": { "ref": { "$ref": "common.schema.json#/$defs/relationId" } }
+    },
+    "localEdge": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "source", "target", "verb", "label", "explain", "validation"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/relationId" },
+        "source": { "$ref": "common.schema.json#/$defs/nodeRef" },
+        "target": { "$ref": "common.schema.json#/$defs/nodeRef" },
+        "verb": { "type": "string", "pattern": "^[a-z][a-z-]*$" },
+        "label": { "$ref": "common.schema.json#/$defs/text" },
+        "explain": { "$ref": "common.schema.json#/$defs/text" },
+        "validation": { "$ref": "common.schema.json#/$defs/validation" },
+        "flow": { "type": "boolean" },
+        "represents": {
+          "description": "Relações do catálogo que esta aresta apresenta do jeito legado (mapeamento apenas).",
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/relationId" }
+        },
+        "presentationIssue": {
+          "description": "Pendência de correção visual futura: a aresta mantém direção, origem ou verbo legado semanticamente impreciso. Enquanto existir, a aresta não pode ser validated.",
+          "$ref": "common.schema.json#/$defs/text"
+        }
+      }
+    }
+  },
+  "properties": {
+    "module": { "$ref": "common.schema.json#/$defs/moduleKey" },
+    "relations": {
+      "type": "array",
+      "items": { "oneOf": [ { "$ref": "#/$defs/refEdge" }, { "$ref": "#/$defs/localEdge" } ] }
+    }
+  }
+}
