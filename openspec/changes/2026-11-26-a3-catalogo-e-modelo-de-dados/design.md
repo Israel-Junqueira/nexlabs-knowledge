@@ -47,6 +47,14 @@ Desenho aprovado em 2026-11-26 (documento da A3, revisão 3). A A3.1 entrega a b
 - **Execução do TypeScript nos testes**: o adaptador roda num processo separado (`test/adapt-cli.mjs`), com `--experimental-strip-types` só no Node 22, e é importado por `pathToFileURL` (lição do Windows na A3.2).
 - **Sketch que aparece num módulo** precisa de `display.icon` e `display.summary`, porque sketch não tem ícone nem resumo próprios; o adaptador recusa a aparição sem eles. No M01 nenhum sketch aparece.
 
+## Decisions (tarefa 3.8, aprovadas pelo Israel em 2026-11-28)
+
+- **Regra da aparição de sketch é do catálogo, não só do adaptador.** Uma entidade `sketch` pode aparecer num módulo somente com `display.icon` e `display.summary` na própria aparição; o validador recusa campo ausente, nulo ou vazio (código `SKETCH_APPEARANCE_DISPLAY_MISSING`). Justificativa: na conferência da A3.3, a fixture `d01` passava como VÁLIDA no validador e era recusada pelo adaptador; o validador é a porta de entrada do catálogo e não pode aceitar dado que a interface não consegue montar.
+- **Na própria aparição, mesmo que a entidade tenha ícone ou resumo.** O ícone e o resumo de um sketch dependem do contexto do módulo em que ele é citado; exigir na aparição torna a regra explícita e independente do que a entidade tiver. Por isso o validador é um pouco mais estrito que o adaptador (que cairia no ícone e no resumo da entidade), o que é a direção segura.
+- **Adaptador preservado.** A correção ficou só no validador; `src/knowledge/adapter.ts` não mudou (SHA-256 `84a2c39d…f508`, o mesmo da A3.3).
+- **Nulo e vazio pelo contrato.** `display.icon` e `display.summary` já são `string` com `minLength: 1` no schema; nulo e vazio são recusados como `SCHEMA`, porque o validador interrompe antes das regras semânticas quando há erro de contrato. A regra nova cobre ausência e texto só com espaços.
+- **Fixture `d01` completa (opção A).** A aparição de `concept:levain` traz `display.icon` e `display.summary`, então a fixture continua válida e demonstra a generalidade do adaptador sem montagem em memória; os testes de recusa removem os campos só em cópias em memória.
+
 ## Risks / Trade-offs
 
 - [Leitura dos ícones e diagramas por expressão regular no código do app] → Coberta por teste que compara com tudo o que o M01 usa hoje; se o formato de `src/icons/index.tsx` mudar, o teste falha.

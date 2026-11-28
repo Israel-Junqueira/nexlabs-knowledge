@@ -261,6 +261,13 @@ export function validateTree(tree, opts = {}) {
         mod.appearances.set(a.entity, a)
         if (a.display?.icon) icon(a.display.icon, `${base}/appearances.json`, a.entity)
         if (mod.legacyId && !a.display?.nodeKind) err('LEGACY_NODEKIND_MISSING', `${base}/appearances.json`, `${a.entity}: módulo com legacyId exige display.nodeKind`)
+        // A3.3 (tarefa 3.8): sketch não tem ícone nem resumo próprios; quando aparece num módulo, a própria
+        // aparição tem que trazê-los. Mesma precondição do adaptador (src/knowledge/adapter.ts), que recusa sem eles.
+        if (entities.get(a.entity)?.presence === 'sketch') {
+          const filled = (v) => typeof v === 'string' && v.trim() !== ''
+          const missing = ['icon', 'summary'].filter((k) => !filled(a.display?.[k])).map((k) => `display.${k}`)
+          if (missing.length) err('SKETCH_APPEARANCE_DISPLAY_MISSING', `${base}/appearances.json`, `"${a.entity}" é sketch e aparece no módulo: a aparição precisa de ${missing.join(' e ')} (ausente, nulo ou vazio)`)
+        }
       }
     }
   }

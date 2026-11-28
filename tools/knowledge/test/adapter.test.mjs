@@ -111,12 +111,16 @@ same('nova relação no catálogo que o módulo não lista', [{ op: 'push', file
 same('universo de uma entidade alterado', [{ op: 'set', file: 'entities/computacao-aws/aws-ec2.json', path: ['secondaryUniverses'], value: ['nx:universe/redes-aws'] }])
 
 // Na fixture, concept:levain é sketch e aparece no módulo; sketch não tem ícone nem resumo próprios,
-// então a aparição precisa trazê-los em display (o adaptador recusa sem eles — ver A6).
+// então a aparição traz display.icon e display.summary (tarefa 3.8). O validador e o adaptador recusam
+// a aparição sem eles — ver A6, com os campos removidos só em cópias em memória da fixture.
 const D01 = 'modules/d01-cozinha-teste'
-const d01Display = [{ op: 'set', file: `${D01}/appearances.json`, path: ['appearances', { entity: 'concept:levain' }, 'display'], value: { nodeKind: 'detail', needsDepth: true, icon: 'info', summary: 'Citado na aula de pão (teste).' } }]
+const LEVAIN_DISPLAY = ['appearances', { entity: 'concept:levain' }, 'display']
 
 test('A5: o mesmo adaptador monta o módulo fictício d01 (fora da AWS)', () => {
-  const r = adapt(mutate(loadTree(BASE), d01Display), 'd01')
+  const tree = loadTree(BASE)
+  const v = run(tree)
+  assert.equal(v.errors.length + v.pending.length, 0, 'a fixture d01 tem que ser válida no validador')
+  const r = adapt(tree, 'd01')
   assert.equal(r.ok, true, r.error)
   const m = r.module
   assert.equal(m.id, 'nx:module/d01-cozinha-teste')
@@ -131,6 +135,9 @@ test('A5: o mesmo adaptador monta o módulo fictício d01 (fora da AWS)', () => 
   ])
   assert.deepStrictEqual(Object.keys(m.content).sort(), ['cozinha', 'dica-preaquecer', 'forno', 'pao'])
   assert.equal(m.nodes.find((n) => n.id === 'forno-eletrico').mono, '220 V')
+  const levain = m.nodes.find((n) => n.id === 'levain')
+  assert.equal(levain.icon, 'info')
+  assert.equal(levain.summary, 'Citado na aula de pão (teste).')
 })
 
 test('A5: o código do adaptador não tem nada específico do M01 ou da AWS', () => {
@@ -152,12 +159,26 @@ fails('aparição de entidade ausente', [{ op: 'removeFile', file: 'entities/inf
 fails('aparição sem nodeKind', [{ op: 'delete', file: `${M}/appearances.json`, path: ['appearances', { entity: 'aws:route53' }, 'display', 'nodeKind'] }], 'm01', /sem nodeKind/)
 fails('nó fora da hierarquia (ciclo)', [{ op: 'set', file: `${M}/module.json`, path: ['structure', { id: 'm01/g-fisica' }, 'parent'], value: 'aws:region' }], 'm01', /fora da hierarquia/)
 test('A6: erro claro — pai que não está no módulo (módulo sem legacyId)', () => {
-  const r = adapt(mutate(loadTree(BASE), [...d01Display, { op: 'set', file: `${D01}/topics.json`, path: ['topics', 0, 'parent'], value: 'd01/inexistente' }]), 'd01')
+  const r = adapt(mutate(loadTree(BASE), [{ op: 'set', file: `${D01}/topics.json`, path: ['topics', 0, 'parent'], value: 'd01/inexistente' }]), 'd01')
   assert.equal(r.ok, false)
   assert.match(r.error, /pai "d01\/inexistente" de "d01\/dica-preaquecer" não está no módulo/)
 })
-test('A6: erro claro — sketch aparecendo sem ícone próprio', () => {
-  const r = adapt(loadTree(BASE), 'd01')
-  assert.equal(r.ok, false)
-  assert.match(r.error, /"concept:levain" sem ícone/)
-})
+
+// Tarefa 3.8: validador e adaptador consistentes na aparição de sketch sem display.icon/display.summary.
+// Cada caso remove os campos numa cópia em memória da fixture (a fixture em disco continua válida).
+const sketchMissing = (name, fields, adapterMessage) =>
+  test(`A6: erro claro e consistente com o validador — sketch aparecendo sem ${name}`, () => {
+    const tree = mutate(loadTree(BASE), fields.map((f) => ({ op: 'delete', file: `${D01}/appearances.json`, path: [...LEVAIN_DISPLAY, f] })))
+    const v = run(tree)
+    const e = v.errors.filter((x) => x.code === 'SKETCH_APPEARANCE_DISPLAY_MISSING')
+    assert.equal(v.ok, false)
+    assert.equal(e.length, 1, 'o validador tem que recusar com SKETCH_APPEARANCE_DISPLAY_MISSING')
+    for (const f of ['icon', 'summary']) assert.equal(e[0].message.includes(`display.${f}`), fields.includes(f), `mensagem do validador sobre display.${f}`)
+    const r = adapt(tree, 'd01')
+    assert.equal(r.ok, false)
+    assert.equal(r.adapterError, true)
+    assert.match(r.error, adapterMessage)
+  })
+sketchMissing('display.icon', ['icon'], /"concept:levain" sem ícone/)
+sketchMissing('display.summary', ['summary'], /"concept:levain" sem resumo/)
+sketchMissing('display.icon e display.summary', ['icon', 'summary'], /"concept:levain" sem ícone/)

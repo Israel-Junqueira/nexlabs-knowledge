@@ -14,6 +14,7 @@ const EVO = 'demo:forno-eletrico>evolved-from>demo:forno-a-lenha'
 const D = '2026-11-26'
 const issue = (id, type) => ({ op: 'push', file: LEDGER, path: ['issued'], value: { id, type, issuedOn: D } })
 const claim = (id) => ['claims', { id }]
+const LEVAIN_DISPLAY = ['appearances', { entity: 'concept:levain' }, 'display']
 
 export const mutations = [
   // Contratos (JSON Schema)
@@ -85,6 +86,24 @@ export const mutations = [
 
   // Conteúdo e sketch
   { name: 'sketch com conteúdo de ensino', expect: 'SKETCH_HAS_CONTENT', ops: [{ op: 'addFile', file: `${M}/content/concept-levain.json`, value: { module: 'd01', subject: 'concept:levain', validation: 'proposed', essence: 'x' } }] },
+  // Aparição de sketch (tarefa 3.8): display.icon e display.summary obrigatórios na própria aparição
+  { name: 'aparição de sketch sem display.icon', expect: 'SKETCH_APPEARANCE_DISPLAY_MISSING', ops: [{ op: 'delete', file: `${M}/appearances.json`, path: [...LEVAIN_DISPLAY, 'icon'] }] },
+  { name: 'aparição de sketch sem display.summary', expect: 'SKETCH_APPEARANCE_DISPLAY_MISSING', ops: [{ op: 'delete', file: `${M}/appearances.json`, path: [...LEVAIN_DISPLAY, 'summary'] }] },
+  { name: 'aparição de sketch sem display.icon e sem display.summary', expect: 'SKETCH_APPEARANCE_DISPLAY_MISSING', ops: [{ op: 'delete', file: `${M}/appearances.json`, path: [...LEVAIN_DISPLAY, 'icon'] }, { op: 'delete', file: `${M}/appearances.json`, path: [...LEVAIN_DISPLAY, 'summary'] }] },
+  // nulo e vazio já são recusados pelo contrato (fase de schema, que interrompe antes das regras semânticas)
+  { name: 'aparição de sketch com display.icon nulo (contrato)', expect: 'SCHEMA', ops: [{ op: 'set', file: `${M}/appearances.json`, path: [...LEVAIN_DISPLAY, 'icon'], value: null }] },
+  { name: 'aparição de sketch com display.summary vazio (contrato)', expect: 'SCHEMA', ops: [{ op: 'set', file: `${M}/appearances.json`, path: [...LEVAIN_DISPLAY, 'summary'], value: '' }] },
+  { name: 'aparição de sketch com display.summary só com espaços', expect: 'SKETCH_APPEARANCE_DISPLAY_MISSING', ops: [{ op: 'set', file: `${M}/appearances.json`, path: [...LEVAIN_DISPLAY, 'summary'], value: '   ' }] },
+  {
+    name: 'sketch com ícone e resumo só na entidade, não na aparição',
+    expect: 'SKETCH_APPEARANCE_DISPLAY_MISSING',
+    ops: [
+      { op: 'set', file: 'entities/_sketches/concept-levain.json', path: ['icon'], value: 'info' },
+      { op: 'set', file: 'entities/_sketches/concept-levain.json', path: ['summary'], value: 'Fermento natural.' },
+      { op: 'delete', file: `${M}/appearances.json`, path: [...LEVAIN_DISPLAY, 'icon'] },
+      { op: 'delete', file: `${M}/appearances.json`, path: [...LEVAIN_DISPLAY, 'summary'] },
+    ],
+  },
   { name: 'dois conteúdos para o mesmo assunto', expect: 'CONTENT_DUPLICATE', ops: [{ op: 'addFile', file: `${M}/content/demo-forno-2.json`, value: { module: 'd01', subject: 'demo:forno', validation: 'proposed', essence: 'x' } }] },
   { name: 'conteúdo de algo fora do módulo', expect: 'CONTENT_SUBJECT_MISSING', ops: [{ op: 'addFile', file: `${M}/content/demo-ponto.json`, value: { module: 'd01', subject: 'demo:ponto-de-fumaca', validation: 'proposed', essence: 'x' } }] },
   { name: 'conteúdo citando afirmação sobre outro assunto', expect: 'CLAIM_SUBJECT_MISMATCH', ops: [{ op: 'push', file: `${M}/content/demo-pao-frances.json`, path: ['claims'], value: 'claim:demo-forno-temperatura' }] },

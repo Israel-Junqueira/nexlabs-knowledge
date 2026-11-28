@@ -63,7 +63,9 @@
       "legacyKey": "levain",
       "display": {
         "needsDepth": true,
-        "nodeKind": "detail"
+        "nodeKind": "detail",
+        "icon": "info",
+        "summary": "Citado na aula de pão (teste)."
       }
     }
   ]
