@@ -32,7 +32,7 @@ Data: 2026-11-26 · Mudança OpenSpec: `2026-11-26-a3-catalogo-e-modelo-de-dados
 | A7 | `dist/index.html` = `400298c9c7c4a73408718a79b22b6788afe094f1f6705e9b067236b07bf326a2` com o adaptador em `src/`; `build-reproducible.mjs` → REPRODUZÍVEL; `git diff` vazio em `src/` exceto o arquivo novo |
 | A8 | `tsc -p .` sem erros (também dentro do `npm run build`) |
 | A9 | `npm test` 162/162; `npm run validate` sem erro e sem pendência |
-| A10 | **Pendente**: execução no Windows pelo Claude do terminal (tarefa 3.6) |
+| A10 | Windows 11, Node v24.20.0 (tarefa 3.6, commit `83eda38`): `npm test` 162/162; `npm run validate` VÁLIDO; `snapshot:m01` recusou regenerar (código 1); build `400298c9…f326a2`; `build-reproducible.mjs` → REPRODUZÍVEL |
 | A11 | `openspec validate` sem avisos; nenhuma ocorrência na varredura de segredos e de menções à empresa |
 
 ## Limites respeitados
@@ -43,3 +43,14 @@ Adaptador não importado pelo app; `registry.ts` e componentes intocados; `src/c
 
 - No checkout do Windows a fotografia pode vir com CRLF; o teste compara o SHA-256 com as quebras normalizadas para LF, que é como ela foi gerada e registrada.
 - Na fixture, o sketch `concept:levain` aparece no módulo sem ícone nem resumo; o adaptador recusa isso (teste A6). O teste A5 fornece `display.icon` e `display.summary` em memória, sem alterar a fixture. No M01 nenhum sketch aparece.
+
+## Avaliação e ressalva
+
+**Avaliação formal (Israel, 2026-11-28): A3.3 aprovada, com ressalva.** Critérios atendidos: equivalência estrita com o M01 atual, fotografia de referência protegida, testes A1–A6 e prova inversa aprovados, generalidade demonstrada com a fixture `d01`, build idêntico à linha de base, 162/162 no Windows, validador sem erro e sem pendência nos dados atuais e OpenSpec válido. A aprovação não autoriza a integração na `main`, que será autorizada separadamente (tarefa 3.9).
+
+**Ressalva — pendência arquitetural obrigatória antes da A3.4 (tarefa 3.8):**
+
+- Regra confirmada: um sketch pode aparecer num módulo quando a aparição fornece `display.icon` e `display.summary`.
+- Inconsistência: o validador aceita uma aparição de sketch sem esses campos (a fixture base, com `concept:levain`, passa como VÁLIDA), mas o adaptador a recusa (`src/knowledge/adapter.ts:153-154`, teste A6). Hoje um catálogo pode passar no validador e falhar no adaptador.
+- Correção esperada: alinhar o validador às precondições do adaptador, preservando o comportamento atual do adaptador.
+- Impacto atual: nenhum no M01 (nenhum sketch aparece) e nenhum no build. Nenhum código do validador ou do adaptador foi alterado nesta etapa.
