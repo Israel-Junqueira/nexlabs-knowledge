@@ -192,6 +192,8 @@ sketchInvalid('com display.summary só com espaços', [put('summary', '   ')], S
 sketchInvalid('com display.icon só com espaços', [put('icon', '   ')], 'SCHEMA', ['icon'], /"concept:levain" sem ícone/)
 sketchInvalid('com display.icon e display.summary só com espaços', [put('icon', '   '), put('summary', ' \t ')], 'SCHEMA', ['icon', 'summary'], /"concept:levain" sem ícone/)
 sketchInvalid('com display.icon nulo', [put('icon', null)], 'SCHEMA', ['icon'], /"concept:levain" sem ícone/)
+sketchInvalid('com display.summary nulo', [put('summary', null)], 'SCHEMA', ['summary'], /"concept:levain" sem resumo/)
+sketchInvalid('com display.icon vazio', [put('icon', '')], 'SCHEMA', ['icon'], /"concept:levain" sem ícone/)
 sketchInvalid('com display.summary vazio', [put('summary', '')], 'SCHEMA', ['summary'], /"concept:levain" sem resumo/)
 sketchInvalid(
   'sem os campos, com ícone e resumo só na entidade',

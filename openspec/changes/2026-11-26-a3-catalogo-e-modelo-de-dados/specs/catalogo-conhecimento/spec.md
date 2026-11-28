@@ -214,7 +214,7 @@ Uma entidade com presença `sketch` SHALL poder aparecer num módulo somente se 
 - **THEN** o validador MUST aceitar e o adaptador MUST montar o nó com esse ícone e esse resumo
 
 ### Requirement: Mesmo critério de aceitação no validador e no adaptador
-O validador e o adaptador MUST recusar os mesmos dados inválidos de aparição de sketch. A regra depende da presença da entidade referenciada e MUST NOT tornar `display.icon` ou `display.summary` obrigatórios para aparições de entidades `active`.
+Para a obrigatoriedade e o conteúdo real de `display.icon` e `display.summary` nas aparições de entidades `sketch`, o validador e o adaptador MUST recusar os mesmos dados. As demais validações, como o padrão da chave do ícone, ficam só no validador. A regra MUST NOT tornar esses campos obrigatórios para aparições de entidades `active`.
 
 #### Scenario: Dado inválido recusado pelos dois
 - **WHEN** a aparição de um sketch viola a regra de ícone e resumo
