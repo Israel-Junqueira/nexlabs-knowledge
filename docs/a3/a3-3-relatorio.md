@@ -28,10 +28,10 @@ Data: 2026-11-26 · Mudança OpenSpec: `2026-11-26-a3-catalogo-e-modelo-de-dados
 | A3 | 6 mutações (ordem de irmãos, rótulo, `nodeKind`, `flow`, texto de conteúdo, ordem de arestas) mudam o objeto e são detectadas; prova inversa: ordem dos irmãos invertida no adaptador → 9 testes falharam; restaurado → 162/162 |
 | A4 | Nenhum sketch, nenhuma relação não listada; `represents`, `presentationIssue`, `relatedEntities`, universo e relação nova no catálogo não mudam o objeto (5 testes) |
 | A5 | O mesmo adaptador monta o módulo fictício `d01`; o código do adaptador não contém “m01”, “aws”, “infra-global”, “route53”, “Infraestrutura” nem “d01” |
-| A6 | 8 erros claros: módulo inexistente, `ref` ausente, chave antiga faltando, entidade ausente, `nodeKind` ausente, ciclo, pai fora do módulo, sketch sem ícone. Após a tarefa 3.8: o caso de sketch virou 3 testes de consistência validador × adaptador (sem `display.icon`, sem `display.summary`, sem os dois) |
+| A6 | 8 erros claros: módulo inexistente, `ref` ausente, chave antiga faltando, entidade ausente, `nodeKind` ausente, ciclo, pai fora do módulo, sketch sem ícone. Após a tarefa 3.8: o caso de sketch virou 9 testes em que validador e adaptador recusam o mesmo dado, mais 1 de que entidade `active` continua usando o catálogo |
 | A7 | `dist/index.html` = `400298c9c7c4a73408718a79b22b6788afe094f1f6705e9b067236b07bf326a2` com o adaptador em `src/`; `build-reproducible.mjs` → REPRODUZÍVEL; `git diff` vazio em `src/` exceto o arquivo novo |
 | A8 | `tsc -p .` sem erros (também dentro do `npm run build`) |
-| A9 | `npm test` 162/162; `npm run validate` sem erro e sem pendência. Após a tarefa 3.8: 171/171 |
+| A9 | `npm test` 162/162; `npm run validate` sem erro e sem pendência. Após a tarefa 3.8: 178/178 |
 | A10 | Windows 11, Node v24.20.0 (tarefa 3.6, commit `83eda38`): `npm test` 162/162; `npm run validate` VÁLIDO; `snapshot:m01` recusou regenerar (código 1); build `400298c9…f326a2`; `build-reproducible.mjs` → REPRODUZÍVEL |
 | A11 | `openspec validate` sem avisos; nenhuma ocorrência na varredura de segredos e de menções à empresa |
 
@@ -57,19 +57,19 @@ Adaptador não importado pelo app; `registry.ts` e componentes intocados; `src/c
 
 ## Resolução da ressalva (tarefa 3.8, 2026-11-28)
 
-Autorizada pelo Israel em 2026-11-28, com as decisões: regra no delta da spec e no `design.md`; fixture `d01` completa (opção A); testes separados para ausência de `display.icon`, de `display.summary` e dos dois; trava verificável na tarefa 4.1.
+Autorizada pelo Israel em 2026-11-28, com as decisões: regra no delta da spec e no `design.md`; fixture `d01` completa (opção A); testes negativos separados; trava verificável na tarefa 4.1; e, na orientação complementar, o mesmo critério de aceitação no validador e no adaptador, com só os ajustes estritamente necessários no adaptador.
 
 | Item | Resultado |
 | --- | --- |
-| Validador | Regra `SKETCH_APPEARANCE_DISPLAY_MISSING` em `tools/knowledge/src/validate.mjs`: sketch que aparece num módulo precisa de `display.icon` e `display.summary` na própria aparição; recusa campo ausente ou só com espaços. Nulo e vazio já eram recusados pelo contrato (`SCHEMA`), que interrompe antes das regras semânticas |
-| Adaptador | Sem alteração: `src/knowledge/adapter.ts` com SHA-256 `84a2c39d4d17b356b8b67c04a74d21f2da1491443355aa85a307e7b5f7c1f508`, o mesmo da A3.3 |
+| Validador | Regra `SKETCH_APPEARANCE_DISPLAY_MISSING` em `tools/knowledge/src/validate.mjs`, aplicada só quando a entidade referenciada é `sketch`: a aparição precisa de `display.icon` e `display.summary` com conteúdo real; recusa campo ausente ou só com espaços. Nulo, vazio e ícone só com espaços já eram recusados pelo contrato (`SCHEMA`), que interrompe antes das regras semânticas. Schema não alterado; aparições de entidades `active` sem nova obrigatoriedade |
+| Adaptador | Verificação prévia: recusava a ausência, mas aceitava resumo/ícone só com espaços, string vazia e ícone/resumo vindos da entidade do sketch. Ajuste mínimo: lê `presence` e, só para `sketch`, exige `display.icon`/`display.summary` com conteúdo real, sem cair na entidade; `active` usa a mesma expressão de antes; mensagens de erro iguais. SHA-256 `84a2c39d…f508` → `dd88e4b8e51e78f2230500c0437a48830ddb25e6e39fa19460d7d1fec6c5b6f7`. A1/A2 (adaptador = fotografia = M01 antigo) continuam aprovados |
 | Fixture `d01` | Aparição de `concept:levain` com `display.icon: "info"` e `display.summary: "Citado na aula de pão (teste)."`; a fixture é válida no validador e o A5 a monta direto do disco |
 | Testes do validador | 7 casos novos: sem `display.icon`; sem `display.summary`; sem os dois; nulo; vazio; só espaços; ícone e resumo só na entidade |
-| Consistência (A6) | 3 testes que removem os campos em cópias em memória e exigem recusa do validador (`SKETCH_APPEARANCE_DISPLAY_MISSING`, citando os campos certos) e do adaptador (`sem ícone` / `sem resumo`) |
-| Prova inversa | Regra desligada → 8 testes falharam (163/171); arquivo restaurado com SHA-256 idêntico → 171/171 |
-| Windows 11, Node v24.20.0 | `npm test` 171/171 (validador 127, M01 14, adaptador 30), código 0; `npm run validate` VÁLIDO, 181 JSON, código 0; build `400298c9…f326a2`; `build-reproducible.mjs` REPRODUZÍVEL; `openspec validate` válido |
-| Áreas protegidas | Sem alteração em `src/`, `knowledge/`, schemas, progresso, interface, fotografia de referência e `tests/` |
+| Consistência (A6) | 9 testes que alteram cópias em memória e exigem recusa do validador (código esperado e, na regra nova, os campos certos na mensagem) e do adaptador (`sem ícone` / `sem resumo`): sem `display.icon`; sem `display.summary`; sem os dois; resumo só com espaços; ícone só com espaços; os dois só com espaços; ícone nulo; resumo vazio; ícone e resumo só na entidade. Mais 1 teste: entidade `active` sem `display` continua montada com o ícone e o resumo do catálogo |
+| Prova inversa | Adaptador da A3.3 com o validador novo → 5 falhas (173/178), exatamente os casos que ele aceitava; regra do validador desligada → 10 falhas (168/178); arquivos restaurados com SHA-256 idêntico → 178/178 |
+| Windows 11, Node v24.20.0 | `npm test` 178/178 (validador 127, M01 14, adaptador 37), código 0; `npm run validate` VÁLIDO, 181 JSON, código 0; build (inclui `tsc`) `400298c9…f326a2`; `build-reproducible.mjs` REPRODUZÍVEL; `openspec validate` válido |
+| Áreas protegidas | Em `src/`, só `src/knowledge/adapter.ts` (não importado pelo app); sem alteração em `src/content` (M01), progresso, interface, `knowledge/`, schemas, fotografia de referência e `tests/` |
 
-Diferença conhecida e aceita: o validador é mais estrito que o adaptador em três situações (texto só com espaços, string vazia e ícone/resumo só na entidade), que o adaptador aceitaria. É a direção segura: nada que o validador aceite é recusado pelo adaptador por esse motivo.
+Critério único: para aparições de sketch, validador e adaptador recusam os mesmos dados (provado pelos 9 testes A6). A única diferença é o código do erro no validador: `SCHEMA` quando o próprio contrato já recusa o valor (nulo, vazio, ícone só com espaços) e `SKETCH_APPEARANCE_DISPLAY_MISSING` nos demais casos.
 
 Trava da A3.4: a tarefa 4.1 lista pré-condições verificáveis (3.8 e 3.10 concluídas, testes e `validate` aprovados com evidência registrada e autorização específica). A aprovação formal da 3.8 fica na tarefa 3.10.

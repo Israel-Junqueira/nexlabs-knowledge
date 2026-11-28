@@ -39,6 +39,7 @@ interface ModuleFile {
 interface EntityFile {
   id: string
   name: string
+  presence?: string
   summary?: string
   icon?: string
 }
@@ -145,13 +146,16 @@ export function adaptModule(catalog: Catalog, key: string): KnowledgeModule {
   for (const a of read<{ appearances: Appearance[] }>(`${dir}appearances.json`)?.appearances ?? []) {
     const e = entities.get(a.entity) ?? fail(`entidade "${a.entity}" não existe no catálogo`)
     const d = a.display ?? {}
+    // Sketch não tem ícone nem resumo próprios: vêm só da aparição, com conteúdo real (mesma regra do validador).
+    const sketch = e.presence === 'sketch'
+    const filled = (v: string | undefined): string | undefined => (typeof v === 'string' && v.trim() !== '' ? v : undefined)
     const node: KNode = {
       id: shown(a.entity),
       label: d.label ?? e.name,
       kind: d.nodeKind ?? fail(`aparição "${a.entity}" sem nodeKind`),
       parent: shown(a.parent),
-      icon: d.icon ?? e.icon ?? fail(`"${a.entity}" sem ícone`),
-      summary: d.summary ?? e.summary ?? fail(`"${a.entity}" sem resumo`),
+      icon: (sketch ? filled(d.icon) : d.icon ?? e.icon) ?? fail(`"${a.entity}" sem ícone`),
+      summary: (sketch ? filled(d.summary) : d.summary ?? e.summary) ?? fail(`"${a.entity}" sem resumo`),
     }
     if (d.mono !== undefined) node.mono = d.mono
     if (d.needsDepth !== undefined) node.needsDepth = d.needsDepth

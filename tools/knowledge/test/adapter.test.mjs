@@ -164,21 +164,49 @@ test('A6: erro claro — pai que não está no módulo (módulo sem legacyId)', 
   assert.match(r.error, /pai "d01\/inexistente" de "d01\/dica-preaquecer" não está no módulo/)
 })
 
-// Tarefa 3.8: validador e adaptador consistentes na aparição de sketch sem display.icon/display.summary.
-// Cada caso remove os campos numa cópia em memória da fixture (a fixture em disco continua válida).
-const sketchMissing = (name, fields, adapterMessage) =>
-  test(`A6: erro claro e consistente com o validador — sketch aparecendo sem ${name}`, () => {
-    const tree = mutate(loadTree(BASE), fields.map((f) => ({ op: 'delete', file: `${D01}/appearances.json`, path: [...LEVAIN_DISPLAY, f] })))
+// Tarefa 3.8: validador e adaptador rejeitam os mesmos dados na aparição de sketch.
+// Cada caso altera uma cópia em memória da fixture (a fixture em disco continua válida).
+// validator: código esperado no validador; fields: campos que a mensagem da regra tem que citar.
+const LEV = `${D01}/appearances.json`
+const LEV_ENTITY = 'entities/_sketches/concept-levain.json'
+const del = (f) => ({ op: 'delete', file: LEV, path: [...LEVAIN_DISPLAY, f] })
+const put = (f, value) => ({ op: 'set', file: LEV, path: [...LEVAIN_DISPLAY, f], value })
+const SKETCH = 'SKETCH_APPEARANCE_DISPLAY_MISSING'
+const sketchInvalid = (name, ops, validator, fields, adapterMessage) =>
+  test(`A6: validador e adaptador recusam — aparição de sketch ${name}`, () => {
+    const tree = mutate(loadTree(BASE), ops)
     const v = run(tree)
-    const e = v.errors.filter((x) => x.code === 'SKETCH_APPEARANCE_DISPLAY_MISSING')
-    assert.equal(v.ok, false)
-    assert.equal(e.length, 1, 'o validador tem que recusar com SKETCH_APPEARANCE_DISPLAY_MISSING')
-    for (const f of ['icon', 'summary']) assert.equal(e[0].message.includes(`display.${f}`), fields.includes(f), `mensagem do validador sobre display.${f}`)
+    assert.equal(v.ok, false, 'o validador tem que recusar')
+    const e = v.errors.filter((x) => x.code === validator)
+    assert.ok(e.length > 0, `o validador tem que recusar com ${validator}; obtido: ${v.errors.map((x) => x.code).join(', ')}`)
+    if (validator === SKETCH) for (const f of ['icon', 'summary']) assert.equal(e[0].message.includes(`display.${f}`), fields.includes(f), `mensagem do validador sobre display.${f}`)
     const r = adapt(tree, 'd01')
-    assert.equal(r.ok, false)
+    assert.equal(r.ok, false, 'o adaptador tem que recusar')
     assert.equal(r.adapterError, true)
     assert.match(r.error, adapterMessage)
   })
-sketchMissing('display.icon', ['icon'], /"concept:levain" sem ícone/)
-sketchMissing('display.summary', ['summary'], /"concept:levain" sem resumo/)
-sketchMissing('display.icon e display.summary', ['icon', 'summary'], /"concept:levain" sem ícone/)
+sketchInvalid('sem display.icon', [del('icon')], SKETCH, ['icon'], /"concept:levain" sem ícone/)
+sketchInvalid('sem display.summary', [del('summary')], SKETCH, ['summary'], /"concept:levain" sem resumo/)
+sketchInvalid('sem display.icon e sem display.summary', [del('icon'), del('summary')], SKETCH, ['icon', 'summary'], /"concept:levain" sem ícone/)
+sketchInvalid('com display.summary só com espaços', [put('summary', '   ')], SKETCH, ['summary'], /"concept:levain" sem resumo/)
+sketchInvalid('com display.icon só com espaços', [put('icon', '   ')], 'SCHEMA', ['icon'], /"concept:levain" sem ícone/)
+sketchInvalid('com display.icon e display.summary só com espaços', [put('icon', '   '), put('summary', ' \t ')], 'SCHEMA', ['icon', 'summary'], /"concept:levain" sem ícone/)
+sketchInvalid('com display.icon nulo', [put('icon', null)], 'SCHEMA', ['icon'], /"concept:levain" sem ícone/)
+sketchInvalid('com display.summary vazio', [put('summary', '')], 'SCHEMA', ['summary'], /"concept:levain" sem resumo/)
+sketchInvalid(
+  'sem os campos, com ícone e resumo só na entidade',
+  [{ op: 'set', file: LEV_ENTITY, path: ['icon'], value: 'info' }, { op: 'set', file: LEV_ENTITY, path: ['summary'], value: 'Fermento natural.' }, del('icon'), del('summary')],
+  SKETCH,
+  ['icon', 'summary'],
+  /"concept:levain" sem ícone/,
+)
+
+test('A6: entidade active continua usando ícone e resumo do catálogo quando a aparição não os traz', () => {
+  const tree = loadTree(BASE)
+  assert.equal(tree[LEV].appearances.find((a) => a.entity === 'demo:forno').display.icon, undefined)
+  const r = adapt(tree, 'd01')
+  assert.equal(r.ok, true, r.error)
+  const forno = r.module.nodes.find((n) => n.id === 'forno')
+  assert.equal(forno.icon, tree['entities/demo-cozinha/demo-forno.json'].icon)
+  assert.equal(forno.summary, tree['entities/demo-cozinha/demo-forno.json'].summary)
+})

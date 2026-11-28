@@ -187,7 +187,7 @@ A fotografia `tools/knowledge/test/golden/m01-knowledge-module.json` SHALL ser g
 - **THEN** o teste MUST falhar
 
 ### Requirement: Aparição de sketch num módulo
-Uma entidade com presença `sketch` SHALL poder aparecer num módulo somente se a própria aparição trouxer `display.icon` e `display.summary`. O validador MUST recusar a aparição quando qualquer um dos dois estiver ausente, nulo ou vazio (inclusive só com espaços), mesmo que a entidade tenha ícone ou resumo próprios. A regra do validador MUST corresponder à precondição do adaptador, de modo que um catálogo aceito pelo validador não seja recusado pelo adaptador por esse motivo.
+Uma entidade com presença `sketch` SHALL poder aparecer num módulo somente se a própria aparição trouxer `display.icon` e `display.summary`. O validador MUST recusar a aparição quando qualquer um dos dois estiver ausente, nulo ou vazio (inclusive só com espaços), mesmo que a entidade tenha ícone ou resumo próprios. O validador e o adaptador MUST aplicar o mesmo critério: os dois recusam os mesmos dados inválidos de aparição de sketch. A regra depende da presença da entidade referenciada e MUST NOT tornar `display.icon` ou `display.summary` obrigatórios para aparições de entidades `active`.
 
 #### Scenario: Sketch sem display.icon
 - **WHEN** a aparição de um sketch não tem `display.icon`
@@ -203,12 +203,16 @@ Uma entidade com presença `sketch` SHALL poder aparecer num módulo somente se 
 
 #### Scenario: Valor nulo, vazio ou só com espaços
 - **WHEN** `display.icon` ou `display.summary` da aparição de um sketch é nulo, vazio ou só com espaços
-- **THEN** o validador MUST recusar
+- **THEN** o validador MUST recusar e o adaptador MUST recusar com erro claro
 
 #### Scenario: Ícone e resumo só na entidade
 - **WHEN** o sketch tem `icon` e `summary` na entidade, mas não na aparição
-- **THEN** o validador MUST recusar
+- **THEN** o validador MUST recusar e o adaptador MUST recusar com erro claro, sem usar o ícone e o resumo da entidade
 
 #### Scenario: Sketch com aparição completa
 - **WHEN** a aparição de um sketch traz `display.icon` e `display.summary` preenchidos
 - **THEN** o validador MUST aceitar e o adaptador MUST montar o nó com esse ícone e esse resumo
+
+#### Scenario: Entidade active sem display
+- **WHEN** a aparição de uma entidade `active` não traz `display.icon` nem `display.summary`
+- **THEN** o validador MUST aceitar e o adaptador MUST usar o ícone e o resumo da entidade no catálogo
