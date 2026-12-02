@@ -266,7 +266,7 @@ export function validateTree(tree, opts = {}) {
         if (entities.get(a.entity)?.presence === 'sketch') {
           const filled = (v) => typeof v === 'string' && v.trim() !== ''
           const missing = ['icon', 'summary'].filter((k) => !filled(a.display?.[k])).map((k) => `display.${k}`)
-          if (missing.length) err('SKETCH_APPEARANCE_DISPLAY_MISSING', `${base}/appearances.json`, `"${a.entity}" é sketch e aparece no módulo: a aparição precisa de ${missing.join(' e ')} (ausente, nulo ou vazio)`)
+          if (missing.length) err('SKETCH_APPEARANCE_DISPLAY_MISSING', `${base}/appearances.json`, `"${a.entity}" é sketch e aparece no módulo: a aparição precisa de ${missing.join(' e ')} (ausente ou só com espaços)`)
         }
       }
     }

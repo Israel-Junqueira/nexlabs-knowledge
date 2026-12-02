@@ -166,9 +166,11 @@ test('A6: erro claro — pai que não está no módulo (módulo sem legacyId)', 
 
 // Tarefa 3.8: validador e adaptador rejeitam os mesmos dados na aparição de sketch.
 // Cada caso altera uma cópia em memória da fixture (a fixture em disco continua válida).
-// validator: código esperado no validador; fields: campos que a mensagem da regra tem que citar.
+// validator: código esperado no validador; fields: na regra nova, campos que a mensagem tem que citar;
+// em SCHEMA, campos cujo caminho exato (/appearances/<i>/display/<campo>) os erros de contrato têm que apontar.
 const LEV = `${D01}/appearances.json`
 const LEV_ENTITY = 'entities/_sketches/concept-levain.json'
+const LEV_INDEX = loadTree(BASE)[LEV].appearances.findIndex((a) => a.entity === 'concept:levain')
 const del = (f) => ({ op: 'delete', file: LEV, path: [...LEVAIN_DISPLAY, f] })
 const put = (f, value) => ({ op: 'set', file: LEV, path: [...LEVAIN_DISPLAY, f], value })
 const SKETCH = 'SKETCH_APPEARANCE_DISPLAY_MISSING'
@@ -180,6 +182,12 @@ const sketchInvalid = (name, ops, validator, fields, adapterMessage) =>
     const e = v.errors.filter((x) => x.code === validator)
     assert.ok(e.length > 0, `o validador tem que recusar com ${validator}; obtido: ${v.errors.map((x) => x.code).join(', ')}`)
     if (validator === SKETCH) for (const f of ['icon', 'summary']) assert.equal(e[0].message.includes(`display.${f}`), fields.includes(f), `mensagem do validador sobre display.${f}`)
+    if (validator === 'SCHEMA') {
+      assert.ok(LEV_INDEX >= 0, 'a fixture tem a aparição de concept:levain')
+      const at = (x, f) => x.file === LEV && x.message.startsWith(`/appearances/${LEV_INDEX}/display/${f} `)
+      for (const f of fields) assert.ok(e.some((x) => at(x, f)), `erro SCHEMA no caminho /appearances/${LEV_INDEX}/display/${f}; obtido: ${e.map((x) => `${x.file} ${x.message}`).join(' | ')}`)
+      for (const x of e) assert.ok(fields.some((f) => at(x, f)), `erro SCHEMA fora dos campos alterados: ${x.file} ${x.message}`)
+    }
     const r = adapt(tree, 'd01')
     assert.equal(r.ok, false, 'o adaptador tem que recusar')
     assert.equal(r.adapterError, true)
@@ -190,7 +198,9 @@ sketchInvalid('sem display.summary', [del('summary')], SKETCH, ['summary'], /"co
 sketchInvalid('sem display.icon e sem display.summary', [del('icon'), del('summary')], SKETCH, ['icon', 'summary'], /"concept:levain" sem ícone/)
 sketchInvalid('com display.summary só com espaços', [put('summary', '   ')], SKETCH, ['summary'], /"concept:levain" sem resumo/)
 sketchInvalid('com display.icon só com espaços', [put('icon', '   ')], 'SCHEMA', ['icon'], /"concept:levain" sem ícone/)
-sketchInvalid('com display.icon e display.summary só com espaços', [put('icon', '   '), put('summary', ' \t ')], 'SCHEMA', ['icon', 'summary'], /"concept:levain" sem ícone/)
+// Resumo só com espaços passa no contrato (minLength 1) e o validador para na fase de contrato pelo ícone;
+// por isso o erro SCHEMA esperado é só em display.icon. O resumo só com espaços sozinho é coberto acima.
+sketchInvalid('com display.icon e display.summary só com espaços', [put('icon', '   '), put('summary', ' \t ')], 'SCHEMA', ['icon'], /"concept:levain" sem ícone/)
 sketchInvalid('com display.icon nulo', [put('icon', null)], 'SCHEMA', ['icon'], /"concept:levain" sem ícone/)
 sketchInvalid('com display.summary nulo', [put('summary', null)], 'SCHEMA', ['summary'], /"concept:levain" sem resumo/)
 sketchInvalid('com display.icon vazio', [put('icon', '')], 'SCHEMA', ['icon'], /"concept:levain" sem ícone/)
