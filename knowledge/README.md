@@ -1,6 +1,6 @@
 # knowledge/ — catálogo de conhecimento do NEXLABS
 
-Dados do catálogo global (A3). O app ainda **não** lê esta pasta: até a A3.4 o M01 continua vindo de `src/content/`.
+Dados do catálogo global (A3). Desde a A3.4 o app lê o M01 desta pasta (`src/knowledge/catalog.ts` → adaptador). Entram no pacote só os arquivos usados em tempo de execução: `modules/`, `entities/` e `relations/catalog.json`. Os demais (`ids-ledger.json`, `sources.json`, `universes.json`, `vocab/`, `decisions/`, `claims/`, `schema/`) servem à validação, à governança e à pesquisa e ficam fora do pacote. O conteúdo antigo em `src/content/aws-global-infra/` continua no repositório até a remoção prevista na A3.4 (tarefa 4.1b), mas o app não o importa mais.
 Desde a A3.2, a pasta contém o M01 extraído (6 universos, 65 entidades `active`, 5 `sketch`, 24 relações do catálogo e o módulo `m01-infra-global`).
 Os arquivos do M01 são gerados por `tools/knowledge/migration/extract-m01.mjs` a partir da classificação aprovada; não edite à mão sem atualizar a classificação.
 

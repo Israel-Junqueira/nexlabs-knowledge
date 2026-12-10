@@ -57,6 +57,43 @@ Desenho aprovado em 2026-11-26 (documento da A3, revisão 3). A A3.1 entrega a b
 - **Nulo e vazio pelo contrato.** `display.icon` e `display.summary` já são `string` com `minLength: 1` no schema, e `display.icon` segue o padrão de chave de ícone; nulo, vazio e ícone só com espaços são recusados como `SCHEMA`, porque o validador interrompe antes das regras semânticas quando há erro de contrato. A regra nova cobre ausência e resumo só com espaços. O schema não foi alterado.
 - **Fixture `d01` completa (opção A).** A aparição de `concept:levain` traz `display.icon` e `display.summary`, então a fixture continua válida e demonstra a generalidade do adaptador sem montagem em memória; os testes de recusa removem os campos só em cópias em memória.
 
+## Decisions (A3.4, especificadas em 2026-12-09)
+
+A especificação completa, com critérios C1–C10 e a revisão arquitetural final, está em `docs/a3/a3-4-plano.md`. O plano anterior da A3.4 se perdeu com o ambiente local e não estava no GitHub; estas decisões foram reescritas a partir do que está versionado e de medições feitas em 2026-12-09. **Nada está implementado; a 4.1a ainda não está autorizada.** *(Estado em 2026-12-09, antes da autorização.)* **Estado atual (2026-12-10):** 4.1a implementada e verificada no Windows, sem commit; aberta até a avaliação formal do Israel; 4.1b bloqueada. **Aprovação formal (2026-12-10):** 4.1a aprovada pelo Israel, verificada no Windows, com o Linux dispensado e as limitações aceitas registradas no `tasks.md` (4.1a-av); a 4.1b não está autorizada.
+
+- **A4-D1 (aprovada pelo Israel em 2026-12-09): carregador em duas partes, só com dados de runtime.**
+  - `src/knowledge/catalog-core.ts`: função pura `toCatalog`, com chaves no formato de `tools/knowledge/src/load.mjs`.
+  - `src/knowledge/catalog.ts`: só o `import.meta.glob` eager, com **lista permitida**: `modules/**`, `entities/**` e `relations/catalog.json`.
+  - Ficam no repositório, **fora do pacote**: `ids-ledger.json`, `sources.json`, `claims/`, `decisions/`, `universes.json`, `vocab/` e `schema/`.
+  - Nenhum nome de domínio ou de módulo nos dois arquivos; nenhuma biblioteca nova.
+- **A4-D2 (aprovação final com a autorização da 4.1a; aprovada pelo Israel em 2026-12-09): `registry.ts` muda só a origem**, `adaptModule(catalog, 'm01')`. A interface pública continua igual e nenhum componente muda. `'m01'` fica só no `registry.ts`, como configuração do app.
+- **A4-D3 (aprovação final com a autorização da 4.1a; aprovada pelo Israel em 2026-12-09): dado inconsistente falha alto**, sem validação em tempo de execução.
+- **A4-D4 (aprovada em 2026-12-09): adaptador (`dd88e4b8…b6f7`) e fotografia (`cb796078…694e`) não mudam na A3.4.** O comentário desatualizado do adaptador só é avaliado na 4.1b.
+- **A4-D5 (aprovada em 2026-12-09): duas fases.** 4.1a com o legado presente; 4.1b só depois da avaliação formal da 4.1a.
+- **A4-D6 (aprovada em 2026-12-09): comparação independente em três camadas**, com a fotografia como mecanismo independente.
+  - Caminho do runtime = fotografia = código antigo, e lista permitida = catálogo inteiro.
+  - Interações e capturas na mesma máquina, contra o build publicado e contra o build de `d896c7c`.
+  - Build reproduzível.
+- **A4-D7 (aprovação final com a autorização da 4.1a; aprovada pelo Israel em 2026-12-09): o SHA-256 `400298c9…` deixa de ser critério de preservação.** Os critérios C1–C10 o substituem e o novo SHA-256 é registrado.
+- **A4-D8 (aprovada em 2026-12-09): limite do pacote de +100 KB bruto e +15 KB gzip** sobre a linha de base (884.165 bytes / 270.824 gzip nível 9).
+- **A4-D9 (aprovada em 2026-12-09): nenhum leitor do M01 antigo é simplesmente excluído e nenhuma cobertura importante se perde.** A revisão final limita os testes de fidelidade da migração aos artefatos do M01, para não bloquear outros universos; esse ajuste aguardava confirmação e foi aprovado pelo Israel em 2026-12-09; será aplicado na 4.1b.
+- **A4-D10 (aprovação final com a autorização da 4.1a; aprovada pelo Israel em 2026-12-09): os ids exibidos do M01 continuam as chaves antigas.** Links e progresso v1 seguem iguais.
+- **Referência da migração × conhecimento vivo (princípio aprovado em 2026-12-09):**
+  - A fotografia congela a referência da migração, não o conhecimento do M01.
+  - Alterações intencionais, inclusive propostas pela Skill Curator, terão um procedimento próprio de atualização da referência e dos testes, especificado fora da A3.4.
+- **Validação:** testes automatizados, validação do catálogo, build e reprodutibilidade em Windows e Linux; comparação visual sempre na mesma máquina.
+  - **Revisão de 2026-12-10 (decisão do Israel): validação Linux dispensada na A3.4.**
+    - C1, C2, C6, C7 e C9 foram verificados no Windows com Node 24.20.0. C1, C2, C7 e C9 também com Node 22.23.5 portátil. **C6 não foi executado com Node 22.23.5.** **Nenhum deles foi executado nem aprovado no Linux.**
+    - A dispensa **não** é aprovação de compatibilidade entre sistemas operacionais.
+    - A exigência volta antes de qualquer build oficial ou verificação feita em Linux (por exemplo, GitHub Actions, D5).
+    - Riscos residuais e condições em `docs/a3/a3-4-plano.md`, seção 16.
+- **Entradas do build (revisão de 2026-12-10):**
+  - Desde a A3.4, os arquivos `.json` de `knowledge/modules/` e `knowledge/entities/` e o arquivo `knowledge/relations/catalog.json` são entradas legítimas do build.
+  - Na spec `m01-referencia-visual`, o requisito "Build reproduzível do app" passa a remeter ao novo requisito "Entradas do build do app", que lista as entradas de forma fechada; delta em `specs/m01-referencia-visual/spec.md`.
+  - Os demais arquivos de `knowledge/`, a documentação, as specs, os testes e as ferramentas continuam sem poder alterar o resultado. O Tailwind só lê `src/` e `index.html` (`src/index.css`).
+- **Dependência registrada, sem antecipação:** a A3.5 (progresso por módulo, D10) é obrigatória antes de qualquer segundo módulo aparecer na aplicação. A A3.4 não toca no progresso.
+- **Fora da A3.4:** navegação multiuniverso, estilo para verbo desconhecido, rótulos AWS fixos, ícones genéricos, modelo de domínio e Skills. A direção preliminar "Domínio → Áreas de conhecimento → Módulos → Entidades, relações e conteúdos" fica registrada no plano como **não aprovada**.
+
 ## Risks / Trade-offs
 
 - [Leitura dos ícones e diagramas por expressão regular no código do app] → Coberta por teste que compara com tudo o que o M01 usa hoje; se o formato de `src/icons/index.tsx` mudar, o teste falha.

@@ -1,13 +1,16 @@
 import type { KGroup, KNode, KnowledgeModule, KRelation } from '../domain/types'
-import { awsGlobalInfra } from './aws-global-infra'
+import { adaptModule } from '../knowledge/adapter'
+import { catalog } from '../knowledge/catalog'
 
 /**
- * Registro de módulos. Para adicionar um novo universo (Redes, Linux…),
- * crie uma pasta em /content com nodes, relations e content e registre aqui.
+ * Registro de módulos. O conteúdo vem do catálogo canônico (knowledge/) pelo adaptador (A3.4);
+ * aqui fica só a configuração do módulo inicial. Dado inconsistente interrompe o carregamento.
  */
-export const modules: KnowledgeModule[] = [awsGlobalInfra]
+const m01 = adaptModule(catalog, 'm01')
 
-export const activeModule = awsGlobalInfra
+export const modules: KnowledgeModule[] = [m01]
+
+export const activeModule = m01
 
 /** Índices derivados — calculados uma vez. */
 export function buildIndex(m: KnowledgeModule) {
