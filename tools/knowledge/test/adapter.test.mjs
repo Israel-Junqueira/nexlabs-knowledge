@@ -1,8 +1,10 @@
-// A3.3 — Adaptador do catálogo (src/knowledge/adapter.ts): equivalência com o M01 atual e com a
-// fotografia de referência, genericidade (módulo fictício d01) e erros claros.
+// A3.3 — Adaptador do catálogo (src/knowledge/adapter.ts): equivalência com a fotografia de referência
+// do M01, genericidade (módulo fictício d01) e erros claros.
 // Regra de comparação (P3): só `undefined` é tratado como ausência (o transporte em JSON já o remove);
 // null não é convertido, arrays não são reordenados e `flow` não é normalizado.
 // A fotografia é fixa: este arquivo só a lê; nunca a regenera.
+// A3.4 (4.1b.3, B-D5): as duas comparações diretas com o código antigo foram aposentadas. A igualdade
+// código antigo = fotografia foi comprovada pela última vez na 4.1a e fica protegida pelo SHA-256 abaixo.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -29,19 +31,10 @@ const golden = JSON.parse(goldenText)
 const K = loadTree(join(REPO, 'knowledge'))
 const M = 'modules/m01-infra-global'
 const m01 = adapt(K, 'm01')
-const legacyRaw = node('tools/knowledge/migration/read-legacy.mjs', '')
-const legacy = {
-  id: legacyRaw.module.id, area: legacyRaw.module.area, title: legacyRaw.module.title, tagline: legacyRaw.module.tagline,
-  rootId: legacyRaw.module.rootId, groups: legacyRaw.groups, nodes: legacyRaw.nodes, relations: legacyRaw.relations, content: legacyRaw.content,
-}
 
 test('a fotografia de referência está intacta (SHA-256 registrado)', () => {
   const recorded = readFileSync(`${GOLDEN}.sha256`, 'utf8').trim().split(/\s+/)[0]
   assert.equal(createHash('sha256').update(goldenText).digest('hex'), recorded)
-})
-
-test('a fotografia é igual ao KnowledgeModule do código antigo', () => {
-  assert.deepStrictEqual(legacy, golden)
 })
 
 test('catálogo válido antes de adaptar', () => {
@@ -52,10 +45,6 @@ test('catálogo válido antes de adaptar', () => {
 test('A1/A2: o adaptador devolve exatamente a fotografia do M01', () => {
   assert.equal(m01.ok, true, m01.error)
   assert.deepStrictEqual(m01.module, golden)
-})
-
-test('A1: igual também ao M01 lido agora do código antigo', () => {
-  assert.deepStrictEqual(m01.module, legacy)
 })
 
 test('A1: ordem dos 95 nós, das 36 arestas e dos 5 grupos, ids antigos e flow', () => {

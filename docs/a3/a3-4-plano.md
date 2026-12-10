@@ -347,7 +347,7 @@ Nenhuma asserção sobre o M01 é removida. A verificação vira uma função pu
    - ícones e diagramas lidos da fotografia (B5);
    - `npm test` completo **ainda com o legado presente**.
 3. **Fase C, remoção:**
-   - a busca B1 precisa listar só os arquivos que vão ser removidos;
+   - a busca B1 precisa listar só os arquivos que vão ser removidos. *Esclarecimento de 2026-12-10 (decisão do Israel): esta pré-condição vale para o código e os scripts operacionais. Os READMEs e demais documentos da 4.1b.5 são corrigidos na Fase D, e as referências legítimas da 17.9.4 não contam;*
    - remover os 4 arquivos do legado, `read-legacy.mjs`, `snapshot-m01.mjs` e o script `snapshot:m01`;
    - repetir `npm test`.
 4. **Fase D, documentação:** READMEs; comentário do adaptador com o novo SHA-256; relatório; evidências no `tasks.md`.
@@ -508,6 +508,16 @@ Na lista `retired` vale também uma regra: nenhum id emitido pela migração pod
 
 **Resultado exigido:** nenhuma ocorrência. `src/content/registry.ts` continua e é referência legítima; o termo de subpasta não o alcança.
 
+**Aplicação em duas fases** *(esclarecimento de 2026-12-10, decisão do Israel)*:
+- **Antes da remoção (4.1b.4):** a busca vale para o código e os scripts operacionais. Fora as referências legítimas, só podem aparecer os arquivos e o script que a 4.1b.4 remove.
+- **Depois da Fase D (4.1b.5–4.1b.6):** vale para todo o escopo operacional, incluindo os três READMEs.
+- **Pendências documentais da 4.1b.5,** identificadas na auditoria da 4.1b.3, que continuam até lá:
+  - `README.md`, árvore e "Adicionar um novo universo";
+  - `tools/knowledge/README.md`: a linha 11 diz que `extract:m01` "regrava" a extração, e as linhas 39 e 45 citam `read-legacy.mjs` e `snapshot:m01`;
+  - `knowledge/README.md`: a linha 5 diz que os arquivos "são gerados por" `extract-m01.mjs`, o que não vale desde a 4.1b.2, porque o extrator só verifica;
+  - o comentário obsoleto do cabeçalho de `src/knowledge/adapter.ts` ("Ainda não é usado pelo app").
+- **O que a B1 continua detectando:** imports, chamadas, leituras e dependências operacionais reais do legado. As referências legítimas não são eliminadas só para satisfazer a busca textual.
+
 **Revisão dirigida, registrada linha a linha:**
 - `README.md`: árvore "Arquitetura" e "Adicionar um novo universo";
 - `tools/knowledge/README.md`: lista de scripts e seções "Extração do M01" e "Adaptador";
@@ -525,7 +535,11 @@ Na lista `retired` vale também uma regra: nenhum id emitido pela migração pod
 - este plano;
 - na mudança `2026-11-26-a3-catalogo-e-modelo-de-dados`: `design.md`, `tasks.md`, `proposal.md` e o delta `specs/catalogo-conhecimento/spec.md`, cujo requisito de remoção cita o caminho;
 - `tests/baseline/build-publicado/`;
-- o id `aws-global-infra`: `legacyId`, fotografia, exemplo no `knowledge/schema/module.schema.json` e a asserção negativa do `catalog.test.mjs`.
+- o id `aws-global-infra`: `legacyId`, fotografia, exemplo no `knowledge/schema/module.schema.json` e a asserção negativa do `catalog.test.mjs`;
+- *(acrescentadas em 2026-12-10, decisão do Israel; não são dependência operacional):*
+  - `tools/knowledge/migration/read-reference.mjs`: o comentário que explica a compatibilidade de formato com `read-legacy.mjs`;
+  - `tools/knowledge/test/read-reference.test.mjs`: o comentário de cabeçalho e o título do teste "formato igual ao de read-legacy.mjs…";
+  - `tools/knowledge/test/m01.test.mjs`: a expressão regular da asserção negativa que verifica a independência do legado.
 
 **Ensaio em 2026-12-10** (só leitura, legado presente): todas as ocorrências no escopo operacional estão em arquivos da 17.5 (READMEs, extrator, leitores, testes e o próprio legado). Nenhuma está fora dela, e o build publicado não tem nenhuma.
 

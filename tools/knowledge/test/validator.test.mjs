@@ -62,18 +62,26 @@ test('normalização de nomes e siglas', () => {
   assert.ok(!isNearName('route 53', 'route 53'), 'iguais não contam como "parecidos"')
 })
 
-test('leitura dos ícones e diagramas do app cobre tudo o que o M01 usa hoje', () => {
-  // Somente leitura do código atual do M01, para provar que a checagem de ícones e diagramas
-  // não recusaria nada que a interface já desenha. Nenhum dado do M01 é migrado aqui.
-  const nodes = readFileSync(join(REPO, 'src/content/aws-global-infra/nodes.ts'), 'utf8')
-  const content = readFileSync(join(REPO, 'src/content/aws-global-infra/content.ts'), 'utf8')
-  const used = new Set()
-  for (const m of nodes.matchAll(/n\('[^']+',\s*'(?:[^'\\]|\\.)*',\s*'[a-z]+',\s*(?:'[^']*'|undefined),\s*'([^']+)'/g)) used.add(m[1])
-  for (const m of nodes.matchAll(/icon:\s*'([^']+)'/g)) used.add(m[1])
-  for (const m of content.matchAll(/icon:\s*'([^']+)'/g)) used.add(m[1])
-  for (const m of content.matchAll(/\bi\('([^']+)'/g)) used.add(m[1])
-  const diagrams = new Set([...content.matchAll(/diagram:\s*'([^']+)'/g)].map((m) => m[1]))
-  assert.ok(used.size > 20, `poucos ícones encontrados (${used.size})`)
+test('leitura dos ícones e diagramas do app cobre tudo o que o M01 usa', () => {
+  // A3.4 (4.1b.3, B5): ícones e diagramas lidos da fotografia de referência do M01, não mais do código
+  // antigo. Prova que a checagem de ícones e diagramas não recusaria nada que a interface desenha.
+  const golden = JSON.parse(readFileSync(join(REPO, 'tools/knowledge/test/golden/m01-knowledge-module.json'), 'utf8'))
+  const used = new Set([golden.area.icon, ...golden.groups.map((g) => g.icon), ...golden.nodes.map((n) => n.icon)])
+  const diagrams = new Set()
+  for (const c of Object.values(golden.content)) {
+    for (const item of [...(c.purpose ?? []), ...(c.useCases ?? []), ...(c.table ?? [])]) if (item.icon !== undefined) used.add(item.icon)
+    if (c.diagram !== undefined) diagrams.add(c.diagram)
+  }
+  // nenhum campo icon/diagram da fotografia fica fora da leitura acima
+  const all = { icon: new Set(), diagram: new Set() }
+  const walk = (v) => {
+    if (Array.isArray(v)) v.forEach(walk)
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if (k in all && typeof x === 'string') all[k].add(x); walk(x) }
+  }
+  walk(golden)
+  assert.deepEqual([...used].sort(), [...all.icon].sort())
+  assert.deepEqual([...diagrams].sort(), [...all.diagram].sort())
+  assert.equal(used.size, 85)
   assert.equal(diagrams.size, 20)
   const missingIcons = [...used].filter((i) => !presentation.icons.has(i))
   const missingDiagrams = [...diagrams].filter((d) => !presentation.diagrams.has(d))

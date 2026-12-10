@@ -1,7 +1,8 @@
 // A3.4 — Carregador da aplicação (src/knowledge/catalog-core.ts + catalog.ts): critério C2 do plano
 // (docs/a3/a3-4-plano.md). Prova, pelo mesmo caminho que a aplicação usa em tempo de execução, que o M01
-// carregado do catálogo é igual à fotografia de referência e ao código antigo, que as chaves batem com as
-// do validador e que os arquivos deixados fora do pacote não são necessários.
+// carregado do catálogo é igual à fotografia de referência, que as chaves batem com as do validador e que
+// os arquivos deixados fora do pacote não são necessários. A comparação direta com o código antigo foi
+// aposentada na 4.1b.3 (B-D5); a igualdade dele com a fotografia foi comprovada pela última vez na 4.1a.
 // Comparação como na A3.3 (P3): deepStrictEqual sobre o transporte em JSON. A fotografia só é lida.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -34,11 +35,6 @@ const runtimeRel = Object.keys(K).filter(RUNTIME)
 // Arquivos como o glob da aplicação os entrega, em ordem invertida (a ordem do glob não pode importar).
 const viteFiles = Object.fromEntries(runtimeRel.slice().reverse().map((rel) => [PREFIX + rel, K[rel]]))
 const loaded = load(viteFiles, PREFIX, 'm01')
-const legacyRaw = node('tools/knowledge/migration/read-legacy.mjs', '')
-const legacy = {
-  id: legacyRaw.module.id, area: legacyRaw.module.area, title: legacyRaw.module.title, tagline: legacyRaw.module.tagline,
-  rootId: legacyRaw.module.rootId, groups: legacyRaw.groups, nodes: legacyRaw.nodes, relations: legacyRaw.relations, content: legacyRaw.content,
-}
 
 test('C2: chaves do carregador = chaves do validador (loadTree) restritas à lista permitida', () => {
   assert.equal(loaded.ok, true, loaded.error)
@@ -56,10 +52,6 @@ test('C2: arquivos fora do pacote são só de validação, governança ou pesqui
 
 test('C2: caminho do runtime devolve exatamente a fotografia de referência', () => {
   assert.deepStrictEqual(loaded.module, golden)
-})
-
-test('C2: caminho do runtime é igual ao M01 lido agora do código antigo', () => {
-  assert.deepStrictEqual(loaded.module, legacy)
 })
 
 test('C2: a lista permitida basta: resultado igual ao do catálogo inteiro', () => {

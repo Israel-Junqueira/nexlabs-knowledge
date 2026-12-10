@@ -279,3 +279,31 @@ Nenhum dos dois arquivos tem mais caracteres invisíveis.
 - Adaptador: `dd88e4b8…b6f7`.
 - Sem diferença: legado, `read-legacy.mjs` e `snapshot-m01.mjs`.
 - Commits de restauração `13e2e92` e `63240b6` íntegros.
+
+## 15. 4.1b.3 — Comparações com o legado aposentadas e ícones lidos da fotografia (2026-12-10)
+
+Situação: **implementada e verificada; aguardando avaliação e aprovação formal do Israel.** O legado continua presente (a remoção é da 4.1b.4). *Atualização de 2026-12-10: aprovada formalmente pelo Israel, depois da auditoria independente (ver "Auditoria e aprovação", no fim desta seção).*
+
+**Alterações** (só testes; plano, seções 17.2 D5–D7 e 17.6 B5–B8; decisão B-D5):
+- `adapter.test.mjs`: saem a leitura de `read-legacy.mjs` e os testes "a fotografia é igual ao KnowledgeModule do código antigo" e "A1: igual também ao M01 lido agora do código antigo". Continuam o SHA-256 da fotografia e "A1/A2: o adaptador devolve exatamente a fotografia do M01" (B6).
+- `catalog.test.mjs`: saem a leitura do legado e o teste "C2: caminho do runtime é igual ao M01 lido agora do código antigo". Os outros 8 continuam (B7).
+- `validator.test.mjs`: a leitura de ícones e diagramas deixa de usar expressões regulares sobre `nodes.ts` e `content.ts` e passa a ler a fotografia: `area`, grupos, nós, `purpose`, `useCases`, `table` e `diagram`. Uma varredura de todos os campos `icon` e `diagram` da fotografia confere que a leitura não deixa nada de fora. Resultado: 85 ícones e 20 diagramas, nenhum ausente no app (B5). Antes da troca, as duas leituras foram comparadas e deram os mesmos conjuntos.
+
+A justificativa da aposentadoria ficou nos comentários de cabeçalho dos dois arquivos: a igualdade código antigo = fotografia foi comprovada pela última vez na 4.1a e fica protegida pelo SHA-256 da fotografia.
+
+**Provas**, numa cópia fora do repositório:
+
+| Prova | Resultado |
+| --- | --- |
+| `adapter`, `catalog` e `validator` novos, sem `src/content/aws-global-infra`, `read-legacy.mjs` e `snapshot-m01.mjs` | 37, 8 e 127 passam |
+| Mesmos testes do commit `4be0f00`, sem o legado (controle) | ~~Os três arquivos falham~~ *Correção da auditoria:* `adapter` e `catalog` falham ao carregar (leem o legado no início); no `validator`, falha 1 dos 127 testes (a leitura de ícones) |
+| Leitura de ícones sem `table` | O teste falha (o ícone `firewall` só aparece em `table`) |
+| App sem um ícone usado (`aws-cloud`) | O teste falha e aponta o ícone |
+| Leitura sem os ícones de grupos | Equivalente: todos os ícones de grupo também aparecem em nós |
+
+**Contagem:** 217 − 3 = **214**, igual à previsão (validator 127, m01 36, adapter 37, catalog 8, read-reference 6).
+
+**Auditoria e aprovação (2026-12-10).** A auditoria independente (só leitura) reproduziu todos os resultados: 214/214 e VÁLIDO com Node 24.20.0 e com Node 22.23.5, `tsc --noEmit` sem erro, build `a6b3ef5a…7d1364` (944.842 bytes), OpenSpec 2/2, fotografia, adaptador, 198 arquivos de `knowledge/`, legado e os três commits de restauração intactos. A comparação das listas de testes executados (217 antes, 214 depois) mostra só os 3 testes aposentados. **Aprovada formalmente pelo Israel em 2026-12-10.** Três detalhes registrados pela auditoria:
+1. O título do teste do validator mudou de "…cobre tudo o que o M01 usa hoje" para "…cobre tudo o que o M01 usa", sem a palavra "hoje". Essa troca não constava da entrega.
+2. A prova de mutação de diagrama ausente no app foi feita durante a auditoria, não na entrega: retirado `global-network` da apresentação, o teste falha e aponta o diagrama. Na mesma rodada, as leituras sem `useCases`, sem `purpose` e sem os ícones dos nós também fazem o teste falhar. A leitura sem o ícone da área é equivalente, como a dos grupos: o ícone da área também aparece em nós.
+3. Sem o legado, os testes novos passam: 37 do `adapter`, 8 do `catalog` e 127 do `validator`. No controle com os testes de `4be0f00`, falha o `validator` em 1 teste, e não o arquivo inteiro (correção na tabela acima).
