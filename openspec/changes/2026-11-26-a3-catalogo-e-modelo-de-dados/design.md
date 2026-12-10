@@ -94,6 +94,23 @@ A especificação completa, com critérios C1–C10 e a revisão arquitetural fi
 - **Dependência registrada, sem antecipação:** a A3.5 (progresso por módulo, D10) é obrigatória antes de qualquer segundo módulo aparecer na aplicação. A A3.4 não toca no progresso.
 - **Fora da A3.4:** navegação multiuniverso, estilo para verbo desconhecido, rótulos AWS fixos, ícones genéricos, modelo de domínio e Skills. A direção preliminar "Domínio → Áreas de conhecimento → Módulos → Entidades, relações e conteúdos" fica registrada no plano como **não aprovada**.
 
+## Decisions (4.1b, aprovadas pelo Israel em 2026-12-10 para o planejamento)
+
+O plano definitivo da 4.1b está em `docs/a3/a3-4-plano.md`, seção 17. A implementação depende de autorização específica.
+
+- **B-D1: ponto de restauração.** Commit local `13e2e92` da 4.1a aprovada, na `integracao/a3-4`, sem push nem merge. **Correção de 2026-12-10:** há um segundo ponto, um commit local só com os documentos de planejamento corrigidos, filho direto de `13e2e92`. Toda restauração da 4.1b parte dele, e documentos nunca voltam a versões anteriores (plano, seção 17.7).
+- **B-D2: `extract:m01` só verifica.** Lê a fotografia e reproduz a extração em memória. Exige igualdade byte a byte nos arquivos do módulo M01 e inclusão nos arquivos de entidade e nos compartilhados. **Regra definitiva (correção de 2026-12-10; plano, seção 17.9):**
+  - os 100 arquivos do módulo são comparados byte a byte, sem arquivo a mais nem a menos;
+  - os 70 arquivos de entidade (65 `active` e 5 `sketch`) pertencem ao catálogo global e seguem a inclusão: mesmo caminho, ocorrência única, campos gerados iguais e listas por inclusão;
+  - as listas são casadas por `id`, sem exigência de ordem, detectando ausência, duplicação e alteração;
+  - exceções sem `id`: o par sem ordem em `decisions/homonyms.json` (a chave que o validador já usa) e o conteúdo canônico do item em `mentionedIn`. Não grava em `knowledge/`. Isso substitui, para a 4.1b, o destino "continua reproduzindo a extração da A3.2" do plano (seção 7): a gravação apagaria outros módulos.
+- **B-D3: `snapshot-m01.mjs` e `snapshot:m01` removidos**; a fotografia continua congelada (`cb796078…694e`).
+- **B-D4: comentário do adaptador corrigido**, só documental. Revisa a A4-D4 apenas nesse ponto: a lógica e a fotografia não mudam, e o novo SHA-256 do adaptador será registrado.
+- **B-D5: três comparações diretas com o legado aposentadas** (duas no `adapter.test.mjs`, uma no `catalog.test.mjs`). As demais asserções sobre o M01 continuam contra a fotografia, com as provas inversas P1 e P2.
+- **B-D6: documentação antes da implementação.**
+- **Deltas da spec `catalogo-conhecimento` (2026-12-10):** descrevem o estado depois da 4.1b. Até a implementação, o código antigo continua presente e os testes atuais continuam valendo.
+- **Correções do planejamento (2026-12-10):** busca B1 ampliada (READMEs, `src/content/<módulo>/`, `src/content/redes/`); cenário "Nada validado" restrito ao que a migração do M01 produziu; 4.1b.5 limitada ao comentário do adaptador; previsão de testes revista para cerca de 201, só como previsão. Registro completo em `docs/a3/a3-4-plano.md`, seção 17.10.
+
 ## Risks / Trade-offs
 
 - [Leitura dos ícones e diagramas por expressão regular no código do app] → Coberta por teste que compara com tudo o que o M01 usa hoje; se o formato de `src/icons/index.tsx` mudar, o teste falha.

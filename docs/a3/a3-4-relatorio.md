@@ -108,3 +108,10 @@ Conteúdo do pacote conferido: marcadores exclusivos dos arquivos excluídos (`i
   - validação Linux obrigatória antes de builds oficiais ou CI nesse sistema.
 - **Tarefas concluídas no `tasks.md`:** 4.0, 4.1a e 4.1a-av. A 4.1 continua aberta, porque inclui a 4.1b. A 4.2 continua aberta.
 - **A aprovação da 4.1a não autoriza a 4.1b**, que depende de autorização específica (plano, seção 11).
+
+## 10. Planejamento da 4.1b (2026-12-10)
+
+- A observação da seção 5 sobre o comentário do adaptador ("será avaliado na 4.1b") foi decidida pelo Israel (B-D4): o comentário será corrigido na 4.1b, sem nenhuma outra mudança no adaptador.
+- Plano definitivo da 4.1b: `docs/a3/a3-4-plano.md`, seção 17, com as correções finais registradas na 17.10.
+- Pontos de restauração: commit local `13e2e92` (esta 4.1a) e o commit local de planejamento corrigido, filho direto dele.
+- A 4.1b não foi iniciada.

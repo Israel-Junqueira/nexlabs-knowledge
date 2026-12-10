@@ -154,37 +154,78 @@ O vocabulário SHALL definir `serves-as` (A pode atuar como B: possibilidade de 
 - **THEN** o validador MUST recusar
 
 ### Requirement: M01 no catálogo
-O M01 SHALL estar em `knowledge/` conforme a classificação aprovada em 2026-11-26: 65 entidades `active`, 24 tópicos, 6 estruturas, 5 `sketch` sem aparição, conteúdo ou progresso, 24 relações do catálogo e 36 arestas exibidas (15 `ref`, 7 com `represents`, 14 só locais). Cada campo de cada nó, grupo, conteúdo e aresta do M01 atual SHALL estar preservado.
+O M01 SHALL estar em `knowledge/` conforme a classificação aprovada em 2026-11-26: 65 entidades `active`, 24 tópicos, 6 estruturas, 5 `sketch` sem aparição, conteúdo ou progresso, 24 relações do catálogo e 36 arestas exibidas (15 `ref`, 7 com `represents`, 14 só locais). Cada campo de cada nó, grupo, conteúdo e aresta do M01 da fotografia de referência SHALL estar preservado.
 
 #### Scenario: Chaves antigas
 - **WHEN** o mapa `legacy-ids.json` do M01 é conferido
 - **THEN** ele MUST conter as 95 chaves antigas, um para um
 
 #### Scenario: Nada validado na extração
-- **WHEN** a extração termina
-- **THEN** nenhuma entidade, relação, aresta ou conteúdo MUST estar `validated` e nenhuma afirmação ou evidência MUST ter sido criada
+- **WHEN** a verificação da migração do M01 roda
+- **THEN** nenhuma entidade, relação, aresta ou conteúdo produzido pela migração do M01 MUST estar `validated`, e a migração MUST NOT ter produzido afirmação ou evidência; dados, validações e afirmações de outros módulos e universos do catálogo global não entram nessa verificação
 
 #### Scenario: Campo alterado na extração
-- **WHEN** um texto do M01 extraído difere do M01 atual
+- **WHEN** um campo do M01 no catálogo difere da fotografia de referência
 - **THEN** o teste de completude MUST falhar
+
+#### Scenario: Outro módulo no catálogo
+- **WHEN** uma entidade e um módulo válidos, fora do M01, são acrescentados ao catálogo
+- **THEN** a verificação do M01 MUST continuar passando, porque as contagens e restrições valem para o que a migração do M01 gerou
 
 ### Requirement: Adaptador do catálogo
 O projeto SHALL ter um adaptador genérico (`src/knowledge/adapter.ts`) que recebe o catálogo carregado e a chave de um módulo e devolve o `KnowledgeModule` consumido pela interface, usando as chaves antigas como ids quando existirem. O adaptador MUST NOT incluir `represents`, `presentationIssue`, `relatedEntities`, entidades não listadas no módulo nem relações do catálogo que o módulo não exibe, e MUST falhar com erro claro diante de dado inconsistente.
 
 #### Scenario: Equivalência do M01
 - **WHEN** o adaptador monta o módulo `m01` a partir de `knowledge/`
-- **THEN** o resultado MUST ser igual à fotografia de referência e ao `KnowledgeModule` do código antigo, com a mesma ordem de nós, grupos e arestas e os mesmos valores de `flow`
+- **THEN** o resultado MUST ser igual à fotografia de referência, com a mesma ordem de nós, grupos e arestas e os mesmos valores de `flow` (a igualdade com o `KnowledgeModule` do código antigo foi comprovada na A3.3 e, pela última vez, na A3.4 — 4.1a)
 
 #### Scenario: Módulo fora da AWS
 - **WHEN** o adaptador monta o módulo fictício `d01` da fixture
 - **THEN** o resultado MUST conter os nós, arestas e conteúdos do módulo, sem código específico do M01
 
 ### Requirement: Fotografia de referência do M01
-A fotografia `tools/knowledge/test/golden/m01-knowledge-module.json` SHALL ser gerada a partir do M01 antigo, ter o SHA-256 registrado e permanecer fixa; os testes MUST NOT regenerá-la.
+A fotografia `tools/knowledge/test/golden/m01-knowledge-module.json` SHALL ser a referência do M01 da migração: gerada uma única vez a partir do M01 antigo (A3.3), com SHA-256 registrado, e mantida fixa. Testes e ferramentas MUST NOT regenerá-la nem alterá-la. Depois da remoção do código antigo, ela é a única referência da equivalência do M01.
 
 #### Scenario: Fotografia alterada
 - **WHEN** o conteúdo da fotografia não corresponde ao SHA-256 registrado
 - **THEN** o teste MUST falhar
+
+#### Scenario: Ferramentas sem gerador da fotografia
+- **WHEN** qualquer script de `tools/knowledge` é executado
+- **THEN** nenhum MUST gravar a fotografia nem o arquivo `.sha256`
+
+### Requirement: Verificação da extração do M01
+A ferramenta `extract:m01` SHALL apenas verificar: reproduz em memória a extração do M01 a partir da fotografia e da classificação aprovada, exige igualdade byte a byte nos arquivos do módulo M01 e aplica a regra de inclusão aos arquivos de entidade e aos compartilhados. Ela MUST NOT criar, alterar ou remover arquivos em `knowledge/`.
+
+#### Scenario: Catálogo íntegro
+- **WHEN** `extract:m01` roda sobre o catálogo atual
+- **THEN** a verificação MUST passar e o SHA-256 de cada arquivo de `knowledge/` MUST ser igual antes e depois, sem arquivo criado ou removido
+
+#### Scenario: Arquivo do M01 divergente
+- **WHEN** um arquivo do módulo M01 difere da extração em memória
+- **THEN** a verificação MUST falhar indicando o arquivo e MUST NOT gravar nada
+
+### Requirement: Regra de inclusão da migração do M01
+Os arquivos de `modules/m01-infra-global/` SHALL ser iguais byte a byte ao gerado, sem arquivo a mais ou a menos. Cada entidade gerada SHALL existir no mesmo caminho, uma única vez, com os campos gerados iguais. Cada item gerado numa lista SHALL aparecer uma única vez e igual ao gerado, casado pelo `id` e sem exigência de ordem; itens não gerados são permitidos. O catálogo inteiro MUST NOT precisar ser idêntico.
+
+#### Scenario: Item ausente, duplicado ou alterado
+- **WHEN** um item gerado pela migração falta, aparece mais de uma vez ou difere do gerado
+- **THEN** a verificação MUST falhar
+
+#### Scenario: Acréscimo legítimo
+- **WHEN** outro módulo acrescenta itens a listas compartilhadas ou a `secondaryUniverses` ou `mentionedIn` de uma entidade gerada
+- **THEN** a verificação MUST continuar passando
+
+#### Scenario: Lista sem id
+- **WHEN** a lista não tem `id`
+- **THEN** a identidade MUST ser o par sem ordem em `decisions/homonyms.json`, o próprio valor nas listas de texto das entidades e o conteúdo canônico completo do item em `mentionedIn`
+
+### Requirement: Remoção do código antigo do M01
+Ao fim da A3.4, `src/content/aws-global-infra/` MUST NOT existir, e nenhum código, teste, script ou README ativo MUST lê-lo ou indicá-lo como fonte. O id `aws-global-infra` SHALL continuar como `legacyId` do M01 e na fotografia.
+
+#### Scenario: Busca por referências
+- **WHEN** código, testes, scripts e READMEs ativos são pesquisados pelo caminho do código antigo, pelos seus leitores e pelas instruções da antiga estrutura `src/content/<módulo>/`
+- **THEN** a busca MUST voltar vazia; histórico, relatórios datados e mudanças arquivadas não contam
 
 ### Requirement: Aparição de sketch num módulo
 Uma entidade com presença `sketch` SHALL poder aparecer num módulo somente se a própria aparição trouxer `display.icon` e `display.summary` com conteúdo real. A aparição MUST ser recusada quando qualquer um dos dois estiver ausente, nulo, vazio ou só com espaços, mesmo que a entidade tenha ícone ou resumo próprios.
