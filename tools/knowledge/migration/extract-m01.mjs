@@ -1,28 +1,18 @@
 #!/usr/bin/env node
-// A3.2 — Extrai o M01 de src/content/aws-global-infra (somente leitura) para knowledge/,
-// aplicando exatamente a classificação aprovada em m01-classification.json.
-// Uso: node migration/extract-m01.mjs [--out <pasta knowledge>]
-// O resultado é determinístico: rodar duas vezes produz os mesmos bytes.
-import { spawnSync } from 'node:child_process'
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+// A3.2 — Extração do M01 para knowledge/, aplicando exatamente a classificação aprovada em
+// m01-classification.json (buildKnowledge, determinística).
+// A3.4 (4.1b.2) — Só VERIFICA: lê a fotografia de referência (read-reference.mjs), reproduz a
+// extração em memória e compara com o catálogo; nunca cria, altera ou remove arquivos.
+// Regras (plano da A3.4, seção 17.9): arquivos do módulo M01 byte a byte, sem arquivo a mais ou a
+// menos; entidades e arquivos compartilhados por inclusão, com listas casadas por identidade.
+// Uso: node migration/extract-m01.mjs [--knowledge <pasta>]   (código 0 íntegro, 1 divergente)
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readReference } from './read-reference.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(here, '../../..')
-
-/** Lê o M01 atual. Os arquivos são .ts; no Node 22 é preciso --experimental-strip-types. */
-export async function loadLegacyM01() {
-  const out = spawnSync(process.execPath, [...tsFlag(), join(here, 'read-legacy.mjs')], { encoding: 'utf8' })
-  if (out.status !== 0) throw new Error(`falha ao ler o M01: ${out.stderr}`)
-  return JSON.parse(out.stdout)
-}
-
-// Node 22 precisa de --experimental-strip-types para importar .ts; a partir do 23.6 já é padrão.
-function tsFlag() {
-  const [major, minor] = process.versions.node.split('.').map(Number)
-  return major < 23 || (major === 23 && minor < 6) ? ['--experimental-strip-types', '--no-warnings'] : []
-}
 
 const json = (v) => `${JSON.stringify(v, null, 2)}\n`
 const fileOf = (id) => `${id.replace(':', '-').replace('/', '-')}.json`
@@ -178,21 +168,151 @@ export function buildKnowledge(legacy, cls) {
   return files
 }
 
-export function writeKnowledge(files, outDir) {
-  // recria só o que a extração produz; vocabulário, contratos e claims/ ficam intocados
-  rmSync(join(outDir, 'entities'), { recursive: true, force: true })
-  rmSync(join(outDir, 'modules'), { recursive: true, force: true })
-  for (const [p, v] of Object.entries(files)) {
-    mkdirSync(dirname(join(outDir, p)), { recursive: true })
-    writeFileSync(join(outDir, p), json(v))
+// ---------------------------------------------------------------------------------------------
+// Verificação (somente leitura)
+
+/** Textos dos .json de uma pasta knowledge/, como { 'caminho/relativo.json': texto }. Só lê. */
+export function readKnowledgeTexts(root) {
+  const texts = {}
+  const walk = (dir) => {
+    for (const name of readdirSync(dir).sort()) {
+      const full = join(dir, name)
+      if (statSync(full).isDirectory()) {
+        if (name !== 'schema') walk(full)
+      } else if (name.endsWith('.json')) {
+        texts[relative(root, full).split(sep).join('/')] = readFileSync(full, 'utf8')
+      }
+    }
   }
+  walk(root)
+  return texts
+}
+
+// JSON canônico: chaves ordenadas em todos os níveis (a ordem das chaves não conta na comparação).
+const canonical = (v) => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x))
+const sameValue = (a, b) => canonical(a) === canonical(b)
+const pairKey = (pair) => [...pair].sort().join(' | ')
+
+// Identidade de cada lista (plano, seção 17.9.3). Lista sem regra aqui faz a verificação parar.
+const SHARED_LISTS = {
+  'universes.json': { universes: { key: (x) => x.id } },
+  'sources.json': { sources: { key: (x) => x.id } },
+  'relations/catalog.json': { relations: { key: (x) => x.id } },
+  'ids-ledger.json': { issued: { key: (x) => x.id }, retired: { key: (x) => x.id } },
+  // exceção 1: sem id; o par sem ordem é a mesma chave que o validador usa (pairKey)
+  'decisions/homonyms.json': { decisions: { key: (x) => pairKey(x.pair), norm: (x) => ({ ...x, pair: [...x.pair].sort() }) } },
+}
+const ENTITY_LISTS = {
+  aliases: { key: (x) => x },
+  acronyms: { key: (x) => x },
+  secondaryUniverses: { key: (x) => x },
+  // exceção 2: sem identificador; o conteúdo canônico completo é a identidade
+  mentionedIn: { key: (x) => canonical(x) },
+}
+
+/** Cada item gerado presente uma única vez e igual; itens não gerados e a ordem não contam. */
+function compareList(where, produced, actual, { key, norm = (x) => x }, problems) {
+  if (!Array.isArray(actual)) return problems.push(`${where}: lista ausente`)
+  // item malformado no catálogo (sem o campo de identidade) simplesmente não casa
+  const safeKey = (x) => {
+    try {
+      return key(x)
+    } catch {
+      return undefined
+    }
+  }
+  for (const item of produced) {
+    const id = key(item)
+    const found = actual.filter((x) => safeKey(x) === id)
+    if (found.length === 0) problems.push(`${where}: item gerado ausente (${id})`)
+    else if (found.length > 1) problems.push(`${where}: item gerado duplicado (${id}, ${found.length} vezes)`)
+    else if (!sameValue(norm(found[0]), norm(item))) problems.push(`${where}: item gerado alterado (${id})`)
+  }
+}
+
+function compareFields(where, produced, actual, lists, problems) {
+  for (const [k, v] of Object.entries(produced)) {
+    if (!(k in actual)) problems.push(`${where}: campo gerado ausente (${k})`)
+    else if (Array.isArray(v)) {
+      if (!lists[k]) throw new Error(`${where}: lista "${k}" sem regra de identidade definida`)
+      compareList(`${where} → ${k}`, v, actual[k], lists[k], problems)
+    } else if (!sameValue(actual[k], v)) problems.push(`${where}: campo gerado alterado (${k})`)
+  }
+}
+
+/**
+ * Compara a extração gerada em memória (files) com os textos do catálogo (texts) e devolve a
+ * lista de divergências (vazia = íntegro). Função pura: não lê nem grava nada.
+ */
+export function verifyM01(files, texts, cls) {
+  const problems = []
+  const parse = (p) => {
+    try {
+      return JSON.parse(texts[p])
+    } catch (e) {
+      problems.push(`${p}: JSON inválido (${e.message})`)
+      return undefined
+    }
+  }
+  const moduleDir = `modules/${cls.module.dir}/`
+  const generated = Object.keys(files)
+
+  // 1. arquivos exclusivos do M01: byte a byte, sem arquivo a mais ou a menos e SEM nenhuma
+  //    normalização (nem de fim de linha: o .gitattributes já impõe LF; decisão de 2026-12-10).
+  //    O texto lido em UTF-8 mantém BOM e terminadores, e bytes inválidos viram U+FFFD, que a
+  //    extração nunca contém; por isso texto igual equivale a bytes iguais.
+  const expected = new Set(generated.filter((p) => p.startsWith(moduleDir)))
+  for (const p of Object.keys(texts).filter((x) => x.startsWith(moduleDir))) {
+    if (!expected.has(p)) problems.push(`${p}: arquivo a mais no módulo M01`)
+  }
+  for (const p of expected) {
+    const want = json(files[p])
+    if (want.includes('\uFFFD')) throw new Error(`${p}: a extração contém U+FFFD; a comparação de bytes não seria exata`)
+    if (!(p in texts)) problems.push(`${p}: arquivo do módulo M01 ausente`)
+    else if (texts[p] !== want) problems.push(`${p}: difere byte a byte da extração`)
+  }
+
+  // 2. entidades globais: mesmo caminho, id em um único arquivo, campos gerados iguais
+  const entityPaths = Object.keys(texts).filter((p) => p.startsWith('entities/'))
+  const idCount = new Map()
+  for (const p of entityPaths) {
+    const e = parse(p)
+    if (e && typeof e.id === 'string') idCount.set(e.id, (idCount.get(e.id) ?? 0) + 1)
+  }
+  for (const p of generated.filter((x) => x.startsWith('entities/'))) {
+    const want = files[p]
+    if (!(p in texts)) { problems.push(`${p}: entidade gerada ausente`); continue }
+    if ((idCount.get(want.id) ?? 0) > 1) problems.push(`${p}: id "${want.id}" em mais de um arquivo de entidade`)
+    const got = parse(p)
+    if (got) compareFields(p, want, got, ENTITY_LISTS, problems)
+  }
+
+  // 3. arquivos compartilhados: inclusão, listas casadas por identidade
+  for (const p of generated.filter((x) => !x.startsWith(moduleDir) && !x.startsWith('entities/'))) {
+    if (!SHARED_LISTS[p]) throw new Error(`${p}: arquivo compartilhado sem regra de comparação definida`)
+    if (!(p in texts)) { problems.push(`${p}: arquivo compartilhado ausente`); continue }
+    const got = parse(p)
+    if (got) compareFields(p, files[p], got, SHARED_LISTS[p], problems)
+  }
+
+  // 4. nenhum id emitido pela migração pode estar aposentado
+  const ledger = 'ids-ledger.json' in texts ? parse('ids-ledger.json') : undefined
+  const issued = new Set((files['ids-ledger.json']?.issued ?? []).map((i) => i.id))
+  for (const r of ledger?.retired ?? []) if (issued.has(r.id)) problems.push(`ids-ledger.json → retired: id emitido pela migração aposentado (${r.id})`)
+
+  return problems
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2)
-  const out = resolve(args.includes('--out') ? args[args.indexOf('--out') + 1] : join(REPO, 'knowledge'))
+  const dir = resolve(args.includes('--knowledge') ? args[args.indexOf('--knowledge') + 1] : join(REPO, 'knowledge'))
   const cls = JSON.parse(readFileSync(join(here, 'm01-classification.json'), 'utf8'))
-  const files = buildKnowledge(await loadLegacyM01(), cls)
-  writeKnowledge(files, out)
-  console.log(`Extração do M01: ${Object.keys(files).length} arquivos gravados em ${out}`)
+  const files = buildKnowledge(readReference(), cls)
+  const problems = verifyM01(files, readKnowledgeTexts(dir), cls)
+  if (problems.length) {
+    console.error(`Verificação do M01: ${problems.length} divergência(s) em ${dir}`)
+    for (const p of problems) console.error(`  - ${p}`)
+    process.exit(1)
+  }
+  console.log(`Verificação do M01: íntegro (${Object.keys(files).length} arquivos gerados em memória; nada foi gravado em ${dir})`)
 }

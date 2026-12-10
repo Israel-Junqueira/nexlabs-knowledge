@@ -115,3 +115,167 @@ Conteúdo do pacote conferido: marcadores exclusivos dos arquivos excluídos (`i
 - Plano definitivo da 4.1b: `docs/a3/a3-4-plano.md`, seção 17, com as correções finais registradas na 17.10.
 - Pontos de restauração: commit local `13e2e92` (esta 4.1a) e o commit local de planejamento corrigido, filho direto dele.
 - A 4.1b não foi iniciada.
+
+## 11. 4.1b.1 — Leitor da fotografia (2026-12-10)
+
+Situação: **aprovada tecnicamente pelo Israel em 2026-12-10.** Verificada no Windows; Linux dispensado (plano, seção 16).
+
+**Arquivos criados** (nenhum arquivo rastreado alterado):
+- `tools/knowledge/migration/read-reference.mjs`: lê só a fotografia, normaliza CRLF, confere os 9 campos obrigatórios (falha com erro claro se faltar algum) e devolve `{ nodes, groups, relations, content, module }`, com `module = { id, title, tagline, rootId, area }`, no mesmo formato e na mesma ordem de chaves do `read-legacy.mjs`. Pode ser importado (`readReference()`) ou rodado como script, que imprime o JSON.
+- `tools/knowledge/test/read-reference.test.mjs`: 6 testes.
+
+**Evidências:**
+
+| Verificação | Resultado |
+| --- | --- |
+| B2: `read-legacy` × `read-reference`, com o legado presente | Texto JSON idêntico (50.557 caracteres); `nodes` 15.881, `groups` 587, `relations` 8.324, `content` 25.506, `module` 205 caracteres, todos iguais |
+| B3: extração a partir do leitor novo | 175/175 arquivos idênticos byte a byte: módulo 100/100, entidades 70/70, compartilhados 5/5 |
+| Testes do leitor | 6/6 com Node 24.20.0 e com Node 22.23.5: formato e contagens (95 nós, 5 grupos, 36 arestas, 95 conteúdos); reconstrução da fotografia byte a byte; script = função; leitura restrita à fotografia pelo modelo de permissões do Node; erro claro com fotografia incompleta; SHA-256 intacto depois das leituras |
+| Controles da restrição de leitura | `read-legacy` com a mesma permissão: acesso negado; `read-reference` sem permissão para a fotografia: acesso negado |
+| Suíte existente | `npm test` 189/189, sem mudança; `npm run validate` VÁLIDO; `openspec validate --all --strict` 2/2 |
+| Fotografia | `cb7960789a9ea21c679ec795eeb8c4ed56283b751899ab97456cbb913a7b694e` antes e depois |
+| Legado, adaptador e catálogo | Inalterados: 4 arquivos de `src/content/aws-global-infra/`, `read-legacy.mjs`, `extract-m01.mjs`, `snapshot-m01.mjs`, adaptador `dd88e4b8…b6f7` e dados de `knowledge/` |
+
+**Observações:**
+- Os 6 testes ainda rodam à parte (`node --test test/read-reference.test.mjs`). A inclusão no `npm test` fica para a 4.1b.2, por decisão do Israel.
+- O plano previa 1 teste do leitor (17.9.5); são 6. A previsão total de testes da 4.1b passa de cerca de 201 para cerca de 206, e continua sendo só previsão.
+- O arquivo de teste foi incluído na lista de arquivos da 4.1b (plano, seção 17.5).
+- Nenhuma subtarefa posterior foi iniciada.
+
+## 12. 4.1b.2 — Testes e extrator migrados para a fotografia (2026-12-10)
+
+Situação: **todos os critérios da 4.1b.2 aprovados na execução; aguardando a avaliação do Israel.** *Atualização de 2026-12-10: reaberta pela auditoria de aprovação; correções na seção 13.* Verificada no Windows; Linux dispensado (plano, seção 16).
+
+**Arquivos alterados:**
+- `tools/knowledge/migration/extract-m01.mjs`: só verifica. Lê a fotografia (`readReference`), gera a extração em memória com `buildKnowledge` (corpo idêntico byte a byte ao anterior) e compara com o catálogo por `verifyM01`, que é uma função pura e devolve a lista de divergências. `readKnowledgeTexts` só lê. Saíram `loadLegacyM01`, `tsFlag` e `writeKnowledge`, e as funções de gravação de arquivos não são mais importadas. Script: código 0 se íntegro, 1 se divergente; opção `--knowledge <pasta>` no lugar de `--out`. Lista ou arquivo compartilhado sem regra de identidade faz a verificação parar, em vez de inventar uma chave.
+- `tools/knowledge/test/m01.test.mjs`: migrado conforme o plano (17.3), com provas inversas e B15.
+- `tools/knowledge/package.json`: `test/read-reference.test.mjs` no script `test`. O `snapshot:m01` continua até a 4.1b.4.
+- `docs/a3/a3-4-plano.md`: previsão de testes atualizada para cerca de 206 (17.9.5, B8 e 17.10), só como estimativa.
+
+**Testes antes e depois:**
+
+| Arquivo | Antes | Depois |
+| --- | --- | --- |
+| `validator.test.mjs` | sem mudança | sem mudança |
+| `m01.test.mjs` | 14 | 34 (14 mantidos + 20 novos) |
+| `adapter.test.mjs` | sem mudança | sem mudança (4.1b.3) |
+| `catalog.test.mjs` | 9 | 9 (4.1b.3) |
+| `read-reference.test.mjs` | 6, à parte | 6, no `npm test` |
+| **`npm test`** | **189** | **215** |
+
+A previsão era de cerca de 206 ao fim da 4.1b, já descontando as 3 comparações que saem na 4.1b.3. Depois dela, o total previsto é 212. *Nota de 2026-12-10: a previsão de 212 é histórica, do momento da entrega. Foi superada pelas correções da auditoria, que levaram a contagem medida a 217 e a previsão ao fim da 4.1b a cerca de 214 (seção 13).* A diferença vem de casos a mais na P1 e no B15, e continua sendo só previsão.
+
+**Os 14 testes mantidos:**
+- Os testes 1, 6, 7 e 10 não mudaram.
+- Teste 2: passou a ser determinismo mais verificação completa (175 = 100 + 70 + 5) por `verifyM01`.
+- Testes 3, 5, 8 e 9: contagens e restrições valem para as entidades, relações e fontes geradas pela migração (65 `active`, 5 `sketch`, 24 relações, 12 em Fundamentos). Afirmações e validações de outros módulos não contam.
+- Teste 4: os sketches vêm da classificação.
+- Testes 11 a 14: a entrada é a fotografia, e as asserções não mudaram.
+
+**Provas inversas** (cópias em memória; o catálogo nunca é tocado):
+- **P1, 14 testes, todos detectam a alteração:**
+  - módulo: estrutura, inclusive mudança só de espaços com o mesmo conteúdo JSON; aparição; conteúdo; aresta; arquivo a mais ou a menos;
+  - entidade: campo alterado, campo removido, arquivo ausente, id em mais de um arquivo;
+  - listas: item ausente (relações, universos, ids), duplicado (fontes, ids, par de homônimos invertido duplicado), alterado (universo, homônimo, id emitido, relação `validated`), id emitido em `retired`, item de `mentionedIn` ou de `acronyms` alterado ou removido.
+- **P2, 3 testes, todos passam:**
+  - módulo e entidades fictícios da fixture `d01`, fora da AWS;
+  - itens novos em todas as listas compartilhadas, em `mentionedIn` e `secondaryUniverses`, e campos novos numa entidade gerada;
+  - par de homônimos invertido e listas em outra ordem.
+
+**Extrator não grava (B15):**
+- Rodando no catálogo real, os SHA-256 de todos os arquivos de `knowledge/` ficam iguais antes e depois, e nenhuma função de gravação aparece no código.
+- Numa cópia temporária com um arquivo do M01 divergente, o extrator falha (código 1), indica o arquivo e não grava nada.
+- Rodando com a leitura restrita a `tools/knowledge` e `knowledge/`, ele passa, o que prova que não lê o legado.
+
+**Resultados:**
+
+| Verificação | Node 24.20.0 | Node 22.23.5 (npm 10.9.9) |
+| --- | --- | --- |
+| `npm test` | 215/215 | 215/215 |
+| `npm run validate` | VÁLIDO | VÁLIDO |
+| `npm run extract:m01` | íntegro, nada gravado | íntegro, nada gravado |
+| `npm run build` (`tsc` + Vite) | sem erro; `a6b3ef5a…7d1364` (igual à 4.1a) | não executado |
+| `openspec validate --all --strict` | 2/2 | — |
+
+**Integridade:**
+- `knowledge/`: 198 arquivos com SHA-256 iguais à linha de base, tirada antes da primeira execução do verificador.
+- Fotografia: `cb7960789a9ea21c679ec795eeb8c4ed56283b751899ab97456cbb913a7b694e`.
+- Adaptador: `dd88e4b8…b6f7`.
+- Sem diferença: legado, `read-legacy.mjs`, `snapshot-m01.mjs`, `adapter.test.mjs`, `catalog.test.mjs` e `validator.test.mjs`.
+
+**Não executado nesta etapa, por pertencer a outras subtarefas ou estar dispensado:**
+- Linux (seção 16);
+- C3–C5 (o pacote do app tem o mesmo hash da 4.1a);
+- C6 (4.1b.6);
+- B1 (4.1b.4);
+- B5 (4.1b.3);
+- build com Node 22.
+
+**Pendência documental conhecida, prevista na 4.1b.5:** `tools/knowledge/README.md` (linha do `extract:m01`, que "regrava") e `knowledge/README.md` (linha 5) ainda descrevem o extrator como gravador.
+
+## 13. 4.1b.2 — Correções da auditoria de aprovação (2026-12-10)
+
+Situação: **4.1b.2 reaberta no `tasks.md` antes das correções; correções aplicadas e verificadas; aguardando nova aprovação formal do Israel.** *Atualização de 2026-12-10: aprovada formalmente (seção 14).*
+
+**Achados da auditoria corrigidos:**
+1. **Comparação estrita byte a byte.** Saiu a normalização `replace(/\r\n/g, '\n')` na comparação dos arquivos do módulo M01 (`extract-m01.mjs`).
+   - O texto lido em UTF-8 mantém BOM e terminadores de linha.
+   - Bytes inválidos viram U+FFFD, que a extração nunca contém; o verificador interrompe se a extração contiver U+FFFD.
+   - Por isso, texto igual equivale a bytes iguais.
+2. **Teste novo da P1:** "comparação estrita de bytes, sem normalização". São detectados arquivo inteiro em CRLF, CRLF numa linha, quebra final em CRLF, BOM e byte UTF-8 inválido, em memória. CRLF, BOM e byte inválido também são detectados em arquivos gravados numa cópia temporária do catálogo e lidos por `readKnowledgeTexts`. A cópia restaurada volta a ficar íntegra.
+3. **B15 reforçado:** um teste novo confere a lista exata de imports do extrator e do leitor.
+   - Extrator, `node:fs`: `readFileSync`, `readdirSync`, `statSync`.
+   - Leitor, `node:fs`: só `readFileSync`.
+   - Ficam recusados import dinâmico, `require`, importação não nomeada, `fs/promises`, `child_process` e rede.
+   - Nenhum nome importado de `node:fs` pode gravar, truncar ou excluir.
+4. **Plano sincronizado:**
+   - 17.9.1: nota datada;
+   - 17.9.5: previsto e real por grupo;
+   - B8: 215 e 217 medidos, cerca de 214 previstos;
+   - 17.10: item 8.
+
+   A spec (requisito "Regra de inclusão" e cenário "Diferença só de bytes no módulo M01") e o `design.md` (B-D2) agora dizem "sem normalização".
+
+**Os testes novos realmente discriminam.** Fiz uma prova de mutação numa cópia temporária, fora do repositório:
+- com a normalização de CRLF recolocada, o teste de bytes falha ("arquivo inteiro em CRLF não foi detectado");
+- com `writeFileSync` importado de `node:fs`, ou com um import de `node:fs/promises`, o teste de imports falha;
+- na cópia sem mutação, os dois passam.
+
+**Testes:** `m01.test.mjs` foi de 34 para 36. **`npm test` foi de 215 para 217.** Previsão ao fim da 4.1b: cerca de 214.
+
+## 14. 4.1b.2 — Auditoria final e aprovação formal (2026-12-10)
+
+Situação: **aprovada formalmente pelo Israel em 2026-12-10.** A auditoria final não encontrou bloqueadores. Verificada no Windows; Linux dispensado (plano, seção 16).
+
+**Ajustes de legibilidade feitos na auditoria final**, sem mudança de comportamento:
+- **`m01.test.mjs`:** a variante "BOM no início" já continha os bytes `EF BB BF`, mas como caractere literal invisível no código-fonte. Foi trocada pelo escape `\uFEFF`, com asserções de que a variante começa com `EF BB BF` e de que o resto é igual ao original. Um U+FFFD literal do mesmo teste foi trocado pelo escape `\uFFFD`.
+- **`extract-m01.mjs`:** o U+FFFD literal da guarda foi trocado pelo escape `\uFFFD`. A comparação continua exatamente `texts[p] !== want`, sem nenhuma normalização.
+
+Nenhum dos dois arquivos tem mais caracteres invisíveis.
+
+**Provas de mutação**, feitas numa cópia fora do repositório; o teste de bytes falha em todos os casos:
+
+| Mutação | Resultado |
+| --- | --- |
+| Extrator remove o BOM antes de comparar | "BOM no início não foi detectado" |
+| Extrator normaliza CRLF | "arquivo inteiro em CRLF não foi detectado" |
+| Extrator apaga U+FFFD | "byte UTF-8 inválido não foi detectado" |
+| Variante do teste sem BOM | A asserção dos bytes `EF BB BF` falha |
+| Imports de gravação no extrator (`writeFileSync`; `node:fs/promises`) | O teste B15 de imports falha (seção 13) |
+| Nenhuma (controle) | Os testes passam |
+
+**Resultados finais:**
+
+| Verificação | Node 24.20.0 | Node 22.23.5 (npm 10.9.9) |
+| --- | --- | --- |
+| `npm test` | 217/217 | 217/217 |
+| `npm run validate` | VÁLIDO | VÁLIDO |
+| `tsc` e build | sem erro; `a6b3ef5a52d3eacbe9d5eb3aed5ad69c369ca2c79bef8c6572ac57b0837d1364`, igual ao da 4.1a | não executado (previsto só no Node 24) |
+| `openspec validate --all --strict` | 2/2 | — |
+
+**Integridade:**
+- `knowledge/`: 198 arquivos com SHA-256 iguais à linha de base.
+- Fotografia: `cb7960789a9ea21c679ec795eeb8c4ed56283b751899ab97456cbb913a7b694e`.
+- Adaptador: `dd88e4b8…b6f7`.
+- Sem diferença: legado, `read-legacy.mjs` e `snapshot-m01.mjs`.
+- Commits de restauração `13e2e92` e `63240b6` íntegros.

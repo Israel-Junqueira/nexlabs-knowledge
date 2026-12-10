@@ -206,7 +206,11 @@ A ferramenta `extract:m01` SHALL apenas verificar: reproduz em memória a extra�
 - **THEN** a verificação MUST falhar indicando o arquivo e MUST NOT gravar nada
 
 ### Requirement: Regra de inclusão da migração do M01
-Os arquivos de `modules/m01-infra-global/` SHALL ser iguais byte a byte ao gerado, sem arquivo a mais ou a menos. Cada entidade gerada SHALL existir no mesmo caminho, uma única vez, com os campos gerados iguais. Cada item gerado numa lista SHALL aparecer uma única vez e igual ao gerado, casado pelo `id` e sem exigência de ordem; itens não gerados são permitidos. O catálogo inteiro MUST NOT precisar ser idêntico.
+Os arquivos de `modules/m01-infra-global/` SHALL ser iguais byte a byte ao gerado, sem normalização e sem arquivo a mais ou a menos. Cada entidade gerada SHALL existir no mesmo caminho, uma única vez, com os campos gerados iguais. Cada item gerado numa lista SHALL aparecer uma única vez e igual ao gerado, casado pelo `id` e sem exigência de ordem; itens não gerados são permitidos. O catálogo inteiro MUST NOT precisar ser idêntico.
+
+#### Scenario: Diferença só de bytes no módulo M01
+- **WHEN** um arquivo do módulo M01 difere do gerado só em fim de linha (CRLF), BOM, espaços ou bytes inválidos, mesmo com o mesmo conteúdo JSON
+- **THEN** a verificação MUST falhar indicando o arquivo
 
 #### Scenario: Item ausente, duplicado ou alterado
 - **WHEN** um item gerado pela migração falta, aparece mais de uma vez ou difere do gerado

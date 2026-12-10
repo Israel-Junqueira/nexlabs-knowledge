@@ -359,13 +359,14 @@ Qualquer gatilho da 17.7 interrompe a sequência.
 
 | Arquivo | Mudança |
 | --- | --- |
-| `tools/knowledge/migration/read-reference.mjs` | **Novo** (D1) |
+| `tools/knowledge/migration/read-reference.mjs` | **Novo** (D1); criado na 4.1b.1 |
+| `tools/knowledge/test/read-reference.test.mjs` | **Novo**: 6 testes do leitor; criado na 4.1b.1 *(incluído na lista em 2026-12-10)* |
 | `tools/knowledge/migration/extract-m01.mjs` | Entrada pela fotografia; só verificação (D2) |
 | `tools/knowledge/test/m01.test.mjs` | Mapeamento da 17.3, P1, P2 e o teste do extrator que não grava |
 | `tools/knowledge/test/adapter.test.mjs` | Sai a leitura do legado e saem 2 testes (D5) |
 | `tools/knowledge/test/catalog.test.mjs` | Sai a leitura do legado e sai 1 teste (D6) |
 | `tools/knowledge/test/validator.test.mjs` | Ícones e diagramas vêm da fotografia (D7) |
-| `tools/knowledge/package.json` | Sai o script `snapshot:m01` |
+| `tools/knowledge/package.json` | Sai o script `snapshot:m01` (4.1b.4); entra `test/read-reference.test.mjs` no script `test` (4.1b.2) |
 | `src/knowledge/adapter.ts` | **Só o comentário** (B-D4) |
 | `README.md`, `tools/knowledge/README.md`, `knowledge/README.md` | Documentação (D8) |
 | `docs/a3/a3-4-plano.md`, `docs/a3/a3-4-relatorio.md`, `tasks.md`, `design.md`, delta da spec `catalogo-conhecimento` | Registro e evidências |
@@ -380,6 +381,8 @@ Qualquer gatilho da 17.7 interrompe a sequência.
 
 Se a implementação mostrar que outro arquivo precisa mudar, a 4.1b para e a mudança volta para aprovação.
 
+**Revisão de 2026-12-10 (4.1b.1 aprovada):** o arquivo de teste do leitor não estava nesta lista. Foi criado como arquivo novo para não modificar testes existentes e incluído aqui com a aprovação do Israel. Os 6 testes ainda rodam à parte (`node --test test/read-reference.test.mjs`). A inclusão no script `test` acontece na 4.1b.2, porque o `package.json` não muda na 4.1b.1.
+
 ### 17.6 Critérios de aceitação da 4.1b
 
 | # | Critério | Comprovação | Relação com C1–C10 |
@@ -391,7 +394,7 @@ Se a implementação mostrar que outro arquivo precisa mudar, a 4.1b para e a mu
 | B5 | Ícones e diagramas | Coletados da fotografia: 85 ícones e 20 diagramas, nenhum ausente no app | C9 |
 | B6 | Adaptador = fotografia | Teste A1/A2; SHA-256 da fotografia = `cb796078…694e` | C1 |
 | B7 | Caminho do runtime | Os 8 testes restantes do `catalog.test.mjs` passam | C2 ("sem o código antigo") |
-| B8 | Testes | `npm test` sem falhas, com o total registrado. Previsão revisada em 2026-12-10: cerca de 201 (189 − 3 + 15; 17.9.5). **É só previsão:** não é limite nem meta, e nenhuma cobertura pode ser reduzida para chegar a um número | C9 |
+| B8 | Testes | `npm test` sem falhas, com o total registrado. Previsão revisada em 2026-12-10: cerca de 206 (189 − 3 + 20; 17.9.5). **Contagem real, medida:** 215 na entrega da 4.1b.2; 217 depois das correções da auditoria (teste de bytes estritos e teste da lista exata de imports do B15). **Previsão ao fim da 4.1b:** cerca de 214, quando a 4.1b.3 aposentar 3 testes. **É só previsão:** não é limite nem meta, e nenhuma cobertura pode ser reduzida para chegar a um número | C9 |
 | B9 | Catálogo, tipos e OpenSpec | `npm run validate` VÁLIDO; `tsc` sem erro; `openspec validate --all --strict` válido | C9 |
 | B10 | Build | **Hash esperado: `a6b3ef5a…7d1364`, igual ao da 4.1a.** O legado já não entra no pacote e o comentário do adaptador é removido na minificação. Hash diferente para a etapa até ser explicado | C7 |
 | B11 | Reprodutibilidade | "REPRODUZÍVEL" com Node 24.20.0; Linux dispensado (seção 16) | C6 |
@@ -454,7 +457,8 @@ Os formatos e schemas reais foram conferidos em 2026-12-10: `knowledge/schema/*.
 #### 17.9.1 Arquivos exclusivos do M01
 
 - **Quais são:** os 100 arquivos de `modules/m01-infra-global/`.
-- **Regra:** igualdade byte a byte com o que foi gerado, depois da normalização de fim de linha para LF que o `.gitattributes` já impõe. O conjunto de arquivos da pasta tem de ser igual ao gerado, sem arquivo a mais nem a menos.
+- **Regra:** igualdade byte a byte com o que foi gerado, ~~depois da normalização de fim de linha para LF que o `.gitattributes` já impõe~~ *(trecho substituído em 2026-12-10: sem nenhuma normalização)*. O conjunto de arquivos da pasta tem de ser igual ao gerado, sem arquivo a mais nem a menos.
+- **Revisão de 2026-12-10 (auditoria de aprovação da 4.1b.2, decisão do Israel):** a comparação é **estrita**, sem nenhuma normalização, inclusive de fim de linha. O `.gitattributes` já impõe LF, então o verificador não normaliza nada em silêncio. CRLF, BOM, CR isolado, espaços e bytes UTF-8 inválidos num arquivo do módulo são divergências, mesmo que o conteúdo JSON seja igual. Um teste da P1 demonstra isso, em memória e com arquivos gravados numa cópia temporária.
 
 #### 17.9.2 Entidades globais compartilhadas
 
@@ -527,17 +531,21 @@ Na lista `retired` vale também uma regra: nenhum id emitido pela migração pod
 
 #### 17.9.5 Previsão de testes (revisada em 2026-12-10)
 
-| Item | Testes |
-| --- | --- |
-| Linha de base (4.1a) | 189 |
-| Comparações aposentadas (B-D5) | −3 |
-| Extrator não grava (B15) | +1 |
-| P1, módulo M01 (estrutura, aparição, conteúdo, aresta) | +4 |
-| P1, entidade (campo alterado, campo removido, arquivo ausente) | +3 |
-| P1, listas (ausente, duplicado, alterado) | +3 |
-| P2 (entidade e módulo fictícios; acréscimos legítimos; par invertido) | +3 |
-| Formato de saída do `read-reference.mjs` | +1 |
-| **Previsão** | **cerca de 201** |
+*Tabela revista em 2026-12-10, depois da auditoria da 4.1b.2. "Previsto" guarda a estimativa anterior; "Real" é o número medido na 4.1b.2. Estimativas não são apresentadas como resultado.*
+
+| Grupo | Previsto | Real (4.1b.2, depois da auditoria) |
+| --- | --- | --- |
+| Linha de base (4.1a) | 189 | 189 |
+| Testes do `read-reference.mjs` | +1 (revisto para +6 depois da 4.1b.1) | +6 |
+| B15: extrator não grava | +1 | +3 (execução no catálogo real; arquivo divergente numa cópia; lista exata de imports) |
+| P1, módulo M01 | +4 | +6 (estrutura, aparição, conteúdo, aresta, arquivo a mais ou a menos, bytes estritos) |
+| P1, entidade | +3 | +4 (campo alterado, campo removido, arquivo ausente, id em mais de um arquivo) |
+| P1, listas | +3 | +5 (ausente, duplicado, alterado, id em `retired`, listas das entidades) |
+| P2 | +3 | +3 |
+| Independência do leitor antigo | não previsto | +1 |
+| **Total depois da 4.1b.2** | — | **217 (medido)** |
+| Comparações aposentadas (B-D5, 4.1b.3) | −3 | ainda não executado |
+| **Total ao fim da 4.1b** | cerca de 206 *(previsão anterior)* | **previsão: cerca de 214** |
 
 É só previsão: não é limite nem meta. O número real é registrado na 4.1b.6. Nenhuma cobertura pode ser reduzida para chegar a um número, e casos a mais são bem-vindos.
 
@@ -549,4 +557,8 @@ Na lista `retired` vale também uma regra: nenhum id emitido pela migração pod
 4. **Listas:** identidade por `id`, sem exigência de ordem, detectando ausência, duplicação e alteração. Duas exceções sem `id` têm critério determinístico proposto para aprovação (17.9.3).
 5. **Cenário "Nada validado":** restrito ao que a migração do M01 produziu (delta da spec `catalogo-conhecimento`).
 6. **Subtarefa 4.1b.5:** limitada, no próprio texto, à correção do comentário obsoleto do adaptador, sem mudança de lógica, comportamento, assinatura ou estrutura. O B14 verifica.
-7. **Previsão de testes:** de 190 para cerca de 201, só como previsão (17.9.5).
+7. **Previsão de testes:** de 190 para cerca de 201, só como previsão (17.9.5). *Revisão posterior (2026-12-10, autorizada com a 4.1b.2):* cerca de 206, porque o leitor tem 6 testes em vez de 1. Continua sendo só estimativa, não limite.
+8. *(Acrescentado em 2026-12-10, auditoria de aprovação da 4.1b.2.)* **Comparação estrita e previsões:**
+   - A normalização de CRLF na comparação dos arquivos do módulo M01 foi removida (17.9.1), com um teste da P1 para CRLF, BOM e UTF-8 inválido.
+   - O B15 passou a conferir a lista exata de imports do extrator e do leitor.
+   - A 17.9.5 mostra previsto e real por grupo: 215 medidos na entrega da 4.1b.2, 217 depois das correções e cerca de 214 previstos ao fim da 4.1b.
