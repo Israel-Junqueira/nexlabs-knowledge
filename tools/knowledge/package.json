@@ -7,8 +7,7 @@
   "scripts": {
     "validate": "node src/cli.mjs ../../knowledge",
     "test": "node --test test/validator.test.mjs test/m01.test.mjs test/adapter.test.mjs test/catalog.test.mjs test/read-reference.test.mjs",
-    "extract:m01": "node migration/extract-m01.mjs",
-    "snapshot:m01": "node migration/snapshot-m01.mjs"
+    "extract:m01": "node migration/extract-m01.mjs"
   },
   "dependencies": {
     "ajv": "8.20.0"

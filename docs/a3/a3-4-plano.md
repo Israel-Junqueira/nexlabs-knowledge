@@ -406,7 +406,7 @@ Se a implementação mostrar que outro arquivo precisa mudar, a 4.1b para e a mu
 
 ### 17.7 Estratégia de retorno (corrigida em 2026-12-10)
 
-Há dois pontos de restauração. Nenhum dos dois pode ser alterado, emendado ou substituído.
+Há dois pontos de restauração. Nenhum dos dois pode ser alterado, emendado ou substituído. *Revisão de 2026-12-10: hoje são quatro pontos publicados; ver "Revisão de 2026-12-10 (aprovação da 4.1b.4)" no fim desta seção.*
 
 | Ponto | Commit | Conteúdo | Uso |
 | --- | --- | --- | --- |
@@ -434,6 +434,29 @@ O hash completo do ponto 2 é registrado no relatório dessa etapa ao Israel e n
 - diferença visual acima do limite;
 - qualquer mudança em `knowledge/` ou na fotografia;
 - diferença no adaptador fora do comentário.
+
+**Revisão de 2026-12-10 (aprovação da 4.1b.4, decisão do Israel).** O texto acima fica preservado como registro. Para a situação atual, valem as regras abaixo.
+
+**Pontos de restauração publicados** na branch `integracao/a3-4` do GitHub. Nenhum pode ser alterado, emendado ou substituído.
+
+| Ponto | Commit | Conteúdo |
+| --- | --- | --- |
+| 1 | `13e2e920b6337ab120e5b328e2c210ec6289d011` | Implementação aprovada da 4.1a |
+| 2 | `63240b69e46e5e6fb2b5e422d5fe12309399cbaa` | Planejamento da 4.1b corrigido |
+| 3 | `4be0f008b62c8f93b8db0aa996ba6320b2cbc3c0` | 4.1b.1 e 4.1b.2 aprovadas |
+| 4 | `790f7ee18e3e3429438ce80d6fd95fd687261097` | 4.1b.3 aprovada; último estado com o legado presente |
+
+**Reversão da remoção da 4.1b.4.** Substitui a regra 4 para este caso:
+
+```
+git restore --source=790f7ee --staged --worktree -- src/content/aws-global-infra tools/knowledge/migration/read-legacy.mjs tools/knowledge/migration/snapshot-m01.mjs tools/knowledge/package.json
+```
+
+- **Origem:** `790f7ee`, não `63240b6`. Os seis arquivos do legado são idênticos nos dois commits, mas o `package.json` não: o de `790f7ee` mantém o `read-reference.test.mjs` no `npm test` (4.1b.2) e traz de volta o script `snapshot:m01`. O `package.json` não constava da regra 4.
+- **`--staged` é obrigatório:** as remoções foram feitas com `git rm` e ficam registradas no índice. Sem `--staged`, o índice continuaria marcando os arquivos como removidos.
+- **Documentos não são restaurados** (planejamento, relatório e `tasks.md`). Uma reversão é registrada por nota datada, dizendo o que foi desfeito e por quê.
+- **Conferência:** `git diff --stat 790f7ee` mostra só documentos; `npm test` dá 214/214; o build dá `a6b3ef5a…`.
+- **Continua proibido:** `reset`, `commit --amend`, `rebase` e qualquer reescrita dos pontos de restauração.
 
 ### 17.8 Riscos e prevenção
 

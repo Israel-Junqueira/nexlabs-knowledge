@@ -307,3 +307,65 @@ A justificativa da aposentadoria ficou nos comentários de cabeçalho dos dois a
 1. O título do teste do validator mudou de "…cobre tudo o que o M01 usa hoje" para "…cobre tudo o que o M01 usa", sem a palavra "hoje". Essa troca não constava da entrega.
 2. A prova de mutação de diagrama ausente no app foi feita durante a auditoria, não na entrega: retirado `global-network` da apresentação, o teste falha e aponta o diagrama. Na mesma rodada, as leituras sem `useCases`, sem `purpose` e sem os ícones dos nós também fazem o teste falhar. A leitura sem o ícone da área é equivalente, como a dos grupos: o ícone da área também aparece em nós.
 3. Sem o legado, os testes novos passam: 37 do `adapter`, 8 do `catalog` e 127 do `validator`. No controle com os testes de `4be0f00`, falha o `validator` em 1 teste, e não o arquivo inteiro (correção na tabela acima).
+
+## 16. 4.1b.4 — Remoção do legado (2026-12-10)
+
+Situação: **implementada e verificada; aguardando avaliação e aprovação formal do Israel.** Ponto de partida: `790f7ee`. *Atualização de 2026-12-10: aprovada formalmente (ver "Auditoria e aprovação", no fim desta seção).*
+
+**Pré-condição (busca B1 antes da remoção, só código e scripts; plano, 17.4 e 17.9.4):** as ocorrências estavam só nos arquivos removidos, no script `snapshot:m01` e nas exceções registradas na 17.9.4. Nenhuma dependência operacional fora do previsto. Nada em `src/` importava os quatro arquivos do legado.
+
+**Removidos** (com `git rm`, para que as cópias de `build-reproducible.mjs`, montadas com `git ls-files`, também fiquem sem eles; sem commit):
+- `src/content/aws-global-infra/`: `content.ts`, `index.ts`, `nodes.ts` e `relations.ts`;
+- `tools/knowledge/migration/read-legacy.mjs`;
+- `tools/knowledge/migration/snapshot-m01.mjs`;
+- o script `snapshot:m01` em `tools/knowledge/package.json` (uma linha a menos; JSON válido).
+
+Os arquivos removidos continuam no histórico do Git.
+
+**Preservados sem diferença:** `extract-m01.mjs` (só verificação), `read-reference.mjs`, `src/content/registry.ts`, `src/knowledge/` (adaptador `dd88e4b8…`), `src/domain/`, todos os testes, o validador, a classificação, a fotografia (`cb796078…694e`) e os 198 arquivos de `knowledge/`.
+
+**Busca B1 depois da remoção:**
+- **Código e scripts:** restam só as quatro exceções legítimas da 17.9.4 (`read-reference.mjs:3`, `read-reference.test.mjs:1` e `:24`, `m01.test.mjs:426`).
+- **READMEs:** restam as pendências da 4.1b.5 (`README.md:29` e `:45`, `knowledge/README.md:3`, `tools/knowledge/README.md:39` e `:45`), conforme a aplicação em duas fases da 17.9.4.
+
+**Resultados:**
+
+| Verificação | Node 24.20.0 | Node 22.23.5 |
+| --- | --- | --- |
+| `npm test` | 214/214 | 214/214 |
+| `npm run validate` | VÁLIDO | VÁLIDO |
+| `extract:m01` (B15) | íntegro; `knowledge/` com o mesmo SHA-256 agregado e as mesmas 216 entradas antes e depois | idem |
+| `tsc --noEmit` | sem erro | — |
+| Build | `a6b3ef5a52d3eacbe9d5eb3aed5ad69c369ca2c79bef8c6572ac57b0837d1364`, 944.842 bytes, igual ao da 4.1a | — |
+| `build-reproducible.mjs` (B11/C6) | REPRODUZÍVEL: 4 builds com o mesmo SHA-256 | não executado (o plano exige só o 24.20.0) |
+| `openspec validate --all --strict` | 2/2 | — |
+
+**Não executados nesta etapa** (pertencem à verificação completa da 4.1b.6): interações e comparação visual (B12, C3–C5) e o conjunto B1–B16/C1–C10.
+
+**Auditoria e aprovação (2026-12-10).** A auditoria independente foi só de leitura. **Aprovada formalmente pelo Israel em 2026-12-10.**
+
+**Remoções:** comparadas com `790f7ee`, saíram só os seis arquivos autorizados e a linha `snapshot:m01`. Os documentos receberam só acréscimos, e nada mais foi alterado ou criado.
+
+**Independência do legado**, verificada com uma busca diferente da B1:
+- nenhum import relativo aponta para arquivo inexistente, em 45 arquivos de código (os 2 apontados eram strings dentro de asserções);
+- nenhuma leitura ou execução operacional cita o legado;
+- nenhum script npm o cita;
+- as quatro exceções da 17.9.4 foram conferidas uma a uma: são comentários, um título de teste e uma asserção negativa.
+
+**Integridade:**
+- fotografia, adaptador, `read-reference.mjs` e `extract-m01.mjs` sem mudança desde `790f7ee`;
+- `knowledge/` idêntica antes e depois do `extract:m01`;
+- 198 arquivos iguais à linha de base;
+- schemas, vocabulários, `ids-ledger`, `src/domain`, `src/state` (chave `nexlabs.progress.v1`) e `src/components` sem diferença.
+
+**Verificações reproduzidas:**
+- `npm test` 214/214 e `validate` VÁLIDO com Node 24.20.0 e com Node 22.23.5;
+- `tsc --noEmit` sem erro;
+- build `a6b3ef5a…7d1364` (944.842 bytes) e REPRODUZÍVEL nos 4 builds;
+- OpenSpec 2/2 e `git diff --check` limpo.
+
+**Divergência documental, corrigida junto com a aprovação:** a regra 4 da 17.7 não incluía o `package.json`, apontava como origem o ponto 2 (cujo `package.json` é anterior à 4.1b.2) e não previa `--staged` para as remoções registradas no índice. O procedimento correto está agora na 17.7 do plano, que também passa a listar os quatro pontos publicados.
+
+**Critérios que não pertencem a esta etapa:**
+- **4.1b.5:** B1 nos READMEs e o comentário do `adapter.ts` com o novo SHA-256;
+- **4.1b.6:** B12 (C3–C5) e B14 completo, ambos ainda **não executados nem concluídos**.
