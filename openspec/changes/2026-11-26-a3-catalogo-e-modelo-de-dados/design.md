@@ -62,7 +62,7 @@ Desenho aprovado em 2026-11-26 (documento da A3, revisão 3). A A3.1 entrega a b
 A especificação completa, com critérios C1–C10 e a revisão arquitetural final, está em `docs/a3/a3-4-plano.md`. O plano anterior da A3.4 se perdeu com o ambiente local e não estava no GitHub; estas decisões foram reescritas a partir do que está versionado e de medições feitas em 2026-12-09. **Nada está implementado; a 4.1a ainda não está autorizada.** *(Estado em 2026-12-09, antes da autorização.)* **Estado atual (2026-12-10):** 4.1a implementada e verificada no Windows, sem commit; aberta até a avaliação formal do Israel; 4.1b bloqueada. **Aprovação formal (2026-12-10):** 4.1a aprovada pelo Israel, verificada no Windows, com o Linux dispensado e as limitações aceitas registradas no `tasks.md` (4.1a-av); a 4.1b não está autorizada. **Atualização de 2026-12-11:**
 - a 4.1b foi autorizada, implementada nas subtarefas 4.1b.1 a 4.1b.6 e aprovada formalmente;
 - a avaliação final da A3.4 (4.1b-av) foi favorável e aprovada pelo Israel em 2026-12-11;
-- a integração na `main` depende de autorização separada.
+- a integração na `main` depende de autorização separada. *Atualização de 2026-12-11: A3.4 integrada na `main` em 2026-12-11 por fast-forward de `d896c7c` para `56fe433` (oitavo ponto de restauração), com autorização expressa do Israel, e publicada no GitHub; a branch `integracao/a3-4` e os oito pontos de restauração foram mantidos.*
 
 - **A4-D1 (aprovada pelo Israel em 2026-12-09): carregador em duas partes, só com dados de runtime.**
   - `src/knowledge/catalog-core.ts`: função pura `toCatalog`, com chaves no formato de `tools/knowledge/src/load.mjs`.

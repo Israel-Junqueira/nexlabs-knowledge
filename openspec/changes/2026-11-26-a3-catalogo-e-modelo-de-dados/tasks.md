@@ -79,7 +79,10 @@ Convenção: cada tarefa concluída registra a data de conclusão `(concluída A
   - entradas do build testadas numa cópia fora do repositório;
   - limitações aceitas mantidas: Linux dispensado; C6 só com Node 24.20.0; B2 sem reexecução possível;
   - detalhes em `docs/a3/a3-4-relatorio.md`, seção 19 (concluída 2026-12-11)
-- [ ] 4.2 Avaliação da A3.4 e autorização de integração na `main` (responsável: Israel) — **Avaliação da A3.4 favorável, aprovada pelo Israel em 2026-12-11 (4.1b-av).** A tarefa continua aberta: a integração na `main` depende de autorização expressa e separada do Israel, ainda não concedida.
+- [x] 4.2 Avaliação da A3.4 e autorização de integração na `main` (responsável: Israel) — **Avaliação da A3.4 favorável, aprovada pelo Israel em 2026-12-11 (4.1b-av).** A tarefa continua aberta: a integração na `main` depende de autorização expressa e separada do Israel, ainda não concedida. **Atualização de 2026-12-11: integração autorizada pelo Israel e executada.**
+  - A A3.4 foi integrada na `main` em 2026-12-11 por fast-forward de `d896c7c` para `56fe433` (oitavo ponto de restauração), com autorização expressa do Israel, e publicada no GitHub; a branch `integracao/a3-4` e os oito pontos de restauração foram mantidos.
+  - Este registro é o nono commit, só de documentos, levado à `main` também por fast-forward.
+  - A A3.5 não foi iniciada (concluída 2026-12-11)
 
 ## 5. A3.5 — Migração do progresso (não autorizada)
 

@@ -12,7 +12,7 @@ Data: 2026-12-09 · Mudança OpenSpec: `2026-11-26-a3-catalogo-e-modelo-de-dados
   - a 4.1b foi autorizada e implementada nas subtarefas 4.1b.1 a 4.1b.6, todas aprovadas formalmente;
   - a avaliação final da A3.4 (4.1b-av) foi favorável e aprovada pelo Israel em 2026-12-11;
   - as menções acima a "não autorizada" e "bloqueada" valem para as datas em que foram escritas;
-  - **a integração na `main` depende de autorização expressa e separada.**
+  - **a integração na `main` depende de autorização expressa e separada.** *Atualização de 2026-12-11: A3.4 integrada na `main` em 2026-12-11 por fast-forward de `d896c7c` para `56fe433` (oitavo ponto de restauração), com autorização expressa do Israel, e publicada no GitHub; a branch `integracao/a3-4` e os oito pontos de restauração foram mantidos.*
 
 Este documento substitui o plano anterior da A3.4, que se perdeu com o ambiente local em dezembro de 2026 e nunca foi enviado ao GitHub. Ele foi reescrito a partir do que está versionado e do que foi medido em 2026-12-09. As ideias que vieram só de registros de conversa entraram como proposta nova e foram decididas agora, não herdadas.
 

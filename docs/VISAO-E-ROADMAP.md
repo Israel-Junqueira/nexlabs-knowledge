@@ -98,13 +98,11 @@ Esta é a ordem planejada hoje. Mudar a ordem exige justificativa e registro no 
 
 Este estado é transitório. Confira sempre o `tasks.md` da mudança ativa e o Git, que prevalecem sobre este texto.
 
-A execução está na **A3.4**, na branch `integracao/a3-4`:
-- as subtarefas 4.1b.1 a 4.1b.5 estão aprovadas;
-- a **4.1b.6 (verificação completa)** foi aprovada em 2026-12-11;
-- a **avaliação final da A3.4 (4.1b-av)** foi favorável e aprovada pelo Israel em 2026-12-11. A A3.4 está encerrada tecnicamente.
+A **A3.4 está concluída**:
+- a avaliação final foi favorável e aprovada pelo Israel em 2026-12-11;
+- a A3.4 foi integrada na `main` em 2026-12-11, por fast-forward, com autorização expressa;
+- a branch `integracao/a3-4` e os pontos de restauração foram mantidos.
 
-Sequência imediata:
-1. publicar o ponto de restauração do encerramento, quando autorizado;
-2. decidir a integração da A3.4 na `main`, que depende de autorização expressa do Israel.
+Próxima etapa do roadmap: a **A3.5** (progresso v2 e migração do v1), que não foi iniciada e depende de autorização específica do Israel.
 
 Depois disso, segue o roadmap da seção 6.

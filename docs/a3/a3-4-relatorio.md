@@ -517,7 +517,7 @@ Os resultados variam entre sessões por diferenças de renderização e sempre f
 
 ## 19. Avaliação final da A3.4 (4.1b-av) e encerramento técnico (2026-12-11)
 
-Situação: **avaliação favorável, aprovada formalmente pelo Israel em 2026-12-11. A3.4 encerrada tecnicamente. A integração na `main` depende de autorização expressa e separada, ainda não concedida (tarefa 4.2, aberta).**
+Situação: **avaliação favorável, aprovada formalmente pelo Israel em 2026-12-11. A3.4 encerrada tecnicamente. A integração na `main` depende de autorização expressa e separada, ainda não concedida (tarefa 4.2, aberta).** *Atualização de 2026-12-11: integração autorizada e executada (seção 20).*
 
 Ponto de partida: `8c05aa7` (= `origin/integracao/a3-4`); `main` = `origin/main` = `d896c7c`. A avaliação foi só de leitura. Os resultados ficaram no scratchpad da sessão (`a3-4-av/`, `av-build/`), que não é armazenamento permanente nem evidência versionada.
 
@@ -556,3 +556,37 @@ Ponto de partida: `8c05aa7` (= `origin/integracao/a3-4`); `main` = `origin/main`
 - evidências visuais fora do repositório;
 - A3.5 obrigatória antes de um segundo módulo aparecer no app;
 - entidade compartilhada ainda não exercitada com um segundo módulo.
+
+## 20. Integração na `main` (tarefa 4.2, 2026-12-11)
+
+Situação: **A3.4 integrada na `main` com autorização expressa do Israel.** Tarefa 4.2 concluída.
+
+**Pré-verificações**, repetidas com o hash confirmado `56fe43362b4ac73c2c0eba02ba40391de3c073f5`:
+- `integracao/a3-4` local, remota e no GitHub nesse commit;
+- `main`, `origin/main` e a `main` do GitHub em `d896c7c`;
+- árvore de trabalho limpa;
+- os 8 pontos de restauração na ancestralidade;
+- o intervalo `d896c7c..56fe433` com exatamente os 8 commits da A3.4, sem merge e com `d896c7c` como ancestral (fast-forward possível).
+
+Na primeira autorização, o hash informado tinha 41 caracteres e não existia no repositório. A integração foi interrompida até o Israel confirmar o hash correto.
+
+**Integração:**
+- `git merge --ff-only` de `d896c7c` para `56fe433`, sem commit de merge e sem alterar os 8 commits;
+- push da `main` (`d896c7c..56fe433`).
+
+Este registro é o nono commit, só de documentos, feito na `integracao/a3-4` e levado à `main` também por fast-forward. A branch `integracao/a3-4` e os pontos de restauração foram mantidos.
+
+**Pontos de restauração da A3.4:**
+
+| Commit | Conteúdo |
+| --- | --- |
+| `13e2e92` | 4.1a |
+| `63240b6` | planejamento da 4.1b |
+| `4be0f00` | 4.1b.1 e 4.1b.2 |
+| `790f7ee` | 4.1b.3 |
+| `e231c56` | 4.1b.4 |
+| `9289ebd` | 4.1b.5 |
+| `8c05aa7` | 4.1b.6 |
+| `56fe433` | encerramento técnico |
+
+**Próxima etapa:** a A3.5 (progresso v2), que não foi iniciada e depende de autorização específica.
