@@ -105,7 +105,7 @@ O plano definitivo da 4.1b está em `docs/a3/a3-4-plano.md`, seção 17. A imple
   - as listas são casadas por `id`, sem exigência de ordem, detectando ausência, duplicação e alteração;
   - exceções sem `id`: o par sem ordem em `decisions/homonyms.json` (a chave que o validador já usa) e o conteúdo canônico do item em `mentionedIn`. Não grava em `knowledge/`. Isso substitui, para a 4.1b, o destino "continua reproduzindo a extração da A3.2" do plano (seção 7): a gravação apagaria outros módulos.
 - **B-D3: `snapshot-m01.mjs` e `snapshot:m01` removidos**; a fotografia continua congelada (`cb796078…694e`).
-- **B-D4: comentário do adaptador corrigido**, só documental. Revisa a A4-D4 apenas nesse ponto: a lógica e a fotografia não mudam, e o novo SHA-256 do adaptador será registrado.
+- **B-D4: comentário do adaptador corrigido**, só documental. Revisa a A4-D4 apenas nesse ponto: a lógica e a fotografia não mudam, e o novo SHA-256 do adaptador será registrado. *Registrado na 4.1b.5 (2026-12-10): `302cce87…64d6`.*
 - **B-D5: três comparações diretas com o legado aposentadas** (duas no `adapter.test.mjs`, uma no `catalog.test.mjs`). As demais asserções sobre o M01 continuam contra a fotografia, com as provas inversas P1 e P2.
 - **B-D6: documentação antes da implementação.**
 - **Deltas da spec `catalogo-conhecimento` (2026-12-10):** descrevem o estado depois da 4.1b. Até a implementação, o código antigo continua presente e os testes atuais continuam valendo.

@@ -3,7 +3,7 @@
  *
  * Recebe o catálogo já carregado ({ caminho: JSON }) e a chave de um módulo e devolve o
  * KnowledgeModule que a interface consome. Função pura: não lê disco nem rede.
- * Ainda não é usado pelo app (a ligação é a A3.4).
+ * Usado pelo app desde a A3.4: src/content/registry.ts monta os módulos com o catálogo de catalog.ts.
  *
  * Regras:
  * - os ids exibidos são as chaves antigas do legacy-ids.json, quando existirem (D3);

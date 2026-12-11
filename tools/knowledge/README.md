@@ -8,7 +8,7 @@ npm ci
 npm run validate          # valida ../../knowledge
 npm test                  # contratos, mutações, não bloqueio, pendências, linha de comando
 node src/cli.mjs <pasta>  # valida outra pasta (ex.: test/fixtures/base); --json para saída estruturada
-npm run extract:m01       # regrava a extração do M01 em ../../knowledge (determinística)
+npm run extract:m01       # verifica, sem gravar, se ../../knowledge reproduz a extração do M01 (0 íntegro, 1 divergente)
 ```
 
 Código de saída: `0` válido · `1` há erros · `2` sem erros, mas com pendências de decisão (homônimos).
@@ -33,14 +33,15 @@ Código de saída: `0` válido · `1` há erros · `2` sem erros, mas com pendê
 - `test/fixtures/base/`: catálogo fictício (cozinha), **só para testes**, fora da AWS, que exercita todos os contratos.
 - `test/cases.mjs`: mutações (cada uma tem que ser recusada com um código específico), casos que não podem ser bloqueados e casos que têm que gerar pendência.
 
-## Extração do M01 (A3.2)
+## Extração do M01 (A3.2) — só verificação desde a A3.4
 
 - `migration/m01-classification.json`: classificação aprovada em 2026-11-26 (95 nós, sketches, relações corrigidas, arestas, homônimos).
-- `migration/extract-m01.mjs`: lê `src/content/aws-global-infra` só para leitura (via `migration/read-legacy.mjs`) e grava `knowledge/`.
-- `test/m01.test.mjs`: contagens aprovadas, restrições (nada `validated`, sketches sem aparição, pendências visuais) e completude campo a campo em relação ao M01 atual.
+- `migration/read-reference.mjs`: lê a fotografia de referência (`test/golden/m01-knowledge-module.json`), só leitura.
+- `migration/extract-m01.mjs`: refaz em memória a extração do M01 a partir da fotografia e da classificação e compara com `knowledge/`: arquivos do módulo M01 byte a byte; entidades e arquivos compartilhados por inclusão. Não grava nada. O código antigo do M01 foi removido na A3.4 (tarefa 4.1b.4) e fica só no histórico do Git.
+- `test/m01.test.mjs`: contagens aprovadas, restrições (nada `validated`, sketches sem aparição, pendências visuais), completude campo a campo em relação à fotografia, provas inversas da verificação e segurança do extrator (não grava; só importa APIs de leitura).
 
 ## Adaptador (A3.3)
 
-- `src/knowledge/adapter.ts`: `adaptModule(catálogo, chave)` devolve o `KnowledgeModule` da interface a partir de `knowledge/`. Ainda não é usado pelo app (A3.4).
-- `test/golden/m01-knowledge-module.json`: fotografia fixa do M01 antigo, com SHA-256 em `.sha256`. Os testes só a leem; regenerar exige `npm run snapshot:m01 -- --force`.
-- `test/adapter.test.mjs`: equivalência com a fotografia e com o M01 antigo, mutações, módulo fictício `d01` e erros. O adaptador roda em processo separado (`test/adapt-cli.mjs`), com `--experimental-strip-types` só no Node 22.
+- `src/knowledge/adapter.ts`: `adaptModule(catálogo, chave)` devolve o `KnowledgeModule` da interface a partir de `knowledge/`. Usado pelo app desde a A3.4 (`src/content/registry.ts`, com o catálogo de `src/knowledge/catalog.ts`).
+- `test/golden/m01-knowledge-module.json`: fotografia fixa do M01 antigo, com SHA-256 em `.sha256`. Os testes só a leem e conferem o SHA-256; nenhuma ferramenta a regenera (o gerador foi removido na A3.4).
+- `test/adapter.test.mjs`: equivalência com a fotografia, mutações, módulo fictício `d01` e erros. O adaptador roda em processo separado (`test/adapt-cli.mjs`), com `--experimental-strip-types` só no Node 22.

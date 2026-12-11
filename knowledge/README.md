@@ -1,8 +1,8 @@
 # knowledge/ — catálogo de conhecimento do NEXLABS
 
-Dados do catálogo global (A3). Desde a A3.4 o app lê o M01 desta pasta (`src/knowledge/catalog.ts` → adaptador). Entram no pacote só os arquivos usados em tempo de execução: `modules/`, `entities/` e `relations/catalog.json`. Os demais (`ids-ledger.json`, `sources.json`, `universes.json`, `vocab/`, `decisions/`, `claims/`, `schema/`) servem à validação, à governança e à pesquisa e ficam fora do pacote. O conteúdo antigo em `src/content/aws-global-infra/` continua no repositório até a remoção prevista na A3.4 (tarefa 4.1b), mas o app não o importa mais.
+Dados do catálogo global (A3). Desde a A3.4 o app lê o M01 desta pasta (`src/knowledge/catalog.ts` → adaptador). Entram no pacote só os arquivos usados em tempo de execução: `modules/`, `entities/` e `relations/catalog.json`. Os demais (`ids-ledger.json`, `sources.json`, `universes.json`, `vocab/`, `decisions/`, `claims/`, `schema/`) servem à validação, à governança e à pesquisa e ficam fora do pacote. O conteúdo antigo do M01, que ficava no código da interface, foi removido na A3.4 (tarefa 4.1b.4) e está só no histórico do Git.
 Desde a A3.2, a pasta contém o M01 extraído (6 universos, 65 entidades `active`, 5 `sketch`, 24 relações do catálogo e o módulo `m01-infra-global`).
-Os arquivos do M01 são gerados por `tools/knowledge/migration/extract-m01.mjs` a partir da classificação aprovada; não edite à mão sem atualizar a classificação.
+Os arquivos do M01 foram gerados na A3.2 por `tools/knowledge/migration/extract-m01.mjs`, a partir da classificação aprovada. Desde a A3.4 o script só verifica (`npm run extract:m01`, em `tools/knowledge`) se a pasta continua reproduzindo a extração, sem gravar nada. Uma edição à mão nos arquivos do M01 aparece como divergência; não edite sem atualizar a classificação.
 
 | Caminho | Conteúdo |
 | --- | --- |

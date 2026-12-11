@@ -5,6 +5,23 @@ context: |
   All artifacts must be written in pt-BR.
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
 
+  Contexto permanente (detalhes, situação de cada conceito e roadmap: docs/VISAO-E-ROADMAP.md):
+  - NEXLABS KNOWLEDGE é uma plataforma de conhecimento visual, interativa e explorável para vários
+    universos de conhecimento. AWS (M01) é o primeiro universo de validação, não a finalidade. Novos
+    universos entram como dados no catálogo (knowledge/), sem reconstruir a fundação.
+  - Base: catálogo global de entidades com ids estáveis e nunca reutilizados; universos; módulos com
+    estrutura local; relações globais e locais; afirmações, evidências e fontes; validação separada da
+    qualidade da evidência; conteúdo didático separado da identidade da entidade.
+  - Ainda não decidido ou não implementado: progresso por entidade e módulo (aprovado, A3.5); hierarquia
+    Domínio → Áreas → Módulos (só proposta); trilhas de aprendizagem; Skills Curator e Researcher;
+    Universo Fiscal. Nada disso pode ser tratado como existente.
+  - Governança: o GitHub é a fonte da verdade; nenhuma gravação de conhecimento sem aprovação explícita;
+    evidências nunca são inventadas; Curator propõe e pede aprovação, Researcher pesquisa e não grava;
+    toda mudança arquitetural passa pelo OpenSpec; uma etapa por vez, e aprovação de plano não autoriza
+    implementação, commit, push ou merge.
+  - Roadmap: A3.4 → A3.5 → modelo de domínio e navegação multiuniverso → Skills → segundo universo →
+    Plataforma Base Multiuniverso v1.0. Mudar a ordem exige justificativa registrada.
+
 rules:
   proposal:
     - O nome da mudança começa com a data de criação no formato AAAA-MM-DD (ex.: 2026-11-25-a1-linha-de-base-m01)

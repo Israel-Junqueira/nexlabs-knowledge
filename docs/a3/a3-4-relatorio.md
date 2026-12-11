@@ -369,3 +369,64 @@ Os arquivos removidos continuam no histórico do Git.
 **Critérios que não pertencem a esta etapa:**
 - **4.1b.5:** B1 nos READMEs e o comentário do `adapter.ts` com o novo SHA-256;
 - **4.1b.6:** B12 (C3–C5) e B14 completo, ambos ainda **não executados nem concluídos**.
+
+## 17. 4.1b.5 — Documentação e comentário do adaptador (2026-12-10)
+
+Situação: **concluída; aguardando avaliação e aprovação formal do Israel.** Ponto de partida: `e231c56`. *Atualização de 2026-12-11: aprovada formalmente (ver "Auditoria e aprovação", no fim desta seção).* Escopo: plano, D8, B-D4 e revisão dirigida da 17.9.4.
+
+**Revisão dirigida dos READMEs, linha a linha:**
+
+| Arquivo e trecho | Antes | Depois |
+| --- | --- | --- |
+| `README.md`, árvore "Arquitetura" | `content/aws-global-infra/` com `nodes.ts`, `relations.ts` e `content.ts` | `knowledge/` e `tools/knowledge/` na raiz; `src/knowledge/` (`catalog.ts`, `catalog-core.ts`, `adapter.ts`); `registry.ts` descrito como registro do M01 vindo do catálogo |
+| `README.md`, "Adicionar um novo universo" | Criar `src/content/redes/{…}.ts` "seguindo o módulo AWS" | Criar universo, entidades e módulo em `knowledge/` (ids no `ids-ledger.json`), validar com `npm run validate` e registrar em `registry.ts` com `adaptModule` (como manda a D8) |
+| `tools/knowledge/README.md`, linha do `extract:m01` | "regrava a extração do M01" | "verifica, sem gravar" (0 íntegro, 1 divergente) |
+| `tools/knowledge/README.md`, "Extração do M01" | Lia `src/content/aws-global-infra` via `read-legacy.mjs` e gravava `knowledge/`; testes "em relação ao M01 atual" | Só verificação desde a A3.4; `read-reference.mjs` lê a fotografia; o extrator compara sem gravar; a remoção do código antigo foi registrada; testes em relação à fotografia |
+| `tools/knowledge/README.md`, "Adaptador" | "Ainda não é usado pelo app"; regenerar com `snapshot:m01 -- --force`; equivalência "com o M01 antigo" | Usado pelo app desde a A3.4; nenhuma ferramenta regenera a fotografia; equivalência com a fotografia |
+| `knowledge/README.md`, linhas 3 a 5 | O conteúdo antigo "continua no repositório até a remoção"; arquivos "são gerados por" `extract-m01.mjs` | Removido na 4.1b.4, só no histórico do Git; gerados na A3.2, e desde a A3.4 o script só verifica |
+
+**Adaptador (B-D4):** saiu "Ainda não é usado pelo app (a ligação é a A3.4)." e entrou "Usado pelo app desde a A3.4: src/content/registry.ts monta os módulos com o catálogo de catalog.ts.".
+- **SHA-256:** de `dd88e4b8e51e78f2230500c0437a48830ddb25e6e39fa19460d7d1fec6c5b6f7` para **`302cce879dd9bc3a3ca55ba40f7716d88b802be117f4409b8b49855033c664d6`**.
+- **Prova de que só o comentário mudou:** o `git diff --numstat` mostra 1 linha a mais e 1 a menos, dentro do bloco de comentário. As linhas fora de comentário são idênticas. O JavaScript gerado pelo `transpileModule` do TypeScript, sem comentários, é idêntico antes e depois (6.116 bytes).
+- **Build:** o hash não muda, porque a minificação remove o comentário.
+
+**Busca B1 completa** (17.9.4, inclusive os três READMEs): restam só as quatro exceções legítimas.
+
+**Busca independente ampliada**, por "regrava", "ainda não é usado", "M01 atual", "legado", "código antigo", nomes dos arquivos removidos e "--force": não sobra nada obsoleto. Restam o arquivo real `src/graph/nodes.tsx`, o conceito "módulo legado" (`legacyId`) no adaptador e na classificação, e a frase nova que registra a remoção.
+
+As citações de `dd88e4b8…` em documentos datados (A3.3, critérios da 4.1a e seções anteriores deste relatório) são registros históricos e continuam como estão.
+
+**Ocorrência durante a etapa, corrigida dentro do escopo.** A primeira redação do comentário ("monta o M01") fez falhar o teste A5 ("o código do adaptador não tem nada específico do M01 ou da AWS"), que procura essas palavras no texto inteiro do arquivo, comentários incluídos. O teste estava certo e não foi alterado. A mesma linha de comentário passou a dizer "monta os módulos". O SHA-256 registrado é o da redação final.
+
+**`knowledge/README.md` e a linha de base dos 198 arquivos:** a linha de base (`find knowledge -type f`) inclui o `knowledge/README.md`, que esta etapa altera por autorização (D8, linhas 3 a 5). Os outros 197 arquivos, todos de dados (JSON e `.gitkeep`), continuam com SHA-256 iguais à linha de base.
+
+**Resultados finais:**
+
+| Verificação | Node 24.20.0 | Node 22.23.5 |
+| --- | --- | --- |
+| `npm test` | 214/214 | 214/214 |
+| `npm run validate` | VÁLIDO | VÁLIDO |
+| `extract:m01` | íntegro, nada gravado | — |
+| `tsc --noEmit` | sem erro | — |
+| Build | `a6b3ef5a…7d1364`, 944.842 bytes, igual ao de `e231c56` | — |
+| `openspec validate --all --strict` | 2/2 | — |
+| `git diff --check` | limpo | — |
+
+Fotografia: `cb796078…694e`. Dados, schemas, vocabulários, ids, componentes, estado (progresso v1), grafo, `registry.ts`, carregador, testes e ferramentas sem diferença.
+
+**Auditoria e aprovação (2026-12-10 e 2026-12-11).** A auditoria independente foi só de leitura. **Aprovada formalmente pelo Israel em 2026-12-11.**
+- **Escopo:** contra `e231c56` mudaram só os 8 arquivos previstos.
+- **Adaptador:** uma linha de comentário. O JavaScript compilado sem comentários, as declarações de topo e as linhas de `export` são idênticos. SHA-256 final: `302cce879dd9bc3a3ca55ba40f7716d88b802be117f4409b8b49855033c664d6`.
+- **A5:** teste idêntico ao da 4.1a, com a mesma lista de palavras proibidas. Simulações no comentário com "M01", "AWS" e "m01-infra-global" foram barradas.
+- **Integridade:** fotografia `cb796078…694e`; os 197 arquivos de dados de `knowledge/` iguais à linha de base, sendo o `knowledge/README.md` a única alteração autorizada entre os 198; schemas, vocabulários, ids, progresso, componentes e ferramentas sem diferença; nenhuma referência ao legado reintroduzida.
+- **Verificações reproduzidas:** 214/214 e VÁLIDO com Node 24.20.0 e com Node 22.23.5; `tsc` sem erro; build `a6b3ef5a…7d1364`; OpenSpec 2/2; `git diff --check` limpo.
+
+**Ajustes documentais junto com a aprovação (2026-12-11):**
+- a citação do SHA-256 intermediário do adaptador foi retirada da descrição da ocorrência do A5;
+- `docs/REPOSITORIO.md`: o repositório é público; especificações, decisões e planejamento aprovado ficam nos documentos versionados do repositório, especialmente no OpenSpec.
+
+**Contexto permanente do projeto** (aprovado pelo Israel em 2026-12-11), para que futuras sessões não percam a visão além da tarefa do momento:
+- `docs/VISAO-E-ROADMAP.md` (novo): visão, arquitetura conceitual com a situação de cada conceito, governança, Skills Curator e Researcher (futuras), Universo Fiscal (futuro), roadmap e estado atual;
+- `openspec/config.yaml`: resumo no campo `context`, que o OpenSpec inclui nas instruções de todos os artefatos.
+
+O `openspec/project.md` não foi criado, porque no OpenSpec 2.2.0 ele é estrutura legada. Propostas e objetivos futuros (hierarquia de domínio, trilhas, Skills, Universo Fiscal) estão registrados como tal, não como funcionalidades existentes ou decisões aprovadas.

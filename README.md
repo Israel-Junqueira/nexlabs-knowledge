@@ -22,14 +22,16 @@ React 19 · TypeScript · Vite · Tailwind CSS 4 · @xyflow/react (React Flow 12
 ## Arquitetura
 
 ```
+knowledge/                     catálogo canônico em JSON: universos, entidades, relações, módulos (ver knowledge/README.md)
+tools/knowledge/               validador do catálogo, verificação do M01 e testes; fora do build (ver tools/knowledge/README.md)
 src/
   domain/types.ts              modelo: KNode, KRelation, KContent, KnowledgeModule
+  knowledge/
+    catalog.ts                 embute no pacote os arquivos do catálogo usados em tempo de execução
+    catalog-core.ts            carregador puro (lista permitida; falha alto em caso de divergência)
+    adapter.ts                 catálogo → KnowledgeModule da interface
   content/
-    registry.ts                registro de módulos + índices (filhos, grupo, ancestrais, relações)
-    aws-global-infra/
-      nodes.ts                 grupos e nós (hierarquia via parent)
-      relations.ts             relações justificadas (contém, utiliza, Alias, ≠ …)
-      content.ts               aprofundamento por nó (essência, passos, labs, revisão…)
+    registry.ts                registro de módulos (M01 vindo do catálogo pelo adaptador) + índices
   icons/                       ícones oficiais AWS + glyphs próprios (AZ, datacenter, anycast, 5G…)
   diagrams/                    diagramas técnicos animados em SVG (kit + 20 diagramas)
   graph/
@@ -42,9 +44,11 @@ src/
 ```
 
 ### Adicionar um novo universo (ex.: Redes)
-1. Crie `src/content/redes/{nodes,relations,content,index}.ts` seguindo o módulo AWS.
-2. Registre em `src/content/registry.ts`.
-3. Relações entre módulos usam os mesmos ids (ex.: `dns` pode se ligar a AWS e a Redes).
+O conteúdo fica em `knowledge/`, não no código da interface:
+1. Registre o universo em `knowledge/universes.json`, crie as entidades em `knowledge/entities/<universo>/` e o módulo em `knowledge/modules/<slug>/` (`module.json`, `appearances.json`, `topics.json`, `relations.json`, `content/`). Todo id novo entra em `knowledge/ids-ledger.json`.
+2. Valide com `cd tools/knowledge && npm run validate`.
+3. Registre o módulo em `src/content/registry.ts` com `adaptModule(catalog, '<chave do módulo>')`.
+4. Entidades e relações do catálogo são globais: o mesmo id (ex.: a entidade DNS) pode aparecer em AWS e em Redes.
 
 ## Fase 1 — entregue
 - Knowledge Graph radial com expansão progressiva (Módulo → Grupo → Tecnologia → Conceito → Detalhamento)
