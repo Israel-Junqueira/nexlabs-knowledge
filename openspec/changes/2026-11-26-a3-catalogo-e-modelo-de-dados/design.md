@@ -114,6 +114,26 @@ O plano definitivo da 4.1b está em `docs/a3/a3-4-plano.md`, seção 17. A imple
 - **Deltas da spec `catalogo-conhecimento` (2026-12-10):** descrevem o estado depois da 4.1b. Até a implementação, o código antigo continua presente e os testes atuais continuam valendo. *Atualização de 2026-12-11: implementados; o código antigo foi removido na 4.1b.4, e os deltas descrevem o estado atual.*
 - **Correções do planejamento (2026-12-10):** busca B1 ampliada (READMEs, `src/content/<módulo>/`, `src/content/redes/`); cenário "Nada validado" restrito ao que a migração do M01 produziu; 4.1b.5 limitada ao comentário do adaptador; previsão de testes revista para cerca de 201, só como previsão. Registro completo em `docs/a3/a3-4-plano.md`, seção 17.10.
 
+## Decisions (A3.5, especificadas em 2026-12-11; em avaliação)
+
+Especificação completa em `docs/a3/a3-5-plano.md` e no delta da spec `progresso`. **Nada está implementado, e a implementação não está autorizada.** As propostas P1–P15 e os critérios R1–R16 aguardam aprovação formal (tarefa 5.0).
+
+**Regras anteriores trazidas para o repositório.** A regra D10 e o procedimento de migração foram aprovados no documento da A3 (https://claude.ai/artifact/QrpXRrwY3ZPbrpXgmFHtg2) e ficam no plano, no início.
+
+**Decisões do Israel (2026-12-11):**
+- **Q1:** criar e testar o resumo global derivado, sem exibi-lo na interface na A3.5.
+- **Q2:** chaves sem correspondência deixam de ser contadas e ficam preservadas em `unmapped`.
+- **Q3:** alterações feitas na v1 por um build antigo são incorporadas. Em conflito, nada é sobrescrito ou descartado em silêncio: mantém-se a v2 e registram-se o conflito e os dados da v1.
+- **Q4:** o app novo não grava na v1; a v2 é a fonte de escrita.
+- **Requisitos acrescentados:** segurança contra interrupções; preservação de dados corrompidos em formato bruto; conflitos rastreáveis e recuperáveis.
+
+**Propostas principais, em avaliação:**
+- **Armazenamento:** envelope versionado em `nexlabs.progress.v2`, com `entries` (`sujeito@módulo`) e listas que só recebem itens: `unmapped`, `quarantine`, `conflicts` e `incorporated`. Cópia única da v1 em `nexlabs.progress.v2.backup-v1`; uma v2 ilegível vai para `nexlabs.progress.v2.corrupt.<data>`.
+- **Gravação segura:** backup da v1, cálculo puro, validação, gravação em estado `written` e só depois `complete`. Nova tentativa automática depois de uma interrupção.
+- **Alterações na v1:** detectadas pelo texto da última sincronização e incorporadas por comparação em três vias (base, v1, v2).
+- **Interface:** com a mesma forma para os componentes, por uma camada de tradução entre id exibido e sujeito. Adaptador, fotografia e catálogo sem mudança.
+- **Código:** funções puras em `src/progress/`, sem dependência nova e sem nome de domínio.
+
 ## Risks / Trade-offs
 
 - [Leitura dos ícones e diagramas por expressão regular no código do app] → Coberta por teste que compara com tudo o que o M01 usa hoje; se o formato de `src/icons/index.tsx` mudar, o teste falha.

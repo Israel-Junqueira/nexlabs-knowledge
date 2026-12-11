@@ -84,8 +84,14 @@ Convenção: cada tarefa concluída registra a data de conclusão `(concluída A
   - Este registro é o nono commit, só de documentos, levado à `main` também por fast-forward.
   - A A3.5 não foi iniciada (concluída 2026-12-11)
 
-## 5. A3.5 — Migração do progresso (não autorizada)
+## 5. A3.5 — Migração do progresso (não autorizada — estado em 2026-12-09; atualização de 2026-12-11: especificação autorizada e registrada, em avaliação; implementação não autorizada)
 
-- [ ] 5.1 Migrar `nexlabs.progress.v1` para v2 cobrindo as 95 chaves, sem perda, com `unmapped`, v1 intacta e execução repetível (responsável: Claude, após autorização)
+- [ ] 5.0 Avaliação da especificação da A3.5 (responsável: Israel) — especificação em `docs/a3/a3-5-plano.md` e no delta da spec `progresso`, registrada em 2026-12-11 na branch `integracao/a3-5`. Direções Q1–Q4 decididas pelo Israel em 2026-12-11; P1–P15 e R1–R16 aguardam aprovação formal
+- [ ] 5.1 Migrar `nexlabs.progress.v1` para v2 cobrindo as 95 chaves, sem perda, com `unmapped`, v1 intacta e execução repetível (responsável: Claude, após autorização). *Atualização de 2026-12-11:* tarefa-mãe das subtarefas 5.1a a 5.1-av; só fecha depois da 5.1-av
+- [ ] 5.1a Funções puras em `src/progress/` (chaves, leitura que não quebra, validação, migração e sincronização, tradução, resumo global) e testes R1–R12, sem ligar ao app (responsável: Claude, somente após a aprovação da 5.0 e autorização específica)
+- [ ] 5.1b Ligar ao `store.tsx` com a mesma forma para os componentes e à gravação segura; testes no navegador R13 e R14 (responsável: Claude, após aprovação da 5.1a)
+- [ ] 5.1c Verificação completa R1–R16, documentação e relatório (responsável: Claude, após aprovação da 5.1b)
+- [ ] 5.1-av Avaliação formal da A3.5 (responsável: Israel)
+- [ ] 5.2 Integração da A3.5 na `main` (responsável: Israel autoriza; Claude executa, somente após autorização separada)
 
 Dependência registrada em 2026-12-09: a A3.5 é **obrigatória antes de qualquer segundo módulo ser disponibilizado na aplicação**, porque o progresso v1 não registra o módulo. A A3.4 não implementa nem antecipa esta etapa. A regra de progresso por módulo (D10) e o procedimento de migração aprovados no documento da A3 (https://claude.ai/artifact/QrpXRrwY3ZPbrpXgmFHtg2) serão trazidos para o OpenSpec na especificação da A3.5.

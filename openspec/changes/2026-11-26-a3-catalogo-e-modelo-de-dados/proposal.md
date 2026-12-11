@@ -21,6 +21,8 @@ Fora do escopo da A3.1: migrar qualquer dado do M01; alterar a interface ou o co
 ### New Capabilities
 - `catalogo-conhecimento`: contratos dos arquivos do catálogo, vocabulários, identificadores, quatro dimensões, evidências, estrutura local dos módulos, mapa de chaves antigas, detecção de duplicação e o validador que garante tudo isso.
 
+- `progresso` *(acrescentada em 2026-12-11, A3.5, em avaliação)*: progresso contextual por sujeito e módulo em `nexlabs.progress.v2`, resumo global derivado, migração da v1 sem gravar nela, gravação segura, dados corrompidos preservados e conflitos rastreáveis.
+
 ### Modified Capabilities
 
 ## Impact
