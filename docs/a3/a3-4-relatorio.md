@@ -430,3 +430,82 @@ Fotografia: `cb796078…694e`. Dados, schemas, vocabulários, ids, componentes, 
 - `openspec/config.yaml`: resumo no campo `context`, que o OpenSpec inclui nas instruções de todos os artefatos.
 
 O `openspec/project.md` não foi criado, porque no OpenSpec 2.2.0 ele é estrutura legada. Propostas e objetivos futuros (hierarquia de domínio, trilhas, Skills, Universo Fiscal) estão registrados como tal, não como funcionalidades existentes ou decisões aprovadas.
+
+## 18. 4.1b.6 — Verificação completa (2026-12-11)
+
+Situação: **executada, com todos os critérios verificados; aguardando avaliação e aprovação formal do Israel.** *Atualização de 2026-12-11: aprovada formalmente (ver "Auditoria e aprovação", no fim desta seção).* Ponto de partida: `9289ebd` (HEAD = `origin/integracao/a3-4`; `main` = `origin/main` = `d896c7c`). Máquina: Windows 11. As capturas e os resultados estão fora do repositório, no scratchpad da sessão (`a3-4-final/`).
+
+**B12 e C3–C5.** Mesmo procedimento da 4.1a: Playwright 1.63.0 (chromium-1243), pixelmatch 7.2.0, limite de 0,05% por cena. Build do candidato com Node 24.20.0 (`a6b3ef5a…`, idêntico ao da 4.1a). As três séries de 17 cenas (candidato, publicado e `d896c7c`) foram capturadas na mesma sessão.
+
+| Critério | Comparação | Resultado |
+| --- | --- | --- |
+| C3 | `interactions.mjs` no candidato | **20/20** |
+| C4 | candidato × build publicado | **17/17 cenas**; máx. 0,0037% (`01-visao-inicial`, 56 px); 14 cenas com 0 px |
+| C5 (forma da 4.1b) | candidato 4.1b × capturas do candidato 4.1a | **17/17**; máx. 0,0059% (`17-laptop-cloudfront`, 64 px); 14 cenas com 0 px |
+| C5 (forma da 4.1a) | candidato × build de `d896c7c` (`400298c9…`) | **17/17**; máx. 0,0175% (`08-wavelength`, 266 px) |
+
+O pacote do candidato é idêntico byte a byte ao da 4.1a. Por isso, as diferenças contra a 4.1a são só variação de renderização entre sessões (animação e antialiasing), da mesma natureza das já registradas na 4.1a.
+
+**B14 e C10:**
+- **`git diff 63240b6 HEAD`** (commit de planejamento da 4.1b): só arquivos da 17.5, mais três documentos de contexto que não estão nela, aprovados pelo Israel junto com a 4.1b.5 (`docs/VISAO-E-ROADMAP.md`, `docs/REPOSITORIO.md` e `openspec/config.yaml`). Nenhum deles é código ou dado.
+- **Sem diferença contra a `main`:** `src/components`, `src/graph`, `src/state`, `src/icons`, `src/diagrams`, `src/domain`, `src/assets`, `App.tsx`, `main.tsx`, `index.css`, `vite.config.ts`, `index.html`, `package.json`, `package-lock.json`, `tsconfig.json`, `tests/baseline`, a fotografia e o `.sha256`, schemas, vocabulários, entidades, módulos, relações, claims, decisões, `ids-ledger.json`, `sources.json`, `universes.json`, `m01-classification.json` e o código do validador.
+- **Sem diferença desde `63240b6`:** `registry.ts`, `catalog.ts`, `catalog-core.ts`, `catalog-cli.mjs` e `adapt-cli.mjs`.
+- **`knowledge/`:** dos 198 arquivos, só o `README.md` difere da linha de base (D8).
+- **Ids e progresso:** `ids-ledger.json` sem diferença; ids exibidos iguais aos da fotografia (A1/A2); chave `nexlabs.progress.v1` e `src/state` sem diferença.
+- **Adaptador:** contra `63240b6` (`dd88e4b8…`), mudou 1 linha de comentário, e o JavaScript compilado sem comentários é idêntico. SHA-256 novo: `302cce879dd9bc3a3ca55ba40f7716d88b802be117f4409b8b49855033c664d6` (B-D4). O valor `dd88e4b8…` citado no C10 da 4.1a foi substituído por essa decisão.
+- **C10:** `catalog.ts` e `catalog-core.ts` não citam `aws` nem `m01`. O único import não-tipo é `./catalog-core`, o estado aprovado na 4.1a.
+
+**Demais critérios:**
+
+| Critério | Resultado |
+| --- | --- |
+| B1 / C10 | A busca da 17.9.4 em todo o escopo operacional, READMEs incluídos, só encontra as 4 exceções legítimas |
+| B2 | Comprovado antes da remoção (4.1b.1, seção 11). Não pode ser repetido agora, por desenho: o `read-legacy.mjs` foi removido |
+| B3 | `extract:m01` íntegro depois da remoção, nos dois Nodes (175 arquivos) |
+| B4, B16 | `m01.test.mjs` 36/36 (14 da forma da 17.3, P1 e P2) |
+| B5 | Teste de ícones e diagramas (85 e 20) no `validator.test.mjs`, 127/127 |
+| B6 / C1 | `adapter.test.mjs` 37/37, inclusive A1/A2 e o SHA-256 da fotografia (`cb796078…694e`, igual ao `.sha256`) |
+| B7 / C2 | `catalog.test.mjs` 8/8, sem o código antigo |
+| B8 / C9 | `npm test` **214/214** com Node 24.20.0 (npm 11.19.0) e com Node 22.23.5 (npm 10.9.9) |
+| B9 / C9 | `validate` VÁLIDO nos dois Nodes; `tsc --noEmit` sem erro (Node 24); OpenSpec `--all --strict` 2/2 |
+| B10 / C7 | Build `a6b3ef5a52d3eacbe9d5eb3aed5ad69c369ca2c79bef8c6572ac57b0837d1364`, igual ao da 4.1a |
+| B11 / C6 | REPRODUZÍVEL: 4 builds com o mesmo SHA-256 (Node 24.20.0) |
+| B13 / C8 | 944.842 bytes, igual à 4.1a. Contra `d896c7c`: +60.677 bytes bruto (limite +100.000) e +8.083 bytes gzip nível 9 (limite +15.000) |
+| B15 | `extract:m01` não grava, nos dois Nodes; testes B15 no `m01.test.mjs` |
+
+**O que não foi executado:** o Linux continua dispensado (seção 16). O C6 rodou só com Node 24.20.0, como na 4.1a. O `git diff --check` está limpo.
+
+**Auditoria e aprovação (2026-12-11).** A auditoria independente foi só de leitura. **Aprovada formalmente pelo Israel em 2026-12-11.**
+
+**Recálculo das capturas da execução,** com um script próprio que percorre os PNGs sem depender do manifesto: nenhuma cena em erro, as 17 cenas presentes em todas as séries, e os mesmos números da tabela acima.
+
+**Reprodução numa sessão nova** (build `a6b3ef5a…`; Playwright 1.63.0; pixelmatch 7.2.0; mesma máquina e mesmo procedimento):
+
+| Critério | Execução | Reprodução da auditoria | Limite |
+| --- | --- | --- | --- |
+| C3: interações | 20/20 | **20/20** | 20/20 |
+| C4: × publicado | 0,0037% | **0,0089%** | 0,05% |
+| C5: × capturas da 4.1a | 0,0059% | **0,0018%** | 0,05% |
+| C5: × `d896c7c` | 0,0175% | **0,0015%** | 0,05% |
+
+Os resultados variam entre sessões por diferenças de renderização e sempre ficaram abaixo do limite de 0,05%.
+
+**Diferença exata de pixels.** Sem a tolerância de 0,1 do método aprovado (`compare.mjs`), a diferença chega a cerca de 0,46%. Ela não é o critério de aprovação. Também aparece entre dois pacotes idênticos byte a byte (4.1a × 4.1b), portanto não indica alteração funcional.
+
+**Demais verificações reproduzidas na auditoria:**
+- `npm test` 214/214, `validate` VÁLIDO e `extract:m01` íntegro, com Node 24.20.0 e com Node 22.23.5;
+- `tsc --noEmit` sem erro, build `a6b3ef5a…` e REPRODUZÍVEL (4 builds), com Node 24.20.0;
+- OpenSpec 2/2 e `git diff --check` limpo;
+- B14: 31 caminhos protegidos sem diferença contra a `main`, e os três documentos de contexto confirmados como só documentais (plano, 17.5).
+
+**Evidências visuais:**
+- as capturas e os resultados detalhados ficaram no scratchpad das sessões de execução e de auditoria (`a3-4-final/` e `a3-4-auditoria/`), fora do repositório;
+- os resultados numéricos e o procedimento estão registrados neste relatório;
+- as imagens, cerca de 10 MB por série, não foram versionadas;
+- **os arquivos do scratchpad não são armazenamento permanente nem evidência versionada.**
+
+**Correções documentais junto com a aprovação:**
+- plano, 17.5: os três documentos de contexto;
+- plano, C10: nota histórica sobre o hash do adaptador.
+
+**Estado da A3.4:** 4.1b.1 a 4.1b.6 aprovadas. A **avaliação final 4.1b-av ainda não foi iniciada**, e a A3.4 como um todo aguarda a avaliação final do Israel.

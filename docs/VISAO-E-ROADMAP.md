@@ -94,16 +94,17 @@ Esta é a ordem planejada hoje. Mudar a ordem exige justificativa e registro no 
 5. **Validação da plataforma com um segundo universo** (Universo Fiscal).
 6. **Avaliação e conclusão da Plataforma Base Multiuniverso v1.0.**
 
-## 7. Estado atual e próximos passos (2026-12-10)
+## 7. Estado atual e próximos passos (2026-12-11)
 
 Este estado é transitório. Confira sempre o `tasks.md` da mudança ativa e o Git, que prevalecem sobre este texto.
 
-A execução está na **A3.4, subtarefa 4.1b.5**, na branch `integracao/a3-4`. Sequência imediata:
-1. concluir a auditoria da 4.1b.5;
-2. apresentar o parecer e aguardar a aprovação formal do Israel;
-3. depois da aprovação, criar o ponto de restauração e publicar a branch;
-4. executar a 4.1b.6 (verificação completa);
-5. executar a avaliação final 4.1b-av;
-6. submeter a A3.4 à aprovação de integração na `main`.
+A execução está na **A3.4**, na branch `integracao/a3-4`:
+- as subtarefas 4.1b.1 a 4.1b.5 estão aprovadas;
+- a **4.1b.6 (verificação completa)** foi aprovada em 2026-12-11;
+- a **avaliação final 4.1b-av ainda não foi iniciada**. A A3.4 como um todo aguarda a avaliação final do Israel.
+
+Sequência imediata:
+1. executar a avaliação final 4.1b-av, quando autorizada;
+2. submeter a A3.4 à aprovação de integração na `main`.
 
 Depois disso, segue o roadmap da seção 6.

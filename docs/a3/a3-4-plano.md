@@ -98,6 +98,12 @@ Fazer a aplicação ler o M01 do catálogo canônico (`knowledge/`) por meio do 
 | C9 | **Testes, catálogo, tipos e OpenSpec** | `npm test` em `tools/knowledge` sem falhas (180 + novos); `npm run validate` → "VÁLIDO: nenhum erro e nenhuma pendência"; `npm run build` sem erro de `tsc`; `openspec validate --all` válido | Windows (Linux dispensado em 2026-12-10, seção 16) | igual |
 | C10 | **Áreas protegidas e independência** | `git diff --stat main` lista só os arquivos da seção 14; SHA-256 do adaptador = `dd88e4b8…b6f7`; nada em `src/components`, `src/graph`, `src/state`, `src/icons`, `src/diagrams`, `knowledge/` (exceto `README.md`), `tests/baseline/`, schemas e vocabulários; `catalog-core.ts` e `catalog.ts` sem nomes de domínio ou módulo (busca por `aws`, `m01`) e sem import fora de tipos; `localStorage` e chave de progresso inalterados | Windows | só a remoção do legado e os destinos da seção 7 |
 
+**Nota histórica sobre o C10 (2026-12-11, aprovação da 4.1b.6).** O texto do C10 acima fica como foi aprovado na 4.1a.
+- O SHA-256 `dd88e4b8e51e78f2230500c0437a48830ddb25e6e39fa19460d7d1fec6c5b6f7` era a referência original do adaptador e valeu para a 4.1a.
+- A decisão B-D4 (seção 17.1) autorizou, na 4.1b.5, uma mudança só no comentário do arquivo.
+- O SHA-256 vigente do adaptador é `302cce879dd9bc3a3ca55ba40f7716d88b802be117f4409b8b49855033c664d6`.
+- O JavaScript compilado sem comentários continuou idêntico (relatório, seções 17 e 18).
+
 ## 7. Leitores do M01 antigo e destino de cada um (4.1b)
 
 | Leitor atual | Uso | Destino | Prova exigida antes da remoção |
@@ -382,6 +388,13 @@ Qualquer gatilho da 17.7 interrompe a sequência.
 Se a implementação mostrar que outro arquivo precisa mudar, a 4.1b para e a mudança volta para aprovação.
 
 **Revisão de 2026-12-10 (4.1b.1 aprovada):** o arquivo de teste do leitor não estava nesta lista. Foi criado como arquivo novo para não modificar testes existentes e incluído aqui com a aprovação do Israel. Os 6 testes ainda rodam à parte (`node --test test/read-reference.test.mjs`). A inclusão no script `test` acontece na 4.1b.2, porque o `package.json` não muda na 4.1b.1.
+
+**Revisão de 2026-12-11 (aprovação da 4.1b.6):** a branch contém também três documentos aprovados pelo Israel junto com a 4.1b.5 (2026-12-11) como documentação de contexto permanente:
+- `docs/VISAO-E-ROADMAP.md` (novo): visão, princípios e roadmap;
+- `docs/REPOSITORIO.md`: repositório público; planejamento aprovado versionado no repositório;
+- `openspec/config.yaml`: resumo no bloco `context`, com as `rules` inalteradas.
+
+Nenhum deles altera código funcional ou dados do catálogo, e nenhum entra no build.
 
 ### 17.6 Critérios de aceitação da 4.1b
 
