@@ -101,10 +101,10 @@ Este estado é transitório. Confira sempre o `tasks.md` da mudança ativa e o G
 A execução está na **A3.4**, na branch `integracao/a3-4`:
 - as subtarefas 4.1b.1 a 4.1b.5 estão aprovadas;
 - a **4.1b.6 (verificação completa)** foi aprovada em 2026-12-11;
-- a **avaliação final 4.1b-av ainda não foi iniciada**. A A3.4 como um todo aguarda a avaliação final do Israel.
+- a **avaliação final da A3.4 (4.1b-av)** foi favorável e aprovada pelo Israel em 2026-12-11. A A3.4 está encerrada tecnicamente.
 
 Sequência imediata:
-1. executar a avaliação final 4.1b-av, quando autorizada;
-2. submeter a A3.4 à aprovação de integração na `main`.
+1. publicar o ponto de restauração do encerramento, quando autorizado;
+2. decidir a integração da A3.4 na `main`, que depende de autorização expressa do Israel.
 
 Depois disso, segue o roadmap da seção 6.

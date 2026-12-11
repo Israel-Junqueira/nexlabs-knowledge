@@ -8,6 +8,11 @@ Data: 2026-12-09 · Mudança OpenSpec: `2026-11-26-a3-catalogo-e-modelo-de-dados
 - **Estado atual (revisão de 2026-12-10):** a 4.1a foi autorizada e implementada em 2026-12-09, sem commit, e verificada no Windows. A validação Linux foi dispensada (seção 16). **A 4.1a fica aberta até a avaliação formal do Israel (4.1a-av).** A 4.1b continua bloqueada (seção 11).
 - **Aprovação formal (2026-12-10):** a 4.1a foi aprovada formalmente pelo Israel, verificada no Windows, com o Linux dispensado. Limitações aceitas: Linux sem execução nem aprovação; C6 só com Node 24.20.0; riscos residuais da seção 16; validação Linux obrigatória antes de builds oficiais ou CI nesse sistema. **A 4.1b não está autorizada** (seção 11).
 - **Planejamento da 4.1b (2026-12-10):** ponto de restauração criado (commit local `13e2e92` da 4.1a aprovada, sem push); as seis decisões do Israel e o plano definitivo estão na seção 17. **A implementação da 4.1b não está autorizada.** **Correções finais (2026-12-10):** retorno com dois pontos de restauração (17.7), busca B1 ampliada, regras de comparação definitivas (17.9) e registro das correções (17.10). O segundo ponto de restauração é um commit local só com os documentos de planejamento.
+- **Atualização de 2026-12-11 (encerramento técnico):**
+  - a 4.1b foi autorizada e implementada nas subtarefas 4.1b.1 a 4.1b.6, todas aprovadas formalmente;
+  - a avaliação final da A3.4 (4.1b-av) foi favorável e aprovada pelo Israel em 2026-12-11;
+  - as menções acima a "não autorizada" e "bloqueada" valem para as datas em que foram escritas;
+  - **a integração na `main` depende de autorização expressa e separada.**
 
 Este documento substitui o plano anterior da A3.4, que se perdeu com o ambiente local em dezembro de 2026 e nunca foi enviado ao GitHub. Ele foi reescrito a partir do que está versionado e do que foi medido em 2026-12-09. As ideias que vieram só de registros de conversa entraram como proposta nova e foram decididas agora, não herdadas.
 
@@ -357,7 +362,7 @@ Nenhuma asserção sobre o M01 é removida. A verificação vira uma função pu
    - remover os 4 arquivos do legado, `read-legacy.mjs`, `snapshot-m01.mjs` e o script `snapshot:m01`;
    - repetir `npm test`.
 4. **Fase D, documentação:** READMEs; comentário do adaptador com o novo SHA-256; relatório; evidências no `tasks.md`.
-5. **Fase E, verificação completa:** B1–B15 e C1–C10. Sem commit até autorização própria; sem merge e sem push.
+5. **Fase E, verificação completa:** B1–B15 e C1–C10 *(nota de 2026-12-11: a tabela da 17.6 inclui a B16, e a 4.1b.6 verificou B1–B16)*. Sem commit até autorização própria; sem merge e sem push.
 
 Qualquer gatilho da 17.7 interrompe a sequência.
 
@@ -598,6 +603,11 @@ Na lista `retired` vale também uma regra: nenhum id emitido pela migração pod
 | **Total ao fim da 4.1b** | cerca de 206 *(previsão anterior)* | **previsão: cerca de 214** |
 
 É só previsão: não é limite nem meta. O número real é registrado na 4.1b.6. Nenhuma cobertura pode ser reduzida para chegar a um número, e casos a mais são bem-vindos.
+
+*Nota de 2026-12-11:*
+- o total real ao fim da 4.1b foi **214** (validator 127, m01 36, adapter 37, catalog 8, read-reference 6), registrado na 4.1b.6 (relatório, seção 18);
+- as 3 comparações aposentadas saíram na 4.1b.3 (217 − 3);
+- a tabela acima fica como estava.
 
 ### 17.10 Registro das correções do planejamento (autorizadas pelo Israel em 2026-12-10)
 

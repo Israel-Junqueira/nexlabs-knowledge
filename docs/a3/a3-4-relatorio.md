@@ -1,6 +1,11 @@
 # A3.4 — Relatório da tarefa 4.1a (catálogo ligado à aplicação, legado presente)
 
-Data: 2026-12-09 · Branch local `integracao/a3-4` sobre `main` @ `d896c7c` · Especificação: `docs/a3/a3-4-plano.md` · Situação: **implementada e verificada no Windows; validação Linux dispensada em 2026-12-10 (seção 8); aguardando a avaliação formal do Israel (tarefa 4.1a-av)**. **Atualização de 2026-12-10: aprovada formalmente pelo Israel (seção 9).** Sem commit, sem merge e sem push. A 4.1b não foi iniciada.
+Data: 2026-12-09 · Branch local `integracao/a3-4` sobre `main` @ `d896c7c` · Especificação: `docs/a3/a3-4-plano.md` · Situação: **implementada e verificada no Windows; validação Linux dispensada em 2026-12-10 (seção 8); aguardando a avaliação formal do Israel (tarefa 4.1a-av)**. **Atualização de 2026-12-10: aprovada formalmente pelo Israel (seção 9).** Sem commit, sem merge e sem push. A 4.1b não foi iniciada. *Nota de 2026-12-11:* este relatório começou com a 4.1a e passou a registrar toda a A3.4:
+- 4.1a: seções 1 a 9;
+- planejamento e execução da 4.1b: seções 10 a 18;
+- avaliação final: seção 19.
+
+A situação acima é a de 2026-12-10; o estado atual está na seção 19.
 
 ## 1. O que foi feito
 
@@ -509,3 +514,45 @@ Os resultados variam entre sessões por diferenças de renderização e sempre f
 - plano, C10: nota histórica sobre o hash do adaptador.
 
 **Estado da A3.4:** 4.1b.1 a 4.1b.6 aprovadas. A **avaliação final 4.1b-av ainda não foi iniciada**, e a A3.4 como um todo aguarda a avaliação final do Israel.
+
+## 19. Avaliação final da A3.4 (4.1b-av) e encerramento técnico (2026-12-11)
+
+Situação: **avaliação favorável, aprovada formalmente pelo Israel em 2026-12-11. A3.4 encerrada tecnicamente. A integração na `main` depende de autorização expressa e separada, ainda não concedida (tarefa 4.2, aberta).**
+
+Ponto de partida: `8c05aa7` (= `origin/integracao/a3-4`); `main` = `origin/main` = `d896c7c`. A avaliação foi só de leitura. Os resultados ficaram no scratchpad da sessão (`a3-4-av/`, `av-build/`), que não é armazenamento permanente nem evidência versionada.
+
+**Reproduzido na avaliação:**
+
+| Verificação | Node 24.20.0 | Node 22.23.5 |
+| --- | --- | --- |
+| `npm test` | 214/214 | 214/214 |
+| `validate` | VÁLIDO | VÁLIDO |
+| `extract:m01` | íntegro; SHA-256 dos 198 arquivos de `knowledge/` igual antes e depois | íntegro |
+| `tsc --noEmit` | sem erro | não executado |
+| Build e C6 | `a6b3ef5a…7d1364`; REPRODUZÍVEL (4 builds) | não executado |
+| B12 | C3 20/20; C4 0,0319%; C5 × 4.1a 0,0063%; C5 × `d896c7c` 0,0063%, todos ≤ 0,05% | não executado |
+| OpenSpec `--all --strict` | 2/2 | — |
+
+**C4 nesta sessão.** O máximo (0,0319%, cena `15-esc-volta-nivel`) veio de variação de renderização do **build publicado** entre sessões. A mesma cena do candidato deu 0 px entre as três sessões (execução, auditoria e avaliação). A margem ficou em 64% do limite.
+
+**Verificações novas:**
+- **Dados do M01**, conferidos por script próprio: 65 entidades `active` e 5 `sketch` sem aparição; 24 tópicos; 6 estruturas; 24 relações do catálogo; 36 arestas (15 `ref`, 7 com `represents`, 14 locais); 95 chaves antigas; nada `validated`.
+- **Ledger:** os 70 ids de entidade estão no ledger, sem reutilizar id aposentado. As 24 relações do catálogo têm id derivado e, por desenho, não entram no ledger.
+- **Entradas do build (spec `m01-referencia-visual`),** testadas numa cópia fora do repositório: mudar arquivos que não são entrada do build mantém o SHA-256; mudar uma entidade muda o SHA-256, e dois builds seguidos são iguais.
+- **Independência de domínio:** o adaptador, `catalog.ts` e `catalog-core.ts` não citam `aws` nem `m01`; `'m01'` fica só no `registry.ts`.
+- **Gravação de arquivos:** em `tools/knowledge`, só os testes gravam, e sempre em cópias temporárias.
+
+**Correções documentais aplicadas com o encerramento** (notas datadas, sem reescrever o histórico):
+- `tasks.md`: título da seção 4; 4.1, 4.1b e 4.1b-av fechadas; registro na 4.2, que continua aberta;
+- `design.md`: estado real da 4.1b;
+- plano: situação, referência a B1–B16 e total real de testes (214);
+- este relatório: nota no cabeçalho e esta seção;
+- `docs/VISAO-E-ROADMAP.md`: estado atual (seção 7).
+
+**Limitações aceitas, mantidas:**
+- Linux dispensado (seção 8 e plano, seção 16);
+- C6 só com Node 24.20.0;
+- B2 sem reexecução possível, porque o leitor antigo foi removido;
+- evidências visuais fora do repositório;
+- A3.5 obrigatória antes de um segundo módulo aparecer no app;
+- entidade compartilhada ainda não exercitada com um segundo módulo.

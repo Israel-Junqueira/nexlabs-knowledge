@@ -59,7 +59,10 @@ Desenho aprovado em 2026-11-26 (documento da A3, revisão 3). A A3.1 entrega a b
 
 ## Decisions (A3.4, especificadas em 2026-12-09)
 
-A especificação completa, com critérios C1–C10 e a revisão arquitetural final, está em `docs/a3/a3-4-plano.md`. O plano anterior da A3.4 se perdeu com o ambiente local e não estava no GitHub; estas decisões foram reescritas a partir do que está versionado e de medições feitas em 2026-12-09. **Nada está implementado; a 4.1a ainda não está autorizada.** *(Estado em 2026-12-09, antes da autorização.)* **Estado atual (2026-12-10):** 4.1a implementada e verificada no Windows, sem commit; aberta até a avaliação formal do Israel; 4.1b bloqueada. **Aprovação formal (2026-12-10):** 4.1a aprovada pelo Israel, verificada no Windows, com o Linux dispensado e as limitações aceitas registradas no `tasks.md` (4.1a-av); a 4.1b não está autorizada.
+A especificação completa, com critérios C1–C10 e a revisão arquitetural final, está em `docs/a3/a3-4-plano.md`. O plano anterior da A3.4 se perdeu com o ambiente local e não estava no GitHub; estas decisões foram reescritas a partir do que está versionado e de medições feitas em 2026-12-09. **Nada está implementado; a 4.1a ainda não está autorizada.** *(Estado em 2026-12-09, antes da autorização.)* **Estado atual (2026-12-10):** 4.1a implementada e verificada no Windows, sem commit; aberta até a avaliação formal do Israel; 4.1b bloqueada. **Aprovação formal (2026-12-10):** 4.1a aprovada pelo Israel, verificada no Windows, com o Linux dispensado e as limitações aceitas registradas no `tasks.md` (4.1a-av); a 4.1b não está autorizada. **Atualização de 2026-12-11:**
+- a 4.1b foi autorizada, implementada nas subtarefas 4.1b.1 a 4.1b.6 e aprovada formalmente;
+- a avaliação final da A3.4 (4.1b-av) foi favorável e aprovada pelo Israel em 2026-12-11;
+- a integração na `main` depende de autorização separada.
 
 - **A4-D1 (aprovada pelo Israel em 2026-12-09): carregador em duas partes, só com dados de runtime.**
   - `src/knowledge/catalog-core.ts`: função pura `toCatalog`, com chaves no formato de `tools/knowledge/src/load.mjs`.
@@ -96,7 +99,7 @@ A especificação completa, com critérios C1–C10 e a revisão arquitetural fi
 
 ## Decisions (4.1b, aprovadas pelo Israel em 2026-12-10 para o planejamento)
 
-O plano definitivo da 4.1b está em `docs/a3/a3-4-plano.md`, seção 17. A implementação depende de autorização específica.
+O plano definitivo da 4.1b está em `docs/a3/a3-4-plano.md`, seção 17. A implementação depende de autorização específica. *(Atualização de 2026-12-11: autorizada, implementada e aprovada; ver `tasks.md`, 4.1b.)*
 
 - **B-D1: ponto de restauração.** Commit local `13e2e92` da 4.1a aprovada, na `integracao/a3-4`, sem push nem merge. **Correção de 2026-12-10:** há um segundo ponto, um commit local só com os documentos de planejamento corrigidos, filho direto de `13e2e92`. Toda restauração da 4.1b parte dele, e documentos nunca voltam a versões anteriores (plano, seção 17.7).
 - **B-D2: `extract:m01` só verifica.** Lê a fotografia e reproduz a extração em memória. Exige igualdade byte a byte nos arquivos do módulo M01 e inclusão nos arquivos de entidade e nos compartilhados. **Regra definitiva (correção de 2026-12-10; plano, seção 17.9):**
@@ -108,7 +111,7 @@ O plano definitivo da 4.1b está em `docs/a3/a3-4-plano.md`, seção 17. A imple
 - **B-D4: comentário do adaptador corrigido**, só documental. Revisa a A4-D4 apenas nesse ponto: a lógica e a fotografia não mudam, e o novo SHA-256 do adaptador será registrado. *Registrado na 4.1b.5 (2026-12-10): `302cce87…64d6`.*
 - **B-D5: três comparações diretas com o legado aposentadas** (duas no `adapter.test.mjs`, uma no `catalog.test.mjs`). As demais asserções sobre o M01 continuam contra a fotografia, com as provas inversas P1 e P2.
 - **B-D6: documentação antes da implementação.**
-- **Deltas da spec `catalogo-conhecimento` (2026-12-10):** descrevem o estado depois da 4.1b. Até a implementação, o código antigo continua presente e os testes atuais continuam valendo.
+- **Deltas da spec `catalogo-conhecimento` (2026-12-10):** descrevem o estado depois da 4.1b. Até a implementação, o código antigo continua presente e os testes atuais continuam valendo. *Atualização de 2026-12-11: implementados; o código antigo foi removido na 4.1b.4, e os deltas descrevem o estado atual.*
 - **Correções do planejamento (2026-12-10):** busca B1 ampliada (READMEs, `src/content/<módulo>/`, `src/content/redes/`); cenário "Nada validado" restrito ao que a migração do M01 produziu; 4.1b.5 limitada ao comentário do adaptador; previsão de testes revista para cerca de 201, só como previsão. Registro completo em `docs/a3/a3-4-plano.md`, seção 17.10.
 
 ## Risks / Trade-offs
