@@ -116,23 +116,86 @@ O plano definitivo da 4.1b está em `docs/a3/a3-4-plano.md`, seção 17. A imple
 
 ## Decisions (A3.5, especificadas em 2026-12-11; em avaliação)
 
-Especificação completa em `docs/a3/a3-5-plano.md` e no delta da spec `progresso`. **Nada está implementado, e a implementação não está autorizada.** As propostas P1–P15 e os critérios R1–R16 aguardam aprovação formal (tarefa 5.0).
+Especificação completa em `docs/a3/a3-5-plano.md` e no delta da spec `progresso`.
+- **Revisão 2:** corrigiu CR1–CR3, I1–I8 e M1–M8 da primeira auditoria independente da revisão 1 (`3753ac2`).
+- **Revisão 3:** corrige N1–N10 da segunda auditoria e incorpora as decisões Dec-1 a Dec-8. As rodadas de 2026-12-12 e 2026-12-13 acrescentam Dec-9 a Dec-37. A correção final resolve N11–N16 da auditoria final. A matriz está no plano, seção 14.
+- **Nada está implementado, e a implementação não está autorizada.**
 
-**Regras anteriores trazidas para o repositório.** A regra D10 e o procedimento de migração foram aprovados no documento da A3 (https://claude.ai/artifact/QrpXRrwY3ZPbrpXgmFHtg2) e ficam no plano, no início.
+**Aprovado.** As únicas decisões aprovadas estão no plano, seção 2:
+- **Antes desta etapa:** a regra D10 e o procedimento de migração do documento da A3 (https://claude.ai/artifact/QrpXRrwY3ZPbrpXgmFHtg2).
+- **Decisões do Israel em 2026-12-11:**
+  - **Q1:** resumo global testado e não exibido.
+  - **Q2:** chaves sem correspondência fora do contador, preservadas em `unmapped`.
+  - **Q3:** alterações da v1 incorporadas; em conflito, mantém-se a v2 e registram-se o conflito e os dados da v1.
+  - **Q4:** a v1 nunca é gravada.
+  - **I4:** o redirecionamento por `deprecatedIds` fica fora da A3.5; registros desconhecidos são preservados.
+  - **I5:** falha da cópia da v1 não bloqueia a v2.
+  - **I7:** aviso visível para dados ilegíveis, sem afirmar perda.
+  - **M6:** o contador conta entidades, tópicos e estruturas.
+  - **Dec-1:** quatro tipos de aviso: `dados-ilegiveis`, `falha-copia-v1`, `falha-gravacao-v2` e `remocoes-retidas`.
+  - **Dec-2:** o aviso `falha-gravacao-v2` existe só em memória, com texto aprovado.
+  - **Dec-3:** o aviso `falha-copia-v1` é persistido, com identidade tipo + motivo e texto aprovado.
+  - **Dec-4:** `remocoes-retidas` é independente dos outros tipos.
+  - **Dec-5:** envelope de versão futura preservado, só leitura e com aviso.
+  - **Dec-6:** quinto tipo de aviso, `versao-futura`, só em memória, com texto aprovado; nenhum dado é gravado, migrado ou reformatado.
+  - **Dec-7:** riscos da seção 11.2 do plano aceitos formalmente, com consequências explícitas; não são proteções.
+  - **Dec-8:** divergência M8 tratada em tarefa documental separada; a `docs/VISAO-E-ROADMAP.md` não muda na A3.5.
+  - **Dec-9 (2026-12-12):** textos de `dados-ilegiveis` e `remocoes-retidas` aprovados, depois de conferidos em todos os cenários (plano, seção 14.4).
+  - **Dec-10 (2026-12-12):** risco 12 (crescimento contínuo dos registros históricos) aceito formalmente e incluído na seção 11.2 do plano; não há compactação, e isso não é uma proteção.
+  - **Dec-11 (2026-12-12):** P17-a: remoção sem continuidade só é retida quando a v2 do sujeito não está em `new`.
+  - **Dec-12 (2026-12-12):** texto com número não finito depois de `JSON.parse` é tratado como ilegível (v1 em `quarantine`, v2 em `corrupt`); nenhum valor alterado é gravado; números finitos sem mudança.
+  - **Dec-13 (2026-12-12):** números finitos que o `JSON.parse` arredonda (por exemplo, `1e-400` vira `0`) aceitos como risco 13 da seção 11.2; não são detectados. É distinto da proteção da Dec-12.
+  - **Dec-14 (2026-12-12):** versão futura tem precedência sobre a regra de número não finito; só leitura, nada gravado.
+  - **Dec-15 (2026-12-12):** `falha-gravacao-v2` volta na próxima carga em que uma gravação realmente falhar; sem gravação de teste.
+  - **Dec-16 (2026-12-12):** fechar um aviso registra todas as identidades visíveis daquele tipo.
+  - **Dec-17 (2026-12-12):** `falha-copia-v1` não aparece com `backup` `done`; a volta a um motivo já registrado (A → B → A) não o mostra de novo (risco 14), preservando a identidade da Dec-3.
+  - **Dec-18 (2026-12-12):** a v1 é convertida pela união dos mapas de chaves antigas dos módulos do app; uma chave em mais de um mapa vai para `unmapped` com o motivo `ambiguous-module`, sem escolher módulo nem duplicar o progresso.
+  - **Dec-19 (2026-12-12):** exceção numa leitura da carga leva ao modo só memória, sem gravações, sem migração do dado inacessível e com o aviso `falha-leitura-storage` (sexto tipo); nova tentativa na próxima carga.
+  - **Dec-20 (2026-12-12):** bloqueadores 1, 2, 3, 5, 6, 7, 8 e 10 da segunda auditoria independente resolvidos pelas recomendações, com a tabela de transições do plano (seção 5).
+  - **Dec-21 (2026-12-12):** com a v2 de versão futura, só aparece `versao-futura`, mesmo com a leitura da v1 em falha (exceção à Dec-19); nada é gravado nem recuperado.
+  - **Dec-22 (2026-12-12):** mudança dos mapas de módulos detectada pela conversão de `sync.v1Raw` com os mapas atuais e tratada como falta de continuidade: remoções retidas em `heldRemovals`, com aviso (aviso próprio desde a Dec-26).
+  - **Dec-23 (2026-12-12):** a Dec-19 vale para todas as leituras da sessão, inclusive a leitura de volta; qualquer exceção leva ao modo só memória até o fim da sessão.
+  - **Dec-24 (2026-12-12):** v2 com propriedades duplicadas é ilegível, copiada para `corrupt` e recuperada; o risco M3 fica restrito à v1.
+  - **Dec-25 (2026-12-12):** `falha-copia-v1` não aparece com a v1 ausente ou vazia; o registro `failed` continua.
+  - **Dec-26 (2026-12-12):** retenção causada só pela mudança dos mapas tem mensagem específica, sem afirmar que alterações da pessoa falharam. Aviso `remocoes-retidas-mapas` e campo `cause` em `heldRemovals`: *Mecanismo proposto pelo Claude, em avaliação na 5.0.*
+  - **Dec-27 (2026-12-12):** a versão futura tem precedência sobre propriedades duplicadas fora de `version`, só com `version` única na raiz.
+  - **Dec-28 (2026-12-12):** na troca de variante de `backup`, nenhum valor desconhecido é sobrescrito em silêncio; o valor anterior e a origem ficam preservados. Lista `displaced`: *Mecanismo proposto pelo Claude, em avaliação na 5.0.*
+  - **Dec-29 (2026-12-12):** riscos 15 e 16 registrados, com regras determinísticas contra perda silenciosa. Nenhum valor de `entries` muda pelos mapas (`heldRemovals` e `conflicts` `mapas`): *Mecanismo proposto pelo Claude, em avaliação na 5.0.*
+  - **Dec-30 (2026-12-12):** `version` repetida na raiz torna a v2 ilegível, sem recuperação.
+  - **Dec-31 (2026-12-12):** texto novo de `falha-leitura-storage`, verdadeiro na carga e durante a sessão.
+  - **Dec-32 (2026-12-12):** estratégia para as chaves de cópia, sem proteção de concorrência não demonstrada (risco 17). Chaves por conteúdo, até três por texto, sem gravação em chave ocupada, motivo `sem-chave-livre`: *Mecanismo proposto pelo Claude, em avaliação na 5.0.*
+  - **Dec-33 (2026-12-13):** na recuperação de uma v2 corrompida, a contagem `seq` retoma do maior número das identidades recuperadas; um aviso novo nunca é ocultado.
+  - **Dec-34 (2026-12-13):** numa descontinuidade da v1, reduções de status também ficam retidas; revisa a Dec-11 e a Q3. `conflicts` `reducao` e aviso `reducoes-retidas` (oitavo tipo): *Mecanismo proposto pelo Claude, em avaliação na 5.0.* Alcance: pendência (a) do plano.
+  - **Dec-35 (2026-12-13):** riscos 15, 16 e 17 e a ampliação do risco 12 aceitos, com consequências e limites documentados; o aceite não autoriza perda silenciosa.
+  - **Dec-36 (2026-12-13):** texto próprio de `falha-copia-v1` quando as três chaves estão ocupadas, sem prometer nova tentativa.
+  - **Dec-37 (2026-12-13):** texto de `versao-futura` mantido, conferido na carga e durante a sessão.
+  - **Requisitos acrescentados:** segurança contra interrupções; dados corrompidos preservados; conflitos rastreáveis.
 
-**Decisões do Israel (2026-12-11):**
-- **Q1:** criar e testar o resumo global derivado, sem exibi-lo na interface na A3.5.
-- **Q2:** chaves sem correspondência deixam de ser contadas e ficam preservadas em `unmapped`.
-- **Q3:** alterações feitas na v1 por um build antigo são incorporadas. Em conflito, nada é sobrescrito ou descartado em silêncio: mantém-se a v2 e registram-se o conflito e os dados da v1.
-- **Q4:** o app novo não grava na v1; a v2 é a fonte de escrita.
-- **Requisitos acrescentados:** segurança contra interrupções; preservação de dados corrompidos em formato bruto; conflitos rastreáveis e recuperáveis.
+**Propostas em avaliação (P1–P26, com o formato F1–F12, a tabela de transições TR1–TR35 e R1–R26; tarefa 5.0):**
+- **Armazenamento:**
+  - envelope em `nexlabs.progress.v2` com `entries` (`sujeito@módulo`);
+  - `sync` com `seq` e duas bases (v1 e v2);
+  - listas que só recebem itens, identificados sem data e com `seq` nos eventos;
+  - campos desconhecidos preservados;
+  - cópia da v1 não vazia em `backup-v1.<id>` (até três chaves por texto, nunca numa chave ocupada; concorrência entre abas no risco 17), conferida, com `done` definitivo e `failed` estável pelo mesmo motivo;
+  - cópias de v2 ilegível em `corrupt.<id do conteúdo>`, sem as quais a v2 nunca é sobrescrita.
+- **Gravação:**
+  - releitura e fila de operações pendentes (inclusive a carga), recalculadas em ordem sobre o estado relido;
+  - validação de forma, `written` e depois `complete`;
+  - comparação sem o campo `state`: restante igual com `written` faz só o W5;
+  - identidades em JSON canônico (chaves em ordem lexicográfica, sem espaços) e identificador de conteúdo FNV-1a sobre os bytes UTF-8;
+  - v2 corrompida com cópia falha: tela com a migração da v1 só em memória, e a cópia da v1 continua sendo tentada;
+  - uma v2 `written` válida é a entrada da recuperação;
+  - fechar um aviso é uma operação do protocolo;
+  - horário injetado; carga sem novidade não grava;
+  - exceção em qualquer leitura do armazenamento: modo só memória sem gravações até o fim da sessão (Dec-19, Dec-23), com precedência da versão futura (Dec-21);
+  - v2 com propriedades duplicadas tratada como ilegível (Dec-24).
+- **Sincronização:** três vias com duas bases, sem registro quando a v1 alcança a v2. Remoções só com continuidade, em que legível é `readable` ou `empty`; sem continuidade, ficam em `heldRemovals` quando a v2 ainda tem o item (P17-a).
+- **Formato JSON (F1–F12, plano, seção 3.1):** nomes, tipos e identidades de cada registro; motivos de `unmapped` em vocabulário fechado (`sem-correspondencia`, `ambiguous-module`, `valor-new`, `valor-invalido`); `v1Key` pela F12; envelope gravado em JSON canônico; `at` em todos os itens; fusão no mapa como `conflicts` do tipo `merge`; vocabulários fechados na versão 2, e ampliação só com `version` maior que 2.
+- **Interface:** mesma forma para os componentes; diferenças D1–D9 declaradas (D1–D6 medidas, salvo o caso de número não finito da D5; D7 e D8 sem comportamento legado; D9 e esse caso identificados pela leitura do código e medidos na R19, na 5.1b); oito tipos de aviso com persistência por tipo.
+- **Código:** funções puras em `src/progress/`, sem dependência nova, sem nome de domínio e só com sintaxe que o Node 22 remove.
 
-**Propostas principais, em avaliação:**
-- **Armazenamento:** envelope versionado em `nexlabs.progress.v2`, com `entries` (`sujeito@módulo`) e listas que só recebem itens: `unmapped`, `quarantine`, `conflicts` e `incorporated`. Cópia única da v1 em `nexlabs.progress.v2.backup-v1`; uma v2 ilegível vai para `nexlabs.progress.v2.corrupt.<data>`.
-- **Gravação segura:** backup da v1, cálculo puro, validação, gravação em estado `written` e só depois `complete`. Nova tentativa automática depois de uma interrupção.
-- **Alterações na v1:** detectadas pelo texto da última sincronização e incorporadas por comparação em três vias (base, v1, v2).
-- **Interface:** com a mesma forma para os componentes, por uma camada de tradução entre id exibido e sujeito. Adaptador, fotografia e catálogo sem mudança.
-- **Código:** funções puras em `src/progress/`, sem dependência nova e sem nome de domínio.
+**Riscos aceitos (Dec-7):** listados no plano, seção 11.2, com as consequências. Ficam separados das proteções especificadas (11.1) e dos comportamentos não suportados (11.3). O risco 12 (crescimento dos registros históricos) foi aceito e incluído na seção 11.2 (Dec-10), e os riscos 13 (números finitos arredondados, Dec-13) e 14 (`falha-copia-v1` em A → B → A, Dec-17), também. O risco M3 (chaves duplicadas) passou a valer só para a v1 (Dec-24). Os riscos 15 e 16 (efeitos da mudança dos mapas, Dec-29) e 17 (concorrência nas chaves de cópia, Dec-32) foram aceitos pelo Israel, com a ampliação do risco 12 (Dec-35). Compactar ou excluir registros automaticamente não é suportado (11.3).
 
 ## Risks / Trade-offs
 

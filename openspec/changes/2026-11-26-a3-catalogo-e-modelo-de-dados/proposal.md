@@ -6,7 +6,7 @@ O conhecimento do NEXLABS está escrito dentro do código do M01 (`src/content/`
 
 ## What Changes
 
-A A3 tem cinco etapas, cada uma com aprovação própria. **Só a A3.1 está autorizada.**
+A A3 tem cinco etapas, cada uma com aprovação própria. **Cada etapa só começa com autorização própria; a situação atual de cada uma está em `tasks.md`.** (Na proposta original, só a A3.1 estava autorizada.)
 
 - **A3.1 (esta entrega)**: contratos JSON (JSON Schema) de todos os arquivos do catálogo, vocabulários controlados, registro de ids, validador e testes de mutação, de não bloqueio e de pendência. A pasta `knowledge/` nasce só com vocabulários e arquivos de dados vazios.
 - A3.2: tabela de classificação dos 95 nós do M01 e homônimos, para aprovação; depois, extração do M01.
@@ -21,7 +21,7 @@ Fora do escopo da A3.1: migrar qualquer dado do M01; alterar a interface ou o co
 ### New Capabilities
 - `catalogo-conhecimento`: contratos dos arquivos do catálogo, vocabulários, identificadores, quatro dimensões, evidências, estrutura local dos módulos, mapa de chaves antigas, detecção de duplicação e o validador que garante tudo isso.
 
-- `progresso` *(acrescentada em 2026-12-11, A3.5, em avaliação)*: progresso contextual por sujeito e módulo em `nexlabs.progress.v2`, resumo global derivado, migração da v1 sem gravar nela, gravação segura, dados corrompidos preservados e conflitos rastreáveis.
+- `progresso` *(acrescentada em 2026-12-11, A3.5, em avaliação)*: progresso contextual por sujeito e módulo em `nexlabs.progress.v2`, resumo global derivado, migração da v1 sem gravar nela, gravação segura e retomável com fila de operações pendentes, várias abas sem perda de registros, dados corrompidos preservados, envelope de versão futura só leitura, remoções só com continuidade da v1, conflitos rastreáveis, falha de leitura do armazenamento sem gravações e oito tipos de aviso visível.
 
 ### Modified Capabilities
 
