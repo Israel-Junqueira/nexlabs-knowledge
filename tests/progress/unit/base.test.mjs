@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import { canonical, contentId, scan, hasDuplicate } from '../../../src/progress/json.ts'
 import { classifyV1, classifyV2, LIMIT, validNoticeIdentity } from '../../../src/progress/classify.ts'
 import { buildMaps, convert } from '../../../src/progress/convert.ts'
-import { migrate, readV1 } from '../../../src/progress/reconcile.ts'
+import { migrate, quarantineId, readV1 } from '../../../src/progress/reconcile.ts'
+import { copyNoticeId } from '../../../src/progress/backup.ts'
 import { identity } from '../../../src/progress/items.ts'
 import { legacyModule, m01, T0, X1 } from './helpers.mjs'
 
@@ -191,4 +192,21 @@ test('migração com recuperação: seq = maior + 1; no limite, aviso da v1 só 
   assert.equal(l.env.notices.length, 0)
   assert.equal(l.env.quarantine.length, 1)
   assert.ok(l.memIllegibleV1)
+})
+
+test('M-4/F6, F13: identidade fechada não canônica não reserva identificador', () => {
+  const maps = buildMaps([X1])
+  const cid = contentId('{quebrado')
+  const loose = `{"type":"dados-ilegiveis","source":"v1","seq":0,"contentId":"${cid}"}` // propriedades fora de ordem
+  const env = migrate(readV1('{quebrado'), maps, T0, null).env
+  env.quarantine.length = 0
+  env.notices.length = 0
+  env.dismissedNotices.push(loose)
+  assert.equal(quarantineId(env, '{quebrado').id, cid)
+  const raw = '{"alpha":"learning"}'
+  const cc = contentId(raw)
+  env.dismissedNotices.push(`{"type":"falha-copia-v1","reason":"QuotaExceededError","contentId":"${cc}"}`)
+  assert.equal(copyNoticeId(env, raw), cc)
+  env.dismissedNotices.push(canonical({ contentId: cc, reason: 'QuotaExceededError', type: 'falha-copia-v1' }))
+  assert.equal(copyNoticeId(env, raw), cc + '-2')
 })

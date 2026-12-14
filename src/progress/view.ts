@@ -7,6 +7,8 @@ import type { JsonObject, Mastery, MasteryOrNew, ProgressModule } from './types.
  * exibido já é o sujeito. Devolve id exibido → `sujeito@módulo` só para itens exibidos.
  */
 export function displayToEntry(module: ProgressModule): Map<string, string> {
+  // Limitação latente (M-5 da auditoria): com duas chaves antigas para o mesmo sujeito, vale a última do mapa,
+  // não o id exibido. Não ocorre hoje: o mapa do único módulo com `legacyId` é um para um.
   const m = new Map<string, string>()
   if (module.legacy) {
     const bySubject = new Map(module.legacy.map((e) => [e.target, e.legacyKey]))

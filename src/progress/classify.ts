@@ -1,4 +1,4 @@
-import { hasDuplicate, hasNonFinite, named, own, scan, toValue, tryParse } from './json.ts'
+import { canonical, hasDuplicate, hasNonFinite, named, own, scan, toValue, tryParse } from './json.ts'
 import type { Json, JsonObject, V1Status } from './types.ts'
 
 /** `Number.MAX_SAFE_INTEGER - 1` (Dec-46). */
@@ -14,12 +14,20 @@ export function isPlainObject(v: unknown): v is JsonObject {
   return v !== null && typeof v === 'object' && !Array.isArray(v)
 }
 
-/** Classificação da v1 (P9). Nunca lança erro. */
+/**
+ * Classificação da v1 (P9). Nunca lança erro. M-3: um texto que não pode ser analisado por inteiro (por exemplo,
+ * aninhamento além da pilha) é `unreadable`: vai inteiro para `quarantine`, e a v1 nunca é alterada.
+ */
 export function classifyV1(raw: string | null): { status: V1Status; value: JsonObject | null } {
   if (raw === null) return { status: 'absent', value: null }
-  const p = tryParse(raw)
-  if (!p.ok || !isPlainObject(p.value) || hasNonFinite(p.value)) return { status: 'unreadable', value: null }
-  return { status: Object.keys(p.value).length === 0 ? 'empty' : 'readable', value: p.value }
+  try {
+    const p = tryParse(raw)
+    if (!p.ok || !isPlainObject(p.value) || hasNonFinite(p.value)) return { status: 'unreadable', value: null }
+    canonical(p.value) // o valor precisa poder ser gravado em `unmapped`
+    return { status: Object.keys(p.value).length === 0 ? 'empty' : 'readable', value: p.value }
+  } catch {
+    return { status: 'unreadable', value: null }
+  }
 }
 
 export type V2Class =
@@ -37,9 +45,35 @@ export interface Recovery {
 
 const NO_RECOVERY: Recovery = { dismissed: [], max: null }
 
-/** Classificação da v2 (P9, Dec-12, Dec-14, Dec-24, Dec-27, Dec-30). Nunca lança erro. */
+/**
+ * Classificação da v2 (P9, Dec-12, Dec-14, Dec-24, Dec-27, Dec-30). Nunca lança erro. M-3 (interpretação
+ * conservadora): um texto que não pode ser analisado por inteiro não é dado como válido. Se o `JSON.parse` o lê
+ * como objeto com `version` inteiro maior que 2, é versão futura e nunca é gravado (Dec-5); senão é inválido, e
+ * a P21 só permite sobrescrevê-lo depois da cópia `corrupt` idêntica e conferida.
+ */
 export function classifyV2(raw: string | null): V2Class {
   if (raw === null) return { kind: 'absent' }
+  try {
+    return classifyV2Text(raw)
+  } catch {
+    const p = tryParse(raw)
+    if (p.ok && isPlainObject(p.value)) {
+      const v = p.value.version
+      if (typeof v === 'number' && Number.isInteger(v) && v > 2) {
+        let entries: JsonObject | null = null
+        try {
+          entries = isEntryMap(p.value.entries) ? (p.value.entries as JsonObject) : null
+        } catch {
+          entries = null
+        }
+        return { kind: 'future', entries }
+      }
+    }
+    return { kind: 'invalid', recovery: NO_RECOVERY }
+  }
+}
+
+function classifyV2Text(raw: string): V2Class {
   const tree = scan(raw)
   if (!tree) return { kind: 'invalid', recovery: NO_RECOVERY }
   if (tree.t === 'obj') {
@@ -54,7 +88,10 @@ export function classifyV2(raw: string | null): V2Class {
   } else return { kind: 'invalid', recovery: NO_RECOVERY }
   const dup = hasDuplicate(tree)
   const p = tryParse(raw)
-  if (!dup && p.ok && !hasNonFinite(p.value) && isValidEnvelope(p.value)) return { kind: 'valid', env: p.value as JsonObject }
+  if (!dup && p.ok && !hasNonFinite(p.value) && isValidEnvelope(p.value)) {
+    canonical(p.value) // o envelope precisa poder ser regravado
+    return { kind: 'valid', env: p.value as JsonObject }
+  }
   return { kind: 'invalid', recovery: recover(tree) }
 }
 

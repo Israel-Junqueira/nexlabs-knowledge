@@ -177,8 +177,10 @@ export function scan(text: string): JsonNode | null {
     const root = value()
     ws()
     return i === n ? root : null
-  } catch {
-    return null
+  } catch (e) {
+    // texto inválido: null; outra exceção (profundidade além da pilha) sobe para a classificação (M-3)
+    if (e instanceof SyntaxError) return null
+    throw e
   }
 }
 

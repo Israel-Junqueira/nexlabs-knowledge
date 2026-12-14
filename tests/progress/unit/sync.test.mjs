@@ -232,3 +232,24 @@ test('R2: números finitos em unmapped com valor-invalido; não finitos em qualq
     assert.equal(e.notices[0].type, 'dados-ilegiveis')
   }
 })
+
+/** F11: os itens novos de cada lista estão em ordem crescente do texto da identidade. */
+function assertFreshSorted(before, after) {
+  for (const l of ['unmapped', 'quarantine', 'conflicts', 'incorporated', 'heldRemovals', 'notices', 'displaced']) {
+    const fresh = after[l].slice(before ? before[l].length : 0).map((i) => identity(l, i))
+    assert.deepEqual(fresh, [...fresh].sort(), l)
+  }
+}
+
+test('I-5/F11: merge e sync criados na mesma carga entram juntos, em ordem de identidade', () => {
+  const x = legacyModule('x1', [['alpha', 'demo:alpha'], ['alpha-old', 'demo:alpha'], ['beta', 'demo:beta']])
+  const mx = buildMaps([x])
+  let env = migrate(readV1('{"alpha":"learning","beta":"learning"}'), mx, T0, null).env
+  env.entries['demo:beta@x1'] = 'mastered' // clique na v2
+  const before = JSON.parse(JSON.stringify(env))
+  env = reconcile(env, readV1('{"alpha":"learning","alpha-old":"mastered","beta":"new"}'), mx, T1).env
+  const kinds = env.conflicts.slice(before.conflicts.length).map((c) => c.kind)
+  assert.deepEqual(kinds.sort(), ['merge', 'sync'])
+  assertFreshSorted(before, env)
+  assert.equal(env.conflicts.at(-2).kind, 'sync') // '{"b1"' < '{"entryKey"'
+})

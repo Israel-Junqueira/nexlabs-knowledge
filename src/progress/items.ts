@@ -1,5 +1,5 @@
 import { canonical, own, put } from './json.ts'
-import type { ListName } from './classify.ts'
+import { LISTS, type ListName } from './classify.ts'
 import type { Json, JsonObject } from './types.ts'
 
 /** Campos de identidade por lista e variante (seção 3.1, P19). `at` nunca entra. */
@@ -59,4 +59,28 @@ export function addDismissed(env: JsonObject, ids: readonly string[]): number {
   const fresh = [...new Set(ids)].filter((i) => !arr.includes(i)).sort()
   arr.push(...fresh)
   return fresh.length
+}
+
+export type Lengths = Record<ListName, number>
+
+/** Tamanho de cada lista no início de uma operação (zeros sem envelope). */
+export function listLengths(env: JsonObject | null): Lengths {
+  const out = {} as Lengths
+  for (const l of LISTS) out[l] = env && Array.isArray(env[l]) ? (env[l] as JsonObject[]).length : 0
+  return out
+}
+
+/**
+ * F11: os itens criados na mesma operação entram em ordem crescente do texto da identidade, todos juntos,
+ * mesmo quando vieram de etapas diferentes; os existentes (até `base`) não mudam de posição (I-5).
+ */
+export function orderFresh(env: JsonObject, base: Lengths): void {
+  for (const l of LISTS) {
+    const arr = env[l]
+    if (!Array.isArray(arr)) continue
+    const tail = (arr as JsonObject[]).splice(base[l])
+    const keyed = tail.map((item) => [identity(l, item), item] as const)
+    keyed.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+    for (const [, item] of keyed) (arr as JsonObject[]).push(item)
+  }
 }

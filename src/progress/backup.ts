@@ -1,3 +1,4 @@
+import { validNoticeIdentity } from './classify.ts'
 import { addItems } from './items.ts'
 import { canonical, contentId, own, put } from './json.ts'
 import type { BackupReason, Json, JsonObject } from './types.ts'
@@ -46,6 +47,8 @@ export function copyNoticeId(env: JsonObject, raw: string): string {
   const used = new Set(items.map((n) => n.contentId as string))
   const reserved = new Set<string>()
   for (const d of env.dismissedNotices as string[]) {
+    // só uma identidade válida da seção 3.1 reserva um identificador (F13, Dec-52; M-4)
+    if (validNoticeIdentity(d) === null) continue
     try {
       const o = JSON.parse(d)
       if (o && o.type === 'falha-copia-v1' && typeof o.contentId === 'string' && !used.has(o.contentId)) reserved.add(o.contentId)

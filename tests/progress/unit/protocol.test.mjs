@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import { load, setStatus, dismiss } from '../../../src/progress/session.ts'
 import { visibleNotices } from '../../../src/progress/notices.ts'
 import { canonical, contentId } from '../../../src/progress/json.ts'
-import { LIMIT } from '../../../src/progress/classify.ts'
+import { classifyV1, classifyV2, LIMIT } from '../../../src/progress/classify.ts'
+import { identity } from '../../../src/progress/items.ts'
 import { memStorage, err, T0, T1, T2, T3, X1, v2 } from './helpers.mjs'
 
 const MODS = [X1]
@@ -318,4 +319,47 @@ test('M-2: exceção na leitura de volta da W4 da carga → a visão é o envelo
   assert.equal(s.env.backup.status, 'failed')
   assert.equal(s.env.entries['demo:alpha@x1'], 'learning')
   assert.equal(st.sets().filter((k) => k === V2).length, 1)
+})
+
+test('I-5/F11 na sessão: avisos da v1, da v2 e da cópia criados na mesma carga em ordem de identidade', () => {
+  const st = memStorage({ [V1]: '{x', [V2]: BAD })
+  st.fail.set = (k) => (k.includes('backup-v1') ? err('QuotaExceededError') : null)
+  load(st, MODS, T0)
+  const ids = v2(st).notices.map((n) => identity('notices', n))
+  assert.equal(ids.length, 3)
+  assert.deepEqual(ids, [...ids].sort())
+})
+
+const deep = (n) => '['.repeat(n) + ']'.repeat(n)
+
+test('M-3/P9: classificação nunca lança; v1 profunda é ilegível e vai inteira para quarantine', () => {
+  const raw = '{"alpha":' + deep(200000) + '}'
+  assert.equal(classifyV1(raw).status, 'unreadable')
+  const st = memStorage({ [V1]: raw })
+  const s = load(st, MODS, T0)
+  assert.equal(v2(st).quarantine[0].raw, raw)
+  assert.deepEqual(types(s), ['dados-ilegiveis'])
+  assert.equal(st.data.get(V1), raw)
+})
+
+test('M-3: v2 válida com campo desconhecido profundo demais → inválida, copiada idêntica antes de ser refeita', () => {
+  const st0 = memStorage({ [V1]: '{"alpha":"learning"}' })
+  load(st0, MODS, T0)
+  const text = st0.data.get(V2).replace('"version":2', '"version":2,"x":' + deep(60000))
+  assert.equal(classifyV2(text).kind, 'invalid')
+  const st = memStorage({ [V1]: '{"alpha":"learning"}', [V2]: text })
+  const s = load(st, MODS, T1)
+  assert.equal(st.data.get(`nexlabs.progress.v2.corrupt.${contentId(text)}`), text)
+  assert.ok(!types(s).includes('falha-leitura-storage'))
+  assert.equal(v2(st).entries['demo:alpha@x1'], 'learning')
+})
+
+test('M-3/Dec-5: versão futura profunda demais continua versão futura, sem nenhuma gravação', () => {
+  const text = '{"version":3,"entries":{"demo:alpha@x1":"mastered"},"x":' + deep(60000) + '}'
+  assert.equal(classifyV2(text).kind, 'future')
+  const st = memStorage({ [V1]: '{"alpha":"learning"}', [V2]: text })
+  const s = load(st, MODS, T0)
+  assert.deepEqual(st.sets(), [])
+  assert.deepEqual(types(s), ['versao-futura'])
+  assert.equal(s.env.entries['demo:alpha@x1'], 'mastered')
 })

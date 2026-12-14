@@ -1,6 +1,6 @@
-import { classifyV1, LIMIT, type Recovery } from './classify.ts'
+import { classifyV1, LIMIT, validNoticeIdentity, type Recovery } from './classify.ts'
 import { convert, rank, smallestKeyFor, smallestRawKeyFor, type Conversion, type LegacyMaps } from './convert.ts'
-import { addItems, identity } from './items.ts'
+import { addItems, identity, listLengths, orderFresh } from './items.ts'
 import { canonical, clone, contentId, own, put } from './json.ts'
 import type { JsonObject, Mastery, MasteryOrNew, V1Status } from './types.ts'
 
@@ -61,6 +61,8 @@ export function quarantineId(env: JsonObject, raw: string): { id: string; exists
   const used = new Set(items.map((q) => q.contentId as string))
   const reserved = new Set<string>()
   for (const d of env.dismissedNotices as string[]) {
+    // só uma identidade válida da seção 3.1 reserva um identificador (F6, Dec-56; M-4)
+    if (validNoticeIdentity(d) === null) continue
     try {
       const o = JSON.parse(d)
       if (o && o.type === 'dados-ilegiveis' && o.source === 'v1' && typeof o.contentId === 'string' && !used.has(o.contentId)) reserved.add(o.contentId)
@@ -97,6 +99,12 @@ function copyMap(o: Record<string, unknown>): JsonObject {
 
 /** Migração inicial (P15, TR25 a TR27). */
 export function migrate(v1: V1Read, maps: LegacyMaps, now: string, recovery: Recovery | null): ReconcileResult {
+  const res = migrateOp(v1, maps, now, recovery)
+  orderFresh(res.env, listLengths(null))
+  return res
+}
+
+function migrateOp(v1: V1Read, maps: LegacyMaps, now: string, recovery: Recovery | null): ReconcileResult {
   const seq = initialSeq(recovery)
   const env = emptyEnvelope(seq, recovery ? recovery.dismissed : [])
   const atLimit = recovery !== null && recovery.max !== null && recovery.max >= LIMIT
@@ -207,6 +215,12 @@ function union(a: JsonObject, b: JsonObject): string[] {
  * Devolve um envelope novo; o de entrada não é alterado.
  */
 export function reconcile(input: JsonObject, v1: V1Read, maps: LegacyMaps, now: string): ReconcileResult {
+  const res = reconcileOp(input, v1, maps, now)
+  orderFresh(res.env, listLengths(input))
+  return res
+}
+
+function reconcileOp(input: JsonObject, v1: V1Read, maps: LegacyMaps, now: string): ReconcileResult {
   const env = clone(input)
   const sync = env.sync as JsonObject
   const prevStatus = sync.v1Status as V1Status

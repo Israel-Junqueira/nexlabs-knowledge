@@ -1,7 +1,7 @@
 import { applyBackup, copyNoticeId, reasonOf, type BackupOutcome } from './backup.ts'
 import { classifyV2, isValidEnvelope, KEY_V1, KEY_V2, LIMIT, LISTS, PREFIX_BACKUP, PREFIX_CORRUPT, PREFIX_HELD, type Recovery } from './classify.ts'
 import { buildMaps, type LegacyMaps } from './convert.ts'
-import { addDismissed, addItems, identity } from './items.ts'
+import { addDismissed, addItems, identity, listLengths, orderFresh } from './items.ts'
 import { canonical, clone, contentId, put } from './json.ts'
 import { migrate, readV1, reconcile, type ReconcileResult, type V1Read } from './reconcile.ts'
 import type { JsonObject, MasteryOrNew, NoticeType, ProgressModule, ProgressStorage } from './types.ts'
@@ -355,6 +355,7 @@ function runLoad(s: Session, r: LoadReads, plan: LoadPlan, now: string): void {
     const env = applyReconcile(s, res)
     if (v2Notice) addItems(env, 'notices', [{ contentId: v2Notice, source: 'v2', type: 'dados-ilegiveis' }], now)
     applyBackup(env, outcome, v1NonEmpty(r.v1), now)
+    orderFresh(env, listLengths(start)) // F11: a carga é uma operação
     s.env = env
     computed = true
     finishWrite(s, start, env, { kind: 'load' })
@@ -375,6 +376,7 @@ function memCorrupt(s: Session, r: LoadReads, id: string, outcome: BackupOutcome
   addMemIllegible(s, canonical({ contentId: id, source: 'v2', type: 'dados-ilegiveis' }))
   s.env = applyReconcile(s, migrate(r.v1!, s.maps, now, null))
   applyBackup(s.env, outcome, v1NonEmpty(r.v1), now)
+  orderFresh(s.env, listLengths(null))
   s.queue = [{ kind: 'load' }]
 }
 
@@ -521,8 +523,10 @@ function runOp(s: Session, op: Op, now: string): void {
     let env: JsonObject | null = start ? clone(start) : null
     for (const o of ops) {
       if (o.kind === 'load') {
+        const base = listLengths(env)
         env = redoLoad(s, env, recovery, now)
         if (v2Notice) addItems(env, 'notices', [{ contentId: v2Notice, source: 'v2', type: 'dados-ilegiveis' }], now)
+        orderFresh(env, base) // F11: a carga refeita é uma operação
       } else {
         if (!env) env = redoLoad(s, null, recovery, now)
         applyMemory(env, o)
