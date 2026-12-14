@@ -233,3 +233,89 @@ test('R13 (a): a mesma v2 ilegível em cinco cargas → uma única chave corrupt
   }
   assert.equal([...st.data.keys()].filter((k) => k.includes('.corrupt.')).length, 1)
 })
+
+/** Troca o texto da v2 logo antes da n-ésima leitura dela (simula outra aba entre L e a W1). */
+function swapV2Before(st, n, text) {
+  const real = st.getItem.bind(st)
+  let reads = 0
+  st.getItem = (k) => {
+    if (k === V2 && ++reads === n) {
+      if (text === null) st.data.delete(V2)
+      else st.data.set(V2, text)
+    }
+    return real(k)
+  }
+}
+
+test('I-1/P21: v2 que fica ilegível entre L e a W1 da carga → cópia corrupt conferida antes de gravar a v2', () => {
+  const st = memStorage({ [V1]: '{"alpha":"learning"}' })
+  load(st, MODS, T0)
+  st.data.set(V1, '{"alpha":"mastered"}')
+  st.log.length = 0
+  swapV2Before(st, 2, BAD)
+  const s = load(st, MODS, T1)
+  const ck = `nexlabs.progress.v2.corrupt.${contentId(BAD)}`
+  assert.equal(st.data.get(ck), BAD)
+  const sets = st.sets()
+  assert.ok(sets.indexOf(ck) >= 0 && sets.indexOf(ck) < sets.indexOf(V2), sets.join(' '))
+  const env = v2(st)
+  assert.equal(env.entries['demo:alpha@x1'], 'mastered')
+  assert.ok(env.notices.some((n) => n.type === 'dados-ilegiveis' && n.source === 'v2' && n.contentId === contentId(BAD)))
+  assert.deepEqual(types(s), ['dados-ilegiveis'])
+})
+
+test('I-1/TR8: na mesma situação, com a cópia corrupt falhando → a v2 ilegível fica intacta, modo só memória', () => {
+  const st = memStorage({ [V1]: '{"alpha":"learning"}' })
+  load(st, MODS, T0)
+  st.data.set(V1, '{"alpha":"mastered"}')
+  st.fail.set = (k) => (k.includes('.corrupt.') ? err('QuotaExceededError') : null)
+  st.log.length = 0
+  swapV2Before(st, 2, BAD)
+  const s = load(st, MODS, T1)
+  assert.equal(st.data.get(V2), BAD)
+  assert.ok(!st.sets().includes(V2))
+  assert.equal(s.mode, 'mem-corrupt')
+  assert.deepEqual(types(s), ['falha-gravacao-v2', 'dados-ilegiveis'])
+  assert.equal(s.env.entries['demo:alpha@x1'], 'mastered')
+  // a cópia passa a funcionar: a operação seguinte copia e refaz a v2
+  st.fail.set = () => null
+  setStatus(s, 'demo:beta@x1', 'learning', T2)
+  assert.equal(st.data.get(`nexlabs.progress.v2.corrupt.${contentId(BAD)}`), BAD)
+  assert.equal(v2(st).entries['demo:beta@x1'], 'learning')
+})
+
+test('I-1/TR15: v2 apagada entre L e a W1 → migração; trocada por versão futura → nenhuma gravação', () => {
+  let st = memStorage({ [V1]: '{"alpha":"learning"}' })
+  load(st, MODS, T0)
+  st.data.set(V1, '{"alpha":"mastered"}')
+  swapV2Before(st, 2, null)
+  load(st, MODS, T1)
+  assert.equal(v2(st).entries['demo:alpha@x1'], 'mastered')
+  assert.equal(v2(st).sync.seq, 0)
+
+  st = memStorage({ [V1]: '{"alpha":"learning"}' })
+  load(st, MODS, T0)
+  st.data.set(V1, '{"alpha":"mastered"}')
+  st.log.length = 0
+  const fut = '{"version":3,"entries":{"demo:gamma@x1":"learning"}}'
+  swapV2Before(st, 2, fut)
+  const s = load(st, MODS, T1)
+  assert.deepEqual(st.sets(), [])
+  assert.equal(st.data.get(V2), fut)
+  assert.deepEqual(types(s), ['versao-futura'])
+})
+
+test('M-2: exceção na leitura de volta da W4 da carga → a visão é o envelope calculado, com os avisos da carga', () => {
+  const st = memStorage({ [V1]: '{"alpha":"learning"}', [V2]: BAD })
+  st.fail.set = (k) => (k.includes('backup-v1') ? err('QuotaExceededError') : null)
+  let wrote = false
+  st.afterSet = (k) => {
+    if (k === V2) wrote = true
+  }
+  st.fail.get = (k) => (wrote && k === V2 ? err('SecurityError') : null)
+  const s = load(st, MODS, T0)
+  assert.deepEqual(types(s), ['falha-leitura-storage', 'dados-ilegiveis', 'falha-copia-v1'])
+  assert.equal(s.env.backup.status, 'failed')
+  assert.equal(s.env.entries['demo:alpha@x1'], 'learning')
+  assert.equal(st.sets().filter((k) => k === V2).length, 1)
+})

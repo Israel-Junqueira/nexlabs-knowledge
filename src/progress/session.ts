@@ -243,13 +243,15 @@ export function load(storage: ProgressStorage, modules: readonly ProgressModule[
   const r: LoadReads = { v1: null, v1Failed: false, v2Raw: null, v2Failed: false, v2: null }
   try {
     r.v1 = readV1(read(s, KEY_V1))
-  } catch {
+  } catch (e) {
+    if (!(e instanceof ReadError)) throw e
     r.v1Failed = true
   }
   try {
     r.v2Raw = read(s, KEY_V2)
     r.v2 = classifyV2(r.v2Raw)
-  } catch {
+  } catch (e) {
+    if (!(e instanceof ReadError)) throw e
     r.v2Failed = true
   }
   // TR3: a versão futura tem precedência (Dec-14, Dec-21).
@@ -273,7 +275,8 @@ export function load(storage: ProgressStorage, modules: readonly ProgressModule[
     if (needBackup) slots = readBackupSlots(s, r.v1!.raw!)
     if (r.v2!.kind === 'invalid') corrupt = findCorruptSlot(s, r.v2Raw!)
     if (heldConditions(r)) held = readHeld(s, r.v1!.raw!)
-  } catch {
+  } catch (e) {
+    if (!(e instanceof ReadError)) throw e
     enterReadFail(s)
     s.env = readFailView(s, r, now)
     return s
@@ -293,6 +296,8 @@ function runLoad(s: Session, r: LoadReads, plan: LoadPlan, now: string): void {
   let recovery: Recovery | null = null
   let v2Notice: string | null = null
   let pre: ReconcileResult | null = null
+  let computed = false
+  let outcome: BackupOutcome = { kind: 'none' }
   try {
     // G1
     if (plan.corrupt) {
@@ -302,18 +307,12 @@ function runLoad(s: Session, r: LoadReads, plan: LoadPlan, now: string): void {
         v2Notice = plan.corrupt.id
       } else {
         // TR8: modo só memória; a cópia da v1 continua (N15).
-        s.mode = 'mem-corrupt'
-        s.writeFailed = true
-        s.memIllegible.push(canonical({ contentId: plan.corrupt.id, source: 'v2', type: 'dados-ilegiveis' }))
         let outcome: BackupOutcome = { kind: 'none' }
         if (plan.slots) {
           s.copyAttempted = true
           outcome = attemptBackup(s, plan.slots)
         }
-        const env = migrate(r.v1!, s.maps, now, null)
-        s.env = applyReconcile(s, env)
-        applyBackup(s.env, outcome, v1NonEmpty(r.v1), now)
-        s.queue = [{ kind: 'load' }]
+        memCorrupt(s, r, plan.corrupt.id, outcome, now)
         return
       }
     }
@@ -322,52 +321,64 @@ function runLoad(s: Session, r: LoadReads, plan: LoadPlan, now: string): void {
     // G2
     if (plan.held) s.heldNotice = attemptHeld(s, plan.held, pre !== null && pre.limitNotice)
     // G3
-    let outcome: BackupOutcome = { kind: 'none' }
     if (plan.slots) {
       s.copyAttempted = true
       outcome = attemptBackup(s, plan.slots)
     }
-    // C: W1, W2, W3; G4, G5
-    const start = r.v2!.kind === 'valid' ? r.v2!.env : null
-    commit(s, start, r.v2Raw, (env0) => {
-      let res: ReconcileResult
-      if (env0) res = reconcile(env0, r.v1!, s.maps, now)
-      else res = migrate(r.v1!, s.maps, now, recovery)
-      const env = applyReconcile(s, res)
-      if (v2Notice) addItems(env, 'notices', [{ contentId: v2Notice, source: 'v2', type: 'dados-ilegiveis' }], now)
-      applyBackup(env, outcome, v1NonEmpty(r.v1), now)
-      return env
-    }, { kind: 'load' })
+    // C: W1 (com a TR15: v2 mudada de classe desde L), W2, W3; G4, G5
+    const raw = read(s, KEY_V2)
+    let start: JsonObject | null = r.v2!.kind === 'valid' ? r.v2!.env : null
+    if (raw !== r.v2Raw) {
+      const c = classifyV2(raw)
+      if (c.kind === 'future') {
+        s.mode = 'future'
+        s.writeFailed = false
+        s.env = { entries: c.entries ?? {} }
+        return
+      }
+      if (c.kind === 'invalid') {
+        // P21: uma v2 ilegível só é sobrescrita depois da cópia conferida (TR15 → TR7 ou TR8).
+        const slot = findCorruptSlot(s, raw!)
+        if (!writeCorrupt(s, slot, raw!)) {
+          memCorrupt(s, r, slot.id, outcome, now)
+          return
+        }
+        recovery = c.recovery
+        v2Notice = slot.id
+        start = null
+      } else start = c.kind === 'valid' ? c.env : null // ausente: migração (TR15 → TR4)
+    }
+    let res: ReconcileResult
+    if (start) res = reconcile(clone(start), r.v1!, s.maps, now)
+    else res = migrate(r.v1!, s.maps, now, recovery)
+    const env = applyReconcile(s, res)
+    if (v2Notice) addItems(env, 'notices', [{ contentId: v2Notice, source: 'v2', type: 'dados-ilegiveis' }], now)
+    applyBackup(env, outcome, v1NonEmpty(r.v1), now)
+    s.env = env
+    computed = true
+    finishWrite(s, start, env, { kind: 'load' })
   } catch (e) {
     if (!(e instanceof ReadError)) throw e
     enterReadFail(s)
-    // TR34 na carga: a visão é a reconciliação calculada em memória, da v2 válida ou da recuperação.
-    s.env = applyReconcile(s, pre ?? migrate(r.v1!, s.maps, now, recovery))
+    // TR34 na carga. Com o envelope já calculado (exceção numa leitura de volta da W4 ou da W5), a visão é ele,
+    // com os avisos da carga (M-2: interpretação conservadora, nada some da tela). Antes disso, a reconciliação
+    // calculada em memória, da v2 válida ou da recuperação.
+    if (!computed) s.env = applyReconcile(s, pre ?? migrate(r.v1!, s.maps, now, recovery))
   }
 }
 
-/**
- * Protocolo P10 a partir da W1: relê a v2, calcula o envelope com `compute`, valida e grava W4 e W5.
- * Lança ReadError numa exceção de leitura (TR34).
- */
-function commit(s: Session, expected: JsonObject | null, expectedRaw: string | null, compute: (start: JsonObject | null) => JsonObject, op: Op): void {
-  // W1
-  const raw = read(s, KEY_V2)
-  let start: JsonObject | null
-  if (raw === expectedRaw) start = expected
-  else {
-    const c = classifyV2(raw)
-    if (c.kind === 'future') {
-      s.mode = 'future'
-      s.writeFailed = false
-      s.env = { entries: c.entries ?? {} }
-      return
-    }
-    start = c.kind === 'valid' ? c.env : null
-  }
-  const env = compute(start ? clone(start) : null)
-  s.env = env
-  finishWrite(s, start, env, op)
+/** TR8: cópia `corrupt` falhou. Modo só memória, visão da migração da v1, carga na fila (N11, N15). */
+function memCorrupt(s: Session, r: LoadReads, id: string, outcome: BackupOutcome, now: string): void {
+  s.mode = 'mem-corrupt'
+  s.writeFailed = true
+  addMemIllegible(s, canonical({ contentId: id, source: 'v2', type: 'dados-ilegiveis' }))
+  s.env = applyReconcile(s, migrate(r.v1!, s.maps, now, null))
+  applyBackup(s.env, outcome, v1NonEmpty(r.v1), now)
+  s.queue = [{ kind: 'load' }]
+}
+
+function addMemIllegible(s: Session, id: string): void {
+  if (!s.memIllegible.includes(id)) s.memIllegible.push(id)
 }
 
 /** W3 a W5 (P10, P12, N14). */
