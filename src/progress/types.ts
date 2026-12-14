@@ -43,7 +43,7 @@ export interface ProgressStorage {
 
 /** Um módulo disponível na aplicação, com o mapa de chaves antigas quando tem `legacyId` (P4, Dec-18). */
 export interface ProgressModule {
-  /** Chave do módulo (`m01`), usada em `sujeito@módulo`. */
+  /** Chave do módulo, usada em `sujeito@módulo`. */
   key: string
   /** Entradas do `legacy-ids.json`, só para módulos com `legacyId`; `null` nos demais. */
   legacy: { legacyKey: string; target: string }[] | null

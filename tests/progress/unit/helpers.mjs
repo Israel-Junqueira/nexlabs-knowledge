@@ -8,12 +8,11 @@ export const T1 = '2026-12-21T09:00:00.000Z'
 export const T2 = '2026-12-22T09:00:00.000Z'
 export const T3 = '2026-12-23T09:00:00.000Z'
 
-/** Parada simulada (aba fechada): interrompe a execução depois de uma gravação. */
-export class Stop extends Error {}
 
 /**
  * Armazenamento em memória com espião. `fail.set(key, value)` → erro a lançar (ou null); `fail.get(key)` idem;
- * `fail.names()` para `length`/`key(i)`. `stopAfter(n)` lança Stop depois da n-ésima gravação.
+ * `fail.names()` para `length`/`key(i)`. Parada simulada (aba fechada): com `snapAt = n`, `snap` guarda o
+ * armazenamento como estava logo depois da n-ésima gravação.
  */
 export function memStorage(init = {}) {
   const data = new Map(Object.entries(init))
@@ -22,7 +21,8 @@ export function memStorage(init = {}) {
     data,
     log,
     fail: { set: () => null, get: () => null, names: () => null },
-    stopAt: Infinity,
+    snapAt: 0,
+    snap: null,
     writes: 0,
     /** Para simular outra aba escrevendo entre a gravação e a leitura de volta. */
     afterSet: null,
@@ -41,7 +41,7 @@ export function memStorage(init = {}) {
       data.set(k, s.mangle ? s.mangle(k, v) : v)
       if (s.afterSet) s.afterSet(k, v)
       s.writes++
-      if (s.writes >= s.stopAt) throw new Stop('parada')
+      if (s.writes === s.snapAt) s.snap = Object.fromEntries(data)
     },
     key(i) {
       const e = s.fail.names()
