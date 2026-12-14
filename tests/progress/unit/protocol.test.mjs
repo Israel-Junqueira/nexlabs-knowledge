@@ -6,13 +6,12 @@ import { visibleNotices } from '../../../src/progress/notices.ts'
 import { canonical, contentId } from '../../../src/progress/json.ts'
 import { classifyV1, classifyV2, LIMIT } from '../../../src/progress/classify.ts'
 import { identity } from '../../../src/progress/items.ts'
-import { memStorage, err, T0, T1, T2, T3, X1, v2 } from './helpers.mjs'
+import { memStorage, err, T0, T1, T2, T3, X1, v2, types, SPEC_TEXTS } from './helpers.mjs'
 
 const MODS = [X1]
 const V1 = 'nexlabs.progress.v1'
 const V2 = 'nexlabs.progress.v2'
 const HELD = 'nexlabs.progress.v2.held-v1.'
-const types = (s) => visibleNotices(s).map((n) => n.type)
 const BAD = '{"version":2,"entries":{'
 
 /** Chaves de progresso, com `at` e `since` normalizados (o horário da carga que conclui pode ser outro). */
@@ -134,11 +133,13 @@ test('R5/TR16: na carga refeita, W1 e o início da W2 antes das leituras; grava�
   assert.equal(v2(st).entries['demo:beta@x1'], 'learning')
 })
 
-test('R6 (f): envelope inválido nunca é gravado', () => {
+test('R6 (f)/P12: envelope inválido na W3 nunca é gravado (operação inválida posta à força na fila)', () => {
   const st = memStorage({ [V1]: '{"alpha":"learning"}' })
   const s = load(st, MODS, T0)
   st.log.length = 0
-  setStatus(s, 'sem-arroba', 'mastered', T1)
+  // a API recusa a entrada inválida (item 4); a W3 continua protegendo contra um envelope inválido
+  s.queue.push({ kind: 'status', entryKey: 'sem-arroba', value: 'mastered' })
+  setStatus(s, 'demo:beta@x1', 'mastered', T1)
   assert.deepEqual(st.sets(), [])
   assert.ok(types(s).includes('falha-gravacao-v2'))
   assert.equal(v2(st).entries['sem-arroba'], undefined)

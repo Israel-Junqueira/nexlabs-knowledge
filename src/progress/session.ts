@@ -1,8 +1,9 @@
 import { applyBackup, copyNoticeId, reasonOf, type BackupOutcome } from './backup.ts'
-import { classifyV2, isValidEnvelope, KEY_V1, KEY_V2, LIMIT, LISTS, PREFIX_BACKUP, PREFIX_CORRUPT, PREFIX_HELD, type Recovery } from './classify.ts'
+import { classifyV2, isDate, isEntryKey, isValidEnvelope, validNoticeIdentity, KEY_V1, KEY_V2, LIMIT, LISTS, PREFIX_BACKUP, PREFIX_CORRUPT, PREFIX_HELD, type Recovery } from './classify.ts'
 import { buildMaps, type LegacyMaps } from './convert.ts'
 import { addDismissed, addItems, identity, listLengths, orderFresh } from './items.ts'
 import { canonical, clone, contentId, put } from './json.ts'
+import { NOTICE_ORDER, visibleNotices } from './notices.ts'
 import { migrate, readV1, reconcile, type ReconcileResult, type V1Read } from './reconcile.ts'
 import type { JsonObject, MasteryOrNew, NoticeType, ProgressModule, ProgressStorage } from './types.ts'
 
@@ -36,7 +37,35 @@ export interface Session {
   log: string[]
 }
 
-class ReadError extends Error {}
+class ReadError extends Error {
+  /** Resultado de G3 já comprovado antes da exceção (exceção na gravação, TR11/TR13). */
+  outcome: BackupOutcome | null = null
+}
+
+/**
+ * Condições comprovadas numa carga ou carga refeita antes de uma exceção de leitura (decisão do Israel de
+ * 2026-12-14, item 2): avisos novos só com a condição comprovada; nada inventado quando a exceção impede a
+ * determinação do estado atual.
+ */
+interface Proven {
+  /** `contentId` da v2 lida e classificada ilegível (a cópia `corrupt` pode não ter sido conferida). */
+  v2: string | null
+  /** Resultado da cópia da v1 (G3), com o texto e o esgotamento das chaves. */
+  copy: { outcome: BackupOutcome; raw: string; exhausted: boolean } | null
+}
+
+/** G3 com o registro do resultado comprovado, inclusive quando a leitura de volta lança exceção. */
+function attemptBackupProven(s: Session, slots: BackupSlots, proven: Proven): BackupOutcome {
+  s.copyAttempted = true
+  try {
+    const outcome = attemptBackup(s, slots)
+    proven.copy = { outcome, raw: slots.raw, exhausted: s.copyExhausted }
+    return outcome
+  } catch (e) {
+    if (e instanceof ReadError && e.outcome) proven.copy = { outcome: e.outcome, raw: slots.raw, exhausted: false }
+    throw e
+  }
+}
 
 function read(s: Session, key: string): string | null {
   try {
@@ -127,18 +156,22 @@ function attemptBackup(s: Session, slots: BackupSlots): BackupOutcome {
     return { kind: 'failed', reason: 'leitura-divergente', raw: slots.raw }
   }
   const err = write(s, keys[free], slots.raw)
-  const back = read(s, keys[free])
+  let back: string | null
+  try {
+    back = read(s, keys[free])
+  } catch (e) {
+    // TR11/TR13: com exceção na gravação, a falha já está comprovada antes da leitura de volta.
+    if (err !== null && e instanceof ReadError) e.outcome = { kind: 'failed', reason: reasonOf(err), raw: slots.raw }
+    throw e
+  }
   if (err === null && back === slots.raw) {
     s.copyExhausted = false
     return { kind: 'done', key: keys[free] }
   }
-  if (back === slots.raw) {
-    // gravada antes da leitura de volta (por outra aba)
-    s.copyExhausted = false
-    return { kind: 'done', key: keys[free] }
-  }
-  // Dec-36, Dec-43: depois da tentativa, as três chaves existem e nenhuma tem o texto.
-  s.copyExhausted = slots.vals.every((v, i) => (i === free ? back !== null : v !== null))
+  // TR11/TR13: exceção na gravação é falha, mesmo que a leitura de volta encontre o texto (gravado, por exemplo,
+  // por outra aba); a chave vale como cópia numa carga futura (TR10). Dec-36, Dec-43: depois da tentativa, as três
+  // chaves existem e nenhuma tem o texto.
+  s.copyExhausted = back !== slots.raw && slots.vals.every((v, i) => (i === free ? back !== null : v !== null))
   return { kind: 'failed', reason: err !== null ? reasonOf(err) : 'leitura-divergente', raw: slots.raw }
 }
 
@@ -221,8 +254,13 @@ function enterReadFail(s: Session): void {
   s.writeFailed = false
 }
 
-/** Carga do app (P11), antes do primeiro render. */
+/**
+ * Carga do app (P11), antes do primeiro render. `now` tem de estar no formato de `toISOString` (seção 3.1): fora
+ * dele, lança `TypeError` antes de qualquer leitura ou gravação, porque todo item criado levaria esse horário e
+ * nenhum envelope seria válido na W3 (item 4 da terceira rodada).
+ */
 export function load(storage: ProgressStorage, modules: readonly ProgressModule[], now: string): Session {
+  if (!isDate(now)) throw new TypeError('now fora do formato de toISOString')
   const s: Session = {
     storage,
     maps: buildMaps(modules),
@@ -299,9 +337,11 @@ function runLoad(s: Session, r: LoadReads, plan: LoadPlan, now: string): void {
   let pre: ReconcileResult | null = null
   let computed = false
   let outcome: BackupOutcome = { kind: 'none' }
+  const proven: Proven = { v2: null, copy: null }
   try {
     // G1
     if (plan.corrupt) {
+      proven.v2 = plan.corrupt.id
       const ok = writeCorrupt(s, plan.corrupt, r.v2Raw!)
       if (ok && r.v2!.kind === 'invalid') {
         recovery = r.v2!.recovery
@@ -309,10 +349,7 @@ function runLoad(s: Session, r: LoadReads, plan: LoadPlan, now: string): void {
       } else {
         // TR8: modo só memória; a cópia da v1 continua (N15).
         let outcome: BackupOutcome = { kind: 'none' }
-        if (plan.slots) {
-          s.copyAttempted = true
-          outcome = attemptBackup(s, plan.slots)
-        }
+        if (plan.slots) outcome = attemptBackupProven(s, plan.slots, proven)
         memCorrupt(s, r, plan.corrupt.id, outcome, now)
         return
       }
@@ -322,10 +359,7 @@ function runLoad(s: Session, r: LoadReads, plan: LoadPlan, now: string): void {
     // G2
     if (plan.held) s.heldNotice = attemptHeld(s, plan.held, pre !== null && pre.limitNotice)
     // G3
-    if (plan.slots) {
-      s.copyAttempted = true
-      outcome = attemptBackup(s, plan.slots)
-    }
+    if (plan.slots) outcome = attemptBackupProven(s, plan.slots, proven)
     // C: W1 (com a TR15: v2 mudada de classe desde L), W2, W3; G4, G5
     const raw = read(s, KEY_V2)
     let start: JsonObject | null = r.v2!.kind === 'valid' ? r.v2!.env : null
@@ -339,7 +373,9 @@ function runLoad(s: Session, r: LoadReads, plan: LoadPlan, now: string): void {
       }
       if (c.kind === 'invalid') {
         // P21: uma v2 ilegível só é sobrescrita depois da cópia conferida (TR15 → TR7 ou TR8).
+        proven.v2 = contentId(raw!)
         const slot = findCorruptSlot(s, raw!)
+        proven.v2 = slot.id
         if (!writeCorrupt(s, slot, raw!)) {
           memCorrupt(s, r, slot.id, outcome, now)
           return
@@ -364,8 +400,20 @@ function runLoad(s: Session, r: LoadReads, plan: LoadPlan, now: string): void {
     enterReadFail(s)
     // TR34 na carga. Com o envelope já calculado (exceção numa leitura de volta da W4 ou da W5), a visão é ele,
     // com os avisos da carga (M-2: interpretação conservadora, nada some da tela). Antes disso, a reconciliação
-    // calculada em memória, da v2 válida ou da recuperação.
-    if (!computed) s.env = applyReconcile(s, pre ?? migrate(r.v1!, s.maps, now, recovery))
+    // calculada em memória, da v2 válida ou da recuperação, com os avisos cuja condição já foi comprovada
+    // (item 2): a v2 ilegível (item, se a cópia foi conferida; senão em memória, como na tabela "Falha de
+    // leitura") e o resultado da cópia da v1.
+    if (computed) return
+    const base = r.v2!.kind === 'valid' ? r.v2!.env : null
+    const view = applyReconcile(s, pre ?? migrate(r.v1!, s.maps, now, recovery))
+    if (v2Notice) addItems(view, 'notices', [{ contentId: v2Notice, source: 'v2', type: 'dados-ilegiveis' }], now)
+    else if (proven.v2) addMemIllegible(s, canonical({ contentId: proven.v2, source: 'v2', type: 'dados-ilegiveis' }))
+    if (proven.copy) {
+      s.copyExhausted = proven.copy.exhausted
+      applyBackup(view, proven.copy.outcome, v1NonEmpty(r.v1), now)
+    }
+    orderFresh(view, listLengths(base))
+    s.env = view
   }
 }
 
@@ -446,7 +494,7 @@ function applyMemory(env: JsonObject, op: Op): void {
 }
 
 /** Carga refeita pela fila (TR16): relê a v1, as chaves de cópia e, no limite, a chave `held-v1`. */
-function redoLoad(s: Session, env: JsonObject | null, recovery: Recovery | null, now: string): JsonObject {
+function redoLoad(s: Session, env: JsonObject | null, recovery: Recovery | null, now: string, proven: Proven): JsonObject {
   const v1 = readV1(read(s, KEY_V1))
   s.v1RawLoaded = v1.raw
   const needBackup = v1NonEmpty(v1) && !(env && (env.backup as JsonObject).status === 'done')
@@ -459,10 +507,7 @@ function redoLoad(s: Session, env: JsonObject | null, recovery: Recovery | null,
     s.heldNotice = attemptHeld(s, plan, pre.limitNotice)
   }
   let outcome: BackupOutcome = { kind: 'none' }
-  if (slots) {
-    s.copyAttempted = true
-    outcome = attemptBackup(s, slots)
-  }
+  if (slots) outcome = attemptBackupProven(s, slots, proven)
   s.limitNotice = false
   s.memIllegible = s.memIllegible.filter((i) => !i.includes('"source":"v1"'))
   const res = env ? reconcile(env, v1, s.maps, now) : migrate(v1, s.maps, now, recovery)
@@ -480,12 +525,14 @@ function runOp(s: Session, op: Op, now: string): void {
   // I-2: o estado de avisos ligado à carga refeita só muda se ela terminar; numa exceção de leitura (TR34)
   // a visão continua a da aba, com os avisos já visíveis (`falha-preservacao-v1` segue a própria regra).
   const saved = {
+    env: s.env,
     v1RawLoaded: s.v1RawLoaded,
     copyAttempted: s.copyAttempted,
     copyExhausted: s.copyExhausted,
     limitNotice: s.limitNotice,
     memIllegible: [...s.memIllegible],
   }
+  const proven: Proven = { v2: null, copy: null }
   try {
     // W1 (TR15)
     const raw = read(s, KEY_V2)
@@ -500,7 +547,9 @@ function runOp(s: Session, op: Op, now: string): void {
     let recovery: Recovery | null = null
     let v2Notice: string | null = null
     if (c.kind === 'invalid') {
+      proven.v2 = contentId(raw!)
       const slot = findCorruptSlot(s, raw!)
+      proven.v2 = slot.id
       if (!writeCorrupt(s, slot, raw!)) {
         // TR15 → TR8: modo só memória, com `dados-ilegiveis` da v2 e `falha-gravacao-v2` (I-3).
         s.mode = 'mem-corrupt'
@@ -516,6 +565,9 @@ function runOp(s: Session, op: Op, now: string): void {
       start = c.env
       // a v2 relida é válida: o aviso da v2 só em memória deixa de valer; o que houver vem dos itens dela (I-4)
       s.memIllegible = s.memIllegible.filter((i) => !i.includes('"source":"v2"'))
+    } else {
+      // v2 ausente (TR15 → TR4): o texto ilegível que o aviso em memória dizia preservado não existe mais.
+      s.memIllegible = s.memIllegible.filter((i) => !i.includes('"source":"v2"'))
     }
     let ops = [...s.queue, op]
     if (start === null && ops[0].kind !== 'load') ops = [{ kind: 'load' }, ...ops]
@@ -524,11 +576,11 @@ function runOp(s: Session, op: Op, now: string): void {
     for (const o of ops) {
       if (o.kind === 'load') {
         const base = listLengths(env)
-        env = redoLoad(s, env, recovery, now)
+        env = redoLoad(s, env, recovery, now, proven)
         if (v2Notice) addItems(env, 'notices', [{ contentId: v2Notice, source: 'v2', type: 'dados-ilegiveis' }], now)
         orderFresh(env, base) // F11: a carga refeita é uma operação
       } else {
-        if (!env) env = redoLoad(s, null, recovery, now)
+        if (!env) env = redoLoad(s, null, recovery, now, proven)
         applyMemory(env, o)
       }
     }
@@ -539,28 +591,69 @@ function runOp(s: Session, op: Op, now: string): void {
     if (s.writeFailed && !s.queue.includes(op)) s.queue.push(op)
   } catch (e) {
     if (!(e instanceof ReadError)) throw e
+    // TR34: a visão continua a da aba, com a fila e a operação aplicadas em memória, e os avisos já visíveis
+    // continuam (I-2). Item 2: um aviso novo só entra se a condição dele já foi comprovada antes da exceção.
     Object.assign(s, saved)
+    const before = visibleNotices(s)
+    const shown = (type: NoticeType) => before.some((n) => n.type === type)
     enterReadFail(s)
     applyMemory(s.env, op)
+    if (proven.v2) {
+      const id = canonical({ contentId: proven.v2, source: 'v2', type: 'dados-ilegiveis' })
+      if (!before.some((n) => n.ids.includes(id))) addMemIllegible(s, id)
+    }
+    if (proven.copy && proven.copy.outcome.kind === 'failed' && !shown('falha-copia-v1')) {
+      s.env = clone(s.env)
+      applyBackup(s.env, proven.copy.outcome, true, now)
+      orderFresh(s.env, listLengths(saved.env.notices ? saved.env : null))
+      s.copyAttempted = true
+      s.v1RawLoaded = proven.copy.raw
+      s.copyExhausted = proven.copy.exhausted
+    }
   }
 }
 
-/** Muda o status de `sujeito@módulo` (ação `mastery`, P5). */
-export function setStatus(s: Session, entryKey: string, value: MasteryOrNew, now: string): void {
+/**
+ * Muda o status de `sujeito@módulo` (ação `mastery`, P5). Item 4 da terceira rodada: uma entrada fora dos formatos
+ * da seção 3.1 (chave de `entries`, valor de domínio, horário de `toISOString`) não entra na fila nem muda a
+ * sessão, para não tornar inválido o envelope de todas as operações seguintes. Devolve se a operação foi aceita.
+ */
+export function setStatus(s: Session, entryKey: string, value: MasteryOrNew, now: string): boolean {
+  if (!isEntryKey(entryKey) || !(value === 'new' || value === 'learning' || value === 'mastered') || !isDate(now)) return false
   runOp(s, { kind: 'status', entryKey, value }, now)
+  return true
 }
 
-/** Fecha um tipo de aviso (N9, Dec-16). */
-export function dismiss(s: Session, type: NoticeType, visibleIds: readonly string[], now: string): void {
+/**
+ * Identidade que pode ser fechada para um tipo persistido: identidade válida da seção 3.1, do mesmo tipo, ou uma
+ * identidade só em memória da própria sessão (`dados-ilegiveis`; Dec-48).
+ */
+function closable(s: Session, type: NoticeType, id: unknown): boolean {
+  if (typeof id !== 'string') return false
+  if (type === 'dados-ilegiveis' && s.memIllegible.includes(id)) return true
+  if (validNoticeIdentity(id) === null) return false
+  return (JSON.parse(id) as JsonObject).type === type
+}
+
+/**
+ * Fecha um tipo de aviso (N9, Dec-16). Item 4 da terceira rodada: tipo desconhecido, horário fora do formato ou,
+ * nos tipos persistidos, identidade que não é válida (seção 3.1) para aquele tipo: nada muda. Devolve se o
+ * fechamento foi aceito.
+ */
+export function dismiss(s: Session, type: NoticeType, visibleIds: readonly string[], now: string): boolean {
+  if (!NOTICE_ORDER.includes(type) || !isDate(now) || !Array.isArray(visibleIds)) return false
+  const persistedType = type === 'dados-ilegiveis' || type === 'remocoes-retidas' || type === 'remocoes-retidas-mapas' || type === 'reducoes-retidas' || type === 'falha-copia-v1'
+  if (persistedType && !visibleIds.every((i) => closable(s, type, i))) return false
   // Só o `dados-ilegiveis` da v1 no limite existe apenas em memória (seção 3.1, Dec-48): fecha só na sessão.
   // O da v2 em memória (TR8) é o mesmo aviso que a cópia conferida grava depois: o fechamento entra na fila
   // como operação da P10 (Dec-16, I-4), além de esconder o aviso já.
   const memOnly = (i: string) => s.memIllegible.includes(i) && i.includes('"source":"v1"')
   const persisted = visibleIds.filter((i) => !memOnly(i))
   for (const i of visibleIds) if (s.memIllegible.includes(i)) s.closedIds.add(i)
-  if (type === 'dados-ilegiveis' || type === 'remocoes-retidas' || type === 'remocoes-retidas-mapas' || type === 'reducoes-retidas' || type === 'falha-copia-v1') {
+  if (persistedType) {
     if (persisted.length > 0) runOp(s, { kind: 'dismiss', ids: [...persisted] }, now)
   } else s.closedTypes.add(type)
+  return true
 }
 
 export { copyNoticeId }
