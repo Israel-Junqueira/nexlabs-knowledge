@@ -1,0 +1,235 @@
+// R5 (paradas, ordem normativa e exceção em cada leitura de volta), R6 (f) e (h), R11 no limite e R12.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { load, setStatus, dismiss } from '../../../src/progress/session.ts'
+import { visibleNotices } from '../../../src/progress/notices.ts'
+import { canonical, contentId } from '../../../src/progress/json.ts'
+import { LIMIT } from '../../../src/progress/classify.ts'
+import { memStorage, err, T0, T1, T2, T3, X1, v2 } from './helpers.mjs'
+
+const MODS = [X1]
+const V1 = 'nexlabs.progress.v1'
+const V2 = 'nexlabs.progress.v2'
+const HELD = 'nexlabs.progress.v2.held-v1.'
+const types = (s) => visibleNotices(s).map((n) => n.type)
+const BAD = '{"version":2,"entries":{'
+
+/** Chaves de progresso, com `at` e `since` normalizados (o horário da carga que conclui pode ser outro). */
+function state(st) {
+  const out = {}
+  for (const [k, v] of [...st.data].sort()) {
+    if (!k.startsWith('nexlabs.progress.v2')) continue
+    out[k] = k === V2 ? v.replace(/"(at|since)":"[^"]*"/g, '"$1":"T"') : v
+  }
+  return JSON.stringify(out)
+}
+
+/** Grupo da gravação na ordem normativa (Dec-86). */
+function group(k) {
+  if (k.includes('.corrupt.')) return 1
+  if (k.startsWith(HELD)) return 2
+  if (k.includes('.backup-v1.')) return 3
+  if (k === V2) return 4
+  throw new Error('chave inesperada ' + k)
+}
+
+function atLimitStorage(v1, backup) {
+  const st = memStorage({ [V1]: '{"alpha":"learning"}' })
+  load(st, MODS, T0)
+  const env = v2(st)
+  env.sync.seq = LIMIT
+  if (backup) env.backup = backup
+  st.data.set(V2, canonical(env))
+  st.data.set(V1, v1)
+  return st
+}
+
+const FAILED = { reason: 'QuotaExceededError', since: T0, status: 'failed' }
+
+/** Cenários da R5: armazenamento inicial e ação a interromper. */
+const SCENARIOS = {
+  'migração com cópia corrupt e cópia da v1': () => ({ st: memStorage({ [V1]: '{"alpha":"learning","zz":5}', [V2]: BAD }), act: (st) => load(st, MODS, T1) }),
+  sincronização: () => {
+    const st = memStorage({ [V1]: '{"alpha":"learning"}' })
+    load(st, MODS, T0)
+    st.data.set(V1, '{"alpha":"mastered","beta":"learning"}')
+    return { st, act: (x) => load(x, MODS, T1) }
+  },
+  'operação de status': () => {
+    const st = memStorage({ [V1]: '{"alpha":"learning"}' })
+    load(st, MODS, T0)
+    return { st, act: (x) => setStatus(load(x, MODS, T1), 'demo:beta@x1', 'mastered', T1) }
+  },
+  'fechamento de aviso': () => {
+    const st = memStorage({ [V1]: '{x' })
+    load(st, MODS, T0)
+    return {
+      st,
+      act: (x) => {
+        const s = load(x, MODS, T1)
+        dismiss(s, 'dados-ilegiveis', visibleNotices(s)[0].ids, T1)
+      },
+    }
+  },
+  'limite com held-v1 e cópia da v1': () => ({ st: atLimitStorage('{"alpha":"mastered","zz":"x"}', FAILED), act: (x) => load(x, MODS, T1) }),
+}
+
+for (const [name, make] of Object.entries(SCENARIOS)) {
+  test(`R5: parada depois de cada gravação (${name}) chega ao mesmo estado final, na ordem G1 a G5`, () => {
+    const ref = make()
+    const before = ref.st.writes
+    ref.st.log.length = 0
+    ref.act(ref.st)
+    const sets = ref.st.sets()
+    const total = ref.st.writes - before
+    assert.ok(total >= 2, `${name}: ${total} gravações`)
+    const groups = sets.map(group)
+    assert.deepEqual(groups, [...groups].sort((a, b) => a - b), `${name}: ordem ${sets}`)
+    load(ref.st, MODS, T2)
+    const final = state(ref.st)
+    for (let n = 1; n <= total; n++) {
+      const run = make()
+      run.st.snapAt = run.st.writes + n
+      run.act(run.st)
+      const st = memStorage(run.st.snap)
+      load(st, MODS, T2)
+      assert.equal(state(st), final, `${name}: parada ${n}`)
+    }
+  })
+
+  test(`R5/Dec-86: exceção na leitura de volta de cada gravação (${name}) → nenhuma gravação posterior`, () => {
+    const probe = make()
+    const before = probe.st.writes
+    probe.act(probe.st)
+    const total = probe.st.writes - before
+    for (let n = 1; n <= total; n++) {
+      const run = make()
+      const start = run.st.writes
+      run.st.afterSet = () => {
+        if (run.st.writes + 1 - start === n) {
+          run.st.fail.get = () => err('SecurityError')
+          run.st.fail.names = () => err('SecurityError')
+        }
+      }
+      run.st.log.length = 0
+      run.act(run.st)
+      assert.equal(run.st.sets().length, n, `${name}: exceção depois da gravação ${n}`)
+    }
+  })
+}
+
+test('R5/TR16: na carga refeita, W1 e o início da W2 antes das leituras; gravações na ordem G2, G3, G4, G5', () => {
+  const st = atLimitStorage('{"alpha":"mastered","zz":"x"}', FAILED)
+  st.fail.set = (k) => (k === V2 || k.startsWith(HELD) || k.includes('backup-v1') ? err('QuotaExceededError') : null)
+  const s = load(st, MODS, T1)
+  assert.equal(s.queue[0].kind, 'load')
+  st.fail.set = () => null
+  st.log.length = 0
+  setStatus(s, 'demo:beta@x1', 'learning', T2)
+  assert.deepEqual(st.sets().map(group), [2, 3, 4, 4])
+  const firstV2 = st.log.findIndex((l) => l[0] === 'get' && l[1] === V2)
+  const firstV1 = st.log.findIndex((l) => l[0] === 'get' && l[1] === V1)
+  assert.ok(firstV2 < firstV1)
+  assert.equal(v2(st).entries['demo:beta@x1'], 'learning')
+})
+
+test('R6 (f): envelope inválido nunca é gravado', () => {
+  const st = memStorage({ [V1]: '{"alpha":"learning"}' })
+  const s = load(st, MODS, T0)
+  st.log.length = 0
+  setStatus(s, 'sem-arroba', 'mastered', T1)
+  assert.deepEqual(st.sets(), [])
+  assert.ok(types(s).includes('falha-gravacao-v2'))
+  assert.equal(v2(st).entries['sem-arroba'], undefined)
+})
+
+test('R6 (h): v2 trocada por texto ilegível entre operações → cópia corrupt e v2 refeita com a operação', () => {
+  const st = memStorage({ [V1]: '{"alpha":"learning"}' })
+  const s = load(st, MODS, T0)
+  st.data.set(V2, BAD)
+  setStatus(s, 'demo:beta@x1', 'mastered', T1)
+  assert.equal(st.data.get(`nexlabs.progress.v2.corrupt.${contentId(BAD)}`), BAD)
+  const env = v2(st)
+  assert.equal(env.entries['demo:alpha@x1'], 'learning')
+  assert.equal(env.entries['demo:beta@x1'], 'mastered')
+  assert.ok(env.notices.some((n) => n.type === 'dados-ilegiveis' && n.source === 'v2'))
+})
+
+test('R6 (h): exceção na releitura da v2 na W1 → falha-leitura-storage, nunca falha-gravacao-v2', () => {
+  const st = memStorage({ [V1]: '{"alpha":"learning"}' })
+  const s = load(st, MODS, T0)
+  st.fail.get = (k) => (k === V2 ? err('SecurityError') : null)
+  setStatus(s, 'demo:beta@x1', 'mastered', T1)
+  assert.deepEqual(types(s), ['falha-leitura-storage'])
+  assert.equal(s.env.entries['demo:beta@x1'], 'mastered')
+})
+
+test('R11 no limite: duas abas com o mesmo texto → uma chave, sem aviso; sucesso de outra aba antes da leitura de volta → sem aviso', () => {
+  const raw = '{"alpha":"mastered"}'
+  const st = atLimitStorage(raw)
+  let other = false
+  st.afterSet = (k) => {
+    if (!other && k.startsWith(HELD)) {
+      other = true
+      load(st, MODS, T1)
+    }
+  }
+  const s = load(st, MODS, T1)
+  assert.deepEqual([...st.data.keys()].filter((k) => k.startsWith(HELD)), [HELD + raw])
+  assert.equal(st.data.get(HELD + raw), '')
+  assert.ok(!types(s).includes('falha-preservacao-v1'))
+
+  const st2 = atLimitStorage(raw)
+  st2.fail.set = (k) => {
+    if (k.startsWith(HELD)) {
+      st2.data.set(k, '') // a outra aba gravou antes da leitura de volta
+      return err('QuotaExceededError')
+    }
+    return null
+  }
+  const s2 = load(st2, MODS, T1)
+  assert.ok(!types(s2).includes('falha-preservacao-v1'))
+
+  // textos diferentes: duas chaves, nenhuma alterada pela outra
+  const st3 = atLimitStorage(raw)
+  load(st3, MODS, T1)
+  st3.data.set(V1, '{"alpha":"mastered","gamma":"learning"}')
+  load(st3, MODS, T2)
+  assert.deepEqual([...st3.data.keys()].filter((k) => k.startsWith(HELD)).sort(), [HELD + raw, HELD + '{"alpha":"mastered","gamma":"learning"}'].sort())
+})
+
+test('R12/F9: item lido com propriedade a mais não é repetido; propriedade de outra variante fica fora da identidade', () => {
+  const st = memStorage({ [V1]: '{"zz":"x"}' })
+  load(st, MODS, T0)
+  const env = v2(st)
+  env.unmapped[0].extra = 1
+  env.notices.push({ at: T0, contentId: 'abcdef01', seq: 7, source: 'v2', type: 'dados-ilegiveis' })
+  st.data.set(V2, canonical(env))
+  st.data.set(V1, '{"zz":"x","alpha":"learning"}')
+  load(st, MODS, T1)
+  const out = v2(st)
+  assert.equal(out.unmapped.filter((u) => u.v1Key === 'zz').length, 1)
+  assert.equal(out.unmapped.find((u) => u.v1Key === 'zz').extra, 1)
+  assert.equal(out.notices.find((n) => n.source === 'v2').seq, 7)
+})
+
+test('R12: valor fora de vocabulário fechado → v2 inválida, preservada em corrupt', () => {
+  const st = memStorage({ [V1]: '{"alpha":"learning"}' })
+  load(st, MODS, T0)
+  const env = v2(st)
+  env.backup.status = 'outro'
+  const bad = canonical(env)
+  st.data.set(V2, bad)
+  load(st, MODS, T1)
+  assert.equal(st.data.get(`nexlabs.progress.v2.corrupt.${contentId(bad)}`), bad)
+  assert.equal(v2(st).backup.status, 'done')
+})
+
+test('R13 (a): a mesma v2 ilegível em cinco cargas → uma única chave corrupt', () => {
+  const st = memStorage({ [V1]: '{"alpha":"learning"}' })
+  for (const t of [T0, T1, T2, T3, T0]) {
+    st.data.set(V2, BAD)
+    load(st, MODS, t)
+  }
+  assert.equal([...st.data.keys()].filter((k) => k.includes('.corrupt.')).length, 1)
+})

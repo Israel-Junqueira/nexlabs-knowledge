@@ -120,6 +120,8 @@ test('R16: resumo global só de entidades, módulos da aplicação e new sem reg
   const entries = { 'demo:alpha@x1': 'mastered', 'demo:alpha@y1': 'learning', 'x1/topo@x1': 'learning', 'demo:alpha@catalogo': 'mastered' }
   assert.deepEqual(globalSummary(entries, [X1, y1, z1], 'demo:alpha'), { new: ['z1'], learning: ['y1'], mastered: ['x1'] })
   assert.deepEqual(globalSummary(entries, [X1, y1], 'x1/topo'), { new: [], learning: [], mastered: [] })
+  const sk = { key: 's1', legacy: null, items: [{ displayId: 'demo:alpha', subject: 'demo:alpha', kind: 'sketch' }] }
+  assert.deepEqual(globalSummary({ 'demo:alpha@s1': 'mastered' }, [sk], 'demo:alpha'), { new: [], learning: [], mastered: [] })
 })
 
 test('P4: módulo sem legacyId usa o id exibido como sujeito; contador ignora registros desconhecidos', () => {

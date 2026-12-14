@@ -30,3 +30,24 @@ NEXLABS_DIST=baseline/build-publicado node baseline/capture.mjs output/publicado
 node baseline/capture.mjs output/candidato-local
 node baseline/compare.mjs output/publicado-local output/candidato-local 0.05
 ```
+
+# Testes do progresso v2 (A3.5)
+
+Testes de unidade das funções puras de `src/progress/`, em `tests/progress/unit/`, com `node --test` e sem dependência nova (Dec-91). Os testes importam diretamente os módulos `.ts`: o Node 24 remove os tipos sozinho; o Node 22 precisa de `--experimental-strip-types` (Dec-94). Rodam da raiz do repositório, sem `npm ci`.
+
+```bash
+# Node 24.20.0
+node --test tests/progress/unit/*.test.mjs
+
+# Node 22.23.5
+node --experimental-strip-types --no-warnings --test tests/progress/unit/*.test.mjs
+
+# R24: verificação por mutantes (cada implementação deliberadamente errada precisa derrubar os testes)
+node tests/progress/mutants.mjs
+node --experimental-strip-types --no-warnings tests/progress/mutants.mjs   # Node 22
+```
+
+- O armazenamento é simulado (`unit/helpers.mjs`): espião de leituras e gravações, falhas programadas por chave, nomes divergentes em `key(i)` e "parada" depois da n-ésima gravação. Toda gravação na v1 lança erro (R3). O horário é fixo e injetado.
+- Os módulos fictícios usam o namespace `demo`; só os testes leem o `legacy-ids.json` do M01 (R1).
+- `mutants.mjs` copia `src/progress/` e os testes para `tests/output/mutants/` (não versionado), aplica um mutante por vez e roda a suíte; nada fora de `tests/output/` é alterado.
+- Os testes no navegador (`tests/progress/browser/`) são da 5.1b.

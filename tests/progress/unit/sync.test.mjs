@@ -207,3 +207,28 @@ test('Dec-84: retenção pela mudança dos mapas sem chave do texto que leve ao 
   assert.equal(env.entries[A], 'mastered')
   assert.deepEqual(ids(env, 'heldRemovals'), ['{"b1":"mastered","cause":"mapas","entryKey":"demo:alpha@x1","seq":1,"v1Key":"","v2":"mastered"}'])
 })
+
+test('R2: valores alternados A→B→A numa chave sem correspondência → um item por combinação distinta', () => {
+  let env = start('{"zz":"x"}')
+  env = step(env, '{"zz":"y"}').env
+  env = step(env, '{"zz":"x"}', T2).env
+  assert.deepEqual(env.unmapped.map((u) => u.value), ['x', 'y'])
+})
+
+test('R2: números finitos em unmapped com valor-invalido; não finitos em qualquer nível tornam a v1 ilegível', () => {
+  const env = start('{"alpha":5,"beta":-2.5,"gamma":1e3,"zz":null,"yy":{"o":1}}')
+  const by = Object.fromEntries(env.unmapped.map((u) => [u.v1Key, [u.reason, u.value]]))
+  assert.deepEqual(by, {
+    alpha: ['valor-invalido', 5],
+    beta: ['valor-invalido', -2.5],
+    gamma: ['valor-invalido', 1000],
+    yy: ['sem-correspondencia', { o: 1 }],
+    zz: ['sem-correspondencia', null],
+  })
+  for (const raw of ['{"alpha":-1e400}', '{"zz":1e400}', '{"zz":{"a":[1,-1e400]}}']) {
+    const e = start(raw)
+    assert.equal(e.unmapped.length, 0, raw)
+    assert.equal(e.quarantine[0].raw, raw)
+    assert.equal(e.notices[0].type, 'dados-ilegiveis')
+  }
+})

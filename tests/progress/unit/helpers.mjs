@@ -37,6 +37,8 @@ export function memStorage(init = {}) {
       return data.has(k) ? data.get(k) : null
     },
     setItem(k, v) {
+      // R3: nenhuma gravação na v1, em todos os testes de unidade
+      if (k === 'nexlabs.progress.v1') throw new Error('gravação na v1')
       log.push(['set', k])
       const e = s.fail.set(k, v)
       if (e) throw e
