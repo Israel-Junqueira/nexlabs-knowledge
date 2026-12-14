@@ -21,7 +21,7 @@ Fora do escopo da A3.1: migrar qualquer dado do M01; alterar a interface ou o co
 ### New Capabilities
 - `catalogo-conhecimento`: contratos dos arquivos do catálogo, vocabulários, identificadores, quatro dimensões, evidências, estrutura local dos módulos, mapa de chaves antigas, detecção de duplicação e o validador que garante tudo isso.
 
-- `progresso` *(acrescentada em 2026-12-11, A3.5, em avaliação)*: progresso contextual por sujeito e módulo em `nexlabs.progress.v2`, resumo global derivado, migração da v1 sem gravar nela, gravação segura e retomável com fila de operações pendentes, várias abas sem perda de registros, dados corrompidos preservados, envelope de versão futura só leitura, remoções só com continuidade da v1, conflitos rastreáveis, falha de leitura do armazenamento sem gravações e oito tipos de aviso visível.
+- `progresso` *(acrescentada em 2026-12-11, A3.5, em avaliação)*: progresso contextual por sujeito e módulo em `nexlabs.progress.v2`, resumo global derivado, migração da v1 sem gravar nela, gravação segura e retomável com fila de operações pendentes, várias abas sem perda de registros, dados corrompidos preservados, envelope de versão futura só leitura, remoções e reduções só com continuidade da v1, causa não determinada nunca atribuída à pessoa, conflitos rastreáveis, falha de leitura do armazenamento sem gravações, numeração limitada sem reutilização, com cópia da v1 legível, não vazia e não sincronizada no limite em chaves próprias, e dez tipos de aviso visível.
 
 ### Modified Capabilities
 
@@ -29,3 +29,4 @@ Fora do escopo da A3.1: migrar qualquer dado do M01; alterar a interface ou o co
 
 - Novos: `knowledge/` (contratos, vocabulários, arquivos vazios), `tools/knowledge/` (validador com `package.json` e lockfile próprios, `ajv` 8.20.0 fixo, testes e fixture fictícia), `docs/a3/a3-1-relatorio.md`.
 - Nenhum arquivo de `src/`, `index.html`, `package.json`, `package-lock.json`, `vite.config.ts`, `tsconfig.json` ou `tests/` é alterado. O build do app tem que continuar com o mesmo SHA-256 (`400298c9…f326a2`).
+- *A3.5 (em avaliação, 2026-12-13; Dec-90, Dec-91):* o item anterior descreve a entrega da A3.1. Na A3.5, a 5.1a acrescenta `src/progress/` e `tests/progress/`, altera o `tsconfig.json` só em `allowImportingTsExtensions: true`, se compatível com o build, e atualiza `docs/REPOSITORIO.md` e `tests/README.md`; a 5.1b liga o progresso ao `store.tsx`. Nada disso está autorizado antes da aprovação da 5.0 e da autorização específica de cada subtarefa.

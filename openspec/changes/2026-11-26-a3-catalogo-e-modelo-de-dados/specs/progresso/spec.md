@@ -47,7 +47,7 @@ Quando mais de uma chave da v1 levar ao mesmo sujeito, SHALL ficar o valor mais 
 - **THEN** `entries` MUST ter o valor mais avançado, e o outro valor MUST ficar em `conflicts` com as duas chaves
 
 ### Requirement: Repetibilidade com horário injetado
-As funções do progresso SHALL receber o horário como parâmetro e MUST NOT ler o relógio do sistema. A identidade dos itens registrados MUST NOT incluir datas. Uma carga sem nada novo MUST NOT gravar a v2; com a cópia da v1 falhando pelo mesmo motivo, a única gravação SHALL ser a nova tentativa da cópia, quando houver.
+As funções do progresso SHALL receber o horário como parâmetro e MUST NOT ler o relógio do sistema. A identidade dos itens registrados MUST NOT incluir datas. Uma carga sem nada novo MUST NOT gravar a v2; com a cópia da v1 falhando pelo mesmo motivo e com o mesmo texto da v1, a única gravação SHALL ser a nova tentativa da cópia, quando houver; no limite, também a chave preservada da v1, enquanto não existir.
 
 #### Scenario: Duas cargas seguidas
 - **WHEN** o app carrega duas vezes, com horários diferentes, sem mudança no armazenamento e com a cópia da v1 feita ou desnecessária
@@ -70,7 +70,7 @@ A v1 não vazia SHALL ser copiada para `nexlabs.progress.v2.backup-v1.<id>`, com
 
 #### Scenario: Três chaves ocupadas
 - **WHEN** as três chaves de cópia do texto atual da v1 existem com outro conteúdo
-- **THEN** nenhuma chave de cópia MUST ser gravada, e `backup` MUST ficar `failed` com o motivo `sem-chave-livre`
+- **THEN** nenhuma chave de cópia MUST ser gravada, e `backup` MUST ficar `failed` com o motivo `leitura-divergente`, sem aviso novo se a identidade, com o motivo e o conteúdo da v1, já estava registrada
 
 #### Scenario: Duas abas com a mesma v1
 - **WHEN** duas abas fazem a cópia da mesma v1 ao mesmo tempo
@@ -81,11 +81,11 @@ A v1 não vazia SHALL ser copiada para `nexlabs.progress.v2.backup-v1.<id>`, com
 - **THEN** o registro da falha MUST continuar e o aviso `falha-copia-v1` MUST NOT aparecer
 
 #### Scenario: v1 volta depois da falha
-- **WHEN** a v1 volta a ter dados e a cópia falha de novo pelo mesmo motivo
+- **WHEN** a v1 volta com o mesmo texto e a cópia falha de novo pelo mesmo motivo
 - **THEN** o aviso MUST aparecer só se essa falha ainda não tiver sido fechada
 
 #### Scenario: Mesma falha repetida
-- **WHEN** a cópia falha de novo pelo mesmo motivo numa carga seguinte
+- **WHEN** a cópia falha de novo pelo mesmo motivo e com o mesmo texto da v1 numa carga seguinte
 - **THEN** o envelope MUST NOT mudar e nada MUST ser gravado na v2
 
 #### Scenario: v1 vazia antes de ter conteúdo
@@ -103,6 +103,21 @@ Toda gravação da v2 SHALL reler o estado atual, aplicar as operações pendent
 - **WHEN** o envelope calculado é igual ao relido, desconsiderando o campo `state`, e o relido está em `written`
 - **THEN** MUST haver uma única gravação, a de estado `complete`, e um envelope `complete` igual MUST NOT ser regravado
 
+### Requirement: Ordem das gravações da carga
+A carga e a carga refeita SHALL gravar, depois de todas as leituras da carga, na ordem: cópia `corrupt`, chave `held-v1`, cópia da v1 e, com o envelope calculado depois dela, a v2 em `written` e em `complete`, cada gravação seguida da sua leitura de volta. Depois de uma exceção numa leitura de volta, nenhuma gravação posterior MUST ocorrer na sessão.
+
+#### Scenario: Ordem no limite
+- **WHEN** no limite, a carga precisa guardar a chave `held-v1`, tentar de novo a cópia da v1 e gravar a v2
+- **THEN** as gravações MUST ocorrer nessa ordem, depois de todas as leituras da carga
+
+#### Scenario: Exceção na leitura de volta da chave
+- **WHEN** a leitura de volta da chave `held-v1` lança exceção
+- **THEN** a cópia da v1 e a v2 MUST NOT ser gravadas na sessão, e o aviso `falha-leitura-storage` MUST aparecer
+
+#### Scenario: Interrupção depois da chave
+- **WHEN** a aba é fechada depois da gravação da chave `held-v1`, antes ou depois da sua leitura de volta, e antes da gravação da v2, e a carga seguinte tenta a cópia no limite com o mesmo texto da v1
+- **THEN** com o nome exato presente, a carga seguinte MUST NOT gravar a chave de novo; com a chave ausente, MUST tentar de novo; com um valor presente sem o nome exato, MUST NOT gravar e nenhum aviso MUST aparecer por esse motivo; e MUST refazer a cópia da v1 e a gravação da v2 quando necessárias
+
 ### Requirement: Fila de operações pendentes
 Quando uma gravação da v2 falhar, nada MUST ser declarado `complete` e a operação SHALL entrar numa fila em memória. Se a gravação `written` lançar exceção, a v2 MUST continuar como estava; se a gravação `complete` lançar exceção, MUST ficar a `written`. Uma conferência com texto diferente pode deixar um texto desconhecido, classificado na carga seguinte. Cada nova tentativa SHALL reaplicar a fila em ordem antes da nova operação. A fila SHALL ser esvaziada quando uma gravação der certo.
 
@@ -112,7 +127,7 @@ Quando uma gravação da v2 falhar, nada MUST ser declarado `complete` e a opera
 
 #### Scenario: Falha na gravação da carga
 - **WHEN** a gravação da carga falha e depois a pessoa muda um status
-- **THEN** a carga MUST ser a primeira operação da fila e MUST ser refeita, relendo a v1, a v2 e as chaves de cópia, antes da mudança de status, na ordem em que entraram
+- **THEN** a carga MUST ser a primeira operação da fila e MUST ser refeita, relendo a v1, a v2, as chaves de cópia e, só quando a cópia preservada vai ser tentada e nenhuma releitura anterior falhou, os nomes das chaves e a chave `held-v1`, antes da mudança de status, na ordem em que entraram
 
 #### Scenario: Falha na conclusão
 - **WHEN** a gravação `written` dá certo e a gravação `complete` lança exceção
@@ -187,8 +202,8 @@ Conteúdo que não pode ser interpretado SHALL ser preservado em formato bruto, 
 - **THEN** a v2 MUST ser ilegível, o texto MUST ser copiado para `corrupt` e nenhum aviso fechado ou contagem MUST ser recuperado dele
 
 #### Scenario: Contagem retomada
-- **WHEN** a contagem da v2 corrompida não pode ser recuperada e um aviso fechado com `seq` 3 é recuperado
-- **THEN** a contagem MUST retomar de 3, e um aviso novo MUST receber um `seq` maior e aparecer
+- **WHEN** uma v2 corrompida é recuperada e o maior número entre a contagem e os avisos fechados recuperados é 3, mesmo com a contagem recuperada menor
+- **THEN** a v2 refeita MUST começar com a contagem 4, e um aviso criado nessa carga ou depois MUST receber um número maior que 3 e aparecer
 
 #### Scenario: Mesma corrupção em várias cargas
 - **WHEN** a mesma v2 ilegível é encontrada em cargas seguidas
@@ -204,7 +219,7 @@ Conteúdo que não pode ser interpretado SHALL ser preservado em formato bruto, 
 
 #### Scenario: Avisos fechados numa v2 corrompida
 - **WHEN** a v2 inválida ainda é um objeto JSON com avisos fechados
-- **THEN** as identidades fechadas e a contagem de sincronizações MUST ser mantidas na v2 refeita, e os campos desconhecidos dela MUST ficar só na cópia
+- **THEN** as identidades fechadas MUST ser mantidas na v2 refeita, a contagem MUST continuar depois do maior número recuperado e os campos desconhecidos dela MUST ficar só na cópia
 
 ### Requirement: Falha de leitura do armazenamento
 Se qualquer leitura do armazenamento lançar exceção, na carga ou durante a sessão, o app SHALL funcionar só em memória até o fim da sessão: MUST NOT gravar nenhuma chave, MUST NOT migrar a partir do dado inacessível, MUST NOT tratá-lo como corrompido e SHALL mostrar `falha-leitura-storage`, só em memória, salvo com a v2 de versão futura. Só uma nova carga SHALL tentar de novo.
@@ -257,19 +272,34 @@ A v1 é legível quando é um objeto JSON sem número não finito. Remoções da
 
 #### Scenario: v1 corrompida e depois regravada por um build antigo
 - **WHEN** a v1 fica ilegível e depois um build antigo grava `{}` nela
-- **THEN** nenhuma remoção MUST ser aplicada, as remoções de itens que a v2 ainda tem MUST ficar em `heldRemovals` e o aviso `remocoes-retidas` MUST ser registrado
+- **THEN** nenhuma remoção MUST ser aplicada, as remoções de itens que a v2 ainda tem MUST ficar em `heldRemovals`, com a causa `indeterminada`, e o aviso `remocoes-retidas` MUST ser registrado
 
 #### Scenario: Remoção já refletida na v2
 - **WHEN** sem continuidade, um sujeito some da v1 e já está como `new` na v2
 - **THEN** ele MUST NOT entrar em `heldRemovals`, só as bases MUST ser atualizadas e, sem outra retenção, o aviso `remocoes-retidas` MUST NOT aparecer
 
 #### Scenario: Redução sem continuidade
-- **WHEN** a v1 volta depois de ausente com Estudando num item que está Dominado
+- **WHEN** a v1 volta depois de ausente com Estudando num item que estava Dominado nas duas bases e em `entries`
 - **THEN** o item MUST continuar Dominado, o caso MUST ficar em `conflicts` e o aviso `reducoes-retidas` MUST aparecer
 
 #### Scenario: Remoção parcial legítima
 - **WHEN** um build antigo marca "Novo" num item e a v1 continua com outros registros
 - **THEN** a remoção MUST ser aplicada na v2 e registrada em `incorporated`
+
+### Requirement: Causa não determinada
+Quando não for possível distinguir uma mudança de progresso de um efeito da mudança dos mapas, como numa v1 legível depois de ausência ou ilegibilidade, os dados SHALL ser preservados, a causa SHALL ser registrada como indeterminada e o aviso MUST NOT afirmar uma causa: SHALL informar que diferenças não puderam ser aplicadas com segurança, sem atribuí-las à pessoa.
+
+#### Scenario: Remoção numa descontinuidade
+- **WHEN** a v1 volta legível depois de ausente sem um item que a v2 tem como Estudando
+- **THEN** o item MUST continuar Estudando, a remoção MUST ficar em `heldRemovals` com a causa `indeterminada` e o aviso `remocoes-retidas` MUST usar o texto neutro
+
+#### Scenario: Remoção com a causa conhecida
+- **WHEN** depois de uma observação legível da v1, a v1 fica sem registros, com os mapas sem mudança ou no passo da v1 de uma mudança dos mapas
+- **THEN** a retenção MUST ter a causa `v1` e o aviso `remocoes-retidas` MUST usar o texto aprovado
+
+#### Scenario: Retenção sem chave que leve ao sujeito
+- **WHEN** numa descontinuidade, a chave de um sujeito retido passou a ser ambígua, o mapeamento foi retirado ou o módulo saiu do app, e nenhuma chave do mapa atual leva a ele
+- **THEN** o item de `heldRemovals` com a causa `indeterminada` MUST ter `v1Key` igual ao texto vazio `""`
 
 ### Requirement: Mudança dos mapas de chaves antigas
 Com a observação anterior e a atual da v1 legíveis, se a conversão do texto anterior com os mapas atuais diferir da base registrada, os mapas SHALL ser considerados mudados. Nenhum valor de `entries` MUST mudar por isso: remoções SHALL ir para `heldRemovals`, quando a v2 não estiver em `new`, e valores diferentes de `entries` para `conflicts`, com o aviso `remocoes-retidas-mapas`.
@@ -286,12 +316,142 @@ Com a observação anterior e a atual da v1 legíveis, se a conversão do texto 
 - **WHEN** a v1 fica ausente, os mapas mudam e a v1 volta dando um status menor a um item
 - **THEN** a redução MUST NOT ser aplicada e MUST ficar em `conflicts`, com o aviso `reducoes-retidas`
 
+#### Scenario: Esvaziamento na mesma carga
+- **WHEN** depois de uma observação legível, a v1 fica sem registros na mesma carga em que os mapas mudam
+- **THEN** MUST valer só a regra da mudança dos mapas, com a v1 comparada à conversão pelos mapas atuais, e nenhum sujeito MUST ser retido duas vezes em `heldRemovals`
+
 #### Scenario: Carga seguinte
 - **WHEN** a carga seguinte usa os mesmos mapas
 - **THEN** nenhuma mudança MUST ser detectada e nenhum item MUST ser repetido
 
+### Requirement: Limite da numeração
+A contagem `seq` SHALL ir de 0 a `Number.MAX_SAFE_INTEGER - 1`. Uma v2 com `sync.seq` ou `seq` de item acima disso MUST ser inválida e copiada para `corrupt`; um número acima recuperado MUST ser ignorado. No limite, nenhum número MUST ser reutilizado ou ultrapassado, nada que precise de número SHALL ser aplicado, a preservação sem número SHALL continuar, e `limite-sequencia` SHALL aparecer só se a sincronização omitida criaria registro numerado ou mudaria o progresso, com a v1 não ilegível.
+
+#### Scenario: Limite atingido
+- **WHEN** a contagem está no limite e a v1 muda, continua legível e mudaria o progresso
+- **THEN** o progresso, as bases e a contagem MUST continuar iguais, nenhum registro numerado MUST ser criado, o texto da v1 MUST ser gravado numa chave própria fora da v2, salvo falha (requisito "Cópia preservada no limite"), um clique MUST ser gravado normalmente e o aviso `limite-sequencia` MUST aparecer
+
+#### Scenario: Limite sem efeito real
+- **WHEN** a contagem está no limite e a v1 fica ausente, sem nada a aplicar
+- **THEN** o aviso `limite-sequencia` MUST NOT aparecer
+
+#### Scenario: Mesmo texto no limite
+- **WHEN** a contagem está no limite e o mesmo texto da v1 é lido em várias cargas
+- **THEN** MUST existir no máximo uma chave com esse texto, e uma aba que a encontrar existente MUST NOT gravá-la de novo
+
+#### Scenario: v1 ilegível no limite
+- **WHEN** a contagem está no limite e a v1 fica ilegível
+- **THEN** o texto MUST ir para `quarantine`, o aviso `dados-ilegiveis` MUST aparecer e o aviso `limite-sequencia` MUST NOT aparecer
+
+#### Scenario: Recuperação no limite
+- **WHEN** uma v2 corrompida é recuperada com o maior número recuperado igual ao limite e a v1 legível
+- **THEN** a v2 refeita MUST começar no limite, nenhum número novo MUST ser criado e o aviso `limite-sequencia` MUST NOT aparecer
+
+#### Scenario: Número acima do limite
+- **WHEN** a v2 tem uma contagem maior que o limite
+- **THEN** a v2 MUST ser tratada como inválida e copiada para `corrupt`, e esse número MUST NOT ser recuperado
+
+### Requirement: Cópia preservada no limite
+No limite, o texto de uma v1 legível, não vazia e não sincronizada SHALL ficar no nome de uma chave própria fora da v2, `nexlabs.progress.v2.held-v1.<texto>`, com valor vazio e sem `sync.seq`, com ou sem efeito real. A aba MUST NOT gravar numa chave que encontrou existente, e nenhuma MUST ser apagada. A existência MUST ser conferida pelo nome exato, também na leitura de volta. Com a chave ausente nela e efeito real, `falha-preservacao-v1` SHALL aparecer só em memória; sem efeito real, não.
+
+#### Scenario: Duas abas com o mesmo texto
+- **WHEN** duas abas no limite guardam ao mesmo tempo o mesmo texto da v1
+- **THEN** MUST existir uma única chave com esse texto e valor vazio, e nenhum aviso de falha MUST aparecer
+
+#### Scenario: Duas abas com textos diferentes
+- **WHEN** duas abas no limite guardam ao mesmo tempo textos diferentes da v1
+- **THEN** MUST existir uma chave para cada texto, e nenhuma MUST ser alterada pela gravação da outra
+
+#### Scenario: Cópia feita por outra aba
+- **WHEN** a gravação da chave falha numa aba e outra aba grava a mesma chave antes da leitura de volta
+- **THEN** a leitura de volta MUST encontrar a chave e o aviso `falha-preservacao-v1` MUST NOT aparecer
+
+#### Scenario: Falha ao guardar a cópia
+- **WHEN** numa sincronização omitida com efeito e com a v1 legível e não vazia, a chave continua ausente na leitura de volta
+- **THEN** a v1 MUST ficar idêntica, o aviso `falha-preservacao-v1` MUST aparecer e a carga seguinte, ainda no limite, fora do modo de falha de leitura e com o mesmo texto da v1, MUST tentar de novo
+
+#### Scenario: v1 vazia no limite
+- **WHEN** a contagem está no limite e a v1 fica vazia
+- **THEN** nenhuma chave `held-v1` MUST ser gravada
+
+#### Scenario: Sem efeito real no limite
+- **WHEN** no limite, a v1 legível muda sem efeito real e a gravação da chave falha
+- **THEN** a gravação MUST ter sido tentada, o aviso `falha-preservacao-v1` MUST NOT aparecer e a carga seguinte, ainda no limite, fora do modo de falha de leitura e com o mesmo texto da v1, MUST tentar de novo
+
+#### Scenario: Nome divergente
+- **WHEN** a consulta pela chave do texto encontra um valor, mas nenhum nome lido é exatamente igual ao nome esperado
+- **THEN** os nomes MUST ser relidos e, sem o nome exato, nada MUST ser gravado, a cópia MUST NOT ser dada como feita e o aviso `falha-preservacao-v1` MUST NOT aparecer
+
+#### Scenario: Nome lido sem valor
+- **WHEN** o nome exato é lido, mas a consulta pela chave não encontra valor
+- **THEN** a chave MUST ser tratada como ausente e gravada
+
+#### Scenario: Falha de gravação e de leitura
+- **WHEN** numa sincronização omitida com efeito e com a v1 legível e não vazia, a gravação da chave lança exceção e a leitura de confirmação também falha
+- **THEN** os avisos `falha-leitura-storage` e `falha-preservacao-v1` MUST aparecer juntos
+
+#### Scenario: Confirmação impossível
+- **WHEN** a gravação da chave termina sem exceção e a leitura de confirmação falha
+- **THEN** a gravação MUST ser considerada realizada, sem ser dada como falha nem como confirmada, o aviso `falha-leitura-storage` MUST aparecer e o aviso `falha-preservacao-v1` MUST NOT aparecer
+
+#### Scenario: Divergência na leitura de volta
+- **WHEN** a aba grava a chave e a leitura de volta encontra um valor, mas nenhum nome exatamente igual
+- **THEN** a cópia MUST NOT ser dada como feita, nada mais MUST ser gravado e o aviso `falha-preservacao-v1` MUST NOT aparecer
+
+#### Scenario: Aviso anterior na carga refeita
+- **WHEN** um aviso `falha-preservacao-v1` de tentativa anterior está visível e a carga refeita termina com a confirmação impossível ou com divergência de nome, na leitura de volta ou na leitura da carga
+- **THEN** esse aviso MUST deixar de aparecer; na divergência detectada na carga, por regra provisória, sujeita à reavaliação conforme a medição da 5.1b
+
+#### Scenario: Falha de leitura no limite
+- **WHEN** no limite, uma leitura da carga falha antes da tentativa
+- **THEN** nenhuma chave MUST ser gravada, nenhum aviso `falha-preservacao-v1` novo MUST aparecer por essa falha (um aviso anterior visível MUST continuar visível, como em "Aviso anterior sem nova tentativa") e o aviso `falha-leitura-storage` MUST aparecer
+
+#### Scenario: Limite sem texto a guardar
+- **WHEN** no limite, a v1 é igual à última observada, vazia, ilegível ou ausente
+- **THEN** os nomes das chaves MUST NOT ser lidos, e uma falha que só ocorreria nessa leitura MUST NOT levar ao modo de falha de leitura
+
+#### Scenario: Aviso anterior numa carga refeita sem efeito real
+- **WHEN** um aviso `falha-preservacao-v1` de tentativa anterior está visível e a carga refeita, sem efeito real, tenta guardar a chave e falha
+- **THEN** esse aviso MUST deixar de aparecer, e a carga seguinte, ainda no limite, fora do modo de falha de leitura e com o mesmo texto da v1, MUST tentar de novo
+
+#### Scenario: Carga refeita sem tentativa necessária
+- **WHEN** um aviso `falha-preservacao-v1` de tentativa anterior está visível e a carga refeita não exige nova tentativa, porque a v1 ficou igual à última observada, ausente, vazia ou ilegível
+- **THEN** esse aviso MUST continuar visível
+
+#### Scenario: Aviso anterior quando a chave é encontrada
+- **WHEN** um aviso `falha-preservacao-v1` de tentativa anterior está visível e a carga refeita encontra a chave pelo nome exato
+- **THEN** esse aviso MUST deixar de aparecer, e nada MUST ser gravado na chave
+
+#### Scenario: Nomes não lidos depois de outra exceção
+- **WHEN** no limite, com texto da v1 a guardar, outra leitura da carga lança exceção
+- **THEN** os nomes das chaves e a chave `held-v1` MUST NOT ser lidos, e nenhuma chave MUST ser gravada
+
+#### Scenario: Exceção na leitura dos nomes na carga refeita
+- **WHEN** um aviso `falha-preservacao-v1` de tentativa anterior está visível e, na carga refeita, a leitura dos nomes das chaves lança exceção
+- **THEN** esse aviso MUST continuar visível, junto de `falha-leitura-storage`, e nenhuma gravação MUST ocorrer depois da exceção
+
+#### Scenario: Exceção na releitura dos nomes antes da gravação na carga refeita
+- **WHEN** um aviso `falha-preservacao-v1` de tentativa anterior está visível e, na carga refeita, a releitura dos nomes feita antes da gravação da chave `held-v1` (F14, passo 3) lança exceção
+- **THEN** esse aviso MUST continuar visível, junto de `falha-leitura-storage`, e nenhuma gravação MUST ocorrer depois da exceção
+
+#### Scenario: Exceção na leitura da chave pelo nome na carga refeita
+- **WHEN** um aviso `falha-preservacao-v1` de tentativa anterior está visível e, na carga refeita, a leitura da chave `held-v1` pelo nome exato, feita junto da leitura dos nomes do passo 1 da F14, antes de qualquer gravação da chave, lança exceção
+- **THEN** esse aviso MUST continuar visível, junto de `falha-leitura-storage`, e nenhuma gravação MUST ocorrer depois da exceção
+
+#### Scenario: Aviso anterior sem nova tentativa
+- **WHEN** um aviso `falha-preservacao-v1` está visível e uma leitura falha durante a sessão antes de qualquer nova tentativa
+- **THEN** esse aviso MUST continuar visível, junto de `falha-leitura-storage`
+
+#### Scenario: Texto guardado não reaplicado
+- **WHEN** existe uma chave `held-v1` com um texto anterior da v1
+- **THEN** `entries` MUST NOT mudar pelo conteúdo dessa chave
+
+#### Scenario: Recuperação da v2 corrompida no limite
+- **WHEN** a v2 corrompida é recuperada e existem chaves `held-v1`
+- **THEN** as chaves MUST continuar no armazenamento, e a v2 refeita MUST NOT referir-se a elas
+
 ### Requirement: Tipos de aviso
-A interface SHALL ter oito tipos de aviso, nesta ordem: `falha-leitura-storage`, `falha-gravacao-v2` (inclui falha ao copiar uma v2 corrompida), `versao-futura`, `dados-ilegiveis` (v1 ou v2 ilegível), `remocoes-retidas`, `remocoes-retidas-mapas`, `reducoes-retidas` e `falha-copia-v1`. Nenhum texto MUST afirmar que dados foram perdidos. Os avisos MUST NOT bloquear a navegação e MUST NOT aparecer com o armazenamento limpo.
+A interface SHALL ter dez tipos de aviso, nesta ordem: `falha-leitura-storage`, `falha-gravacao-v2` (inclui falha ao copiar uma v2 corrompida), `versao-futura`, `limite-sequencia`, `dados-ilegiveis` (v1 ou v2 ilegível), `remocoes-retidas`, `remocoes-retidas-mapas`, `reducoes-retidas`, `falha-copia-v1` e `falha-preservacao-v1`. Nenhum texto MUST afirmar que dados foram perdidos ou uma causa não determinada. Os avisos MUST NOT bloquear a navegação e MUST NOT aparecer com o armazenamento limpo.
 
 #### Scenario: Falha de gravação
 - **WHEN** a gravação da v2 falha
@@ -305,28 +465,48 @@ A interface SHALL ter oito tipos de aviso, nesta ordem: `falha-leitura-storage`,
 - **WHEN** a cópia da v1 falha e resta chave livre para o texto atual
 - **THEN** o aviso MUST mostrar: "Não foi possível criar a cópia de segurança do progresso anterior. Os dados originais continuam guardados sem alteração, e uma nova tentativa será feita na próxima abertura."
 
+#### Scenario: Cópia sem tentativa por falha de leitura
+- **WHEN** a leitura de uma chave de cópia lança exceção na carga e a v2 registra a cópia como falha
+- **THEN** o aviso `falha-copia-v1` MUST NOT aparecer, e o aviso `falha-leitura-storage` MUST aparecer
+
+#### Scenario: Falha da cópia preservada
+- **WHEN** a chave da cópia preservada no limite continua ausente na leitura de volta, numa sincronização omitida com efeito e com a v1 legível e não vazia
+- **THEN** o aviso MUST mostrar: "Não foi possível guardar uma cópia do progresso anterior que não pôde ser registrado. A tentativa não alterou os dados originais, mas eles poderão deixar de estar disponíveis se forem modificados antes da próxima tentativa. Uma nova tentativa será feita na próxima abertura."
+
+#### Scenario: Limite da numeração
+- **WHEN** a sincronização omitida no limite criaria um registro numerado ou mudaria o progresso, e a v1 não está ilegível
+- **THEN** o aviso MUST mostrar: "Este navegador atingiu o limite de registros do progresso. Por isso, algumas diferenças em relação ao progresso anterior não foram registradas nem aplicadas, e o progresso atual foi mantido."
+
 #### Scenario: Dados ilegíveis
 - **WHEN** o app abre com a v1 ou a v2 ilegível
 - **THEN** o aviso MUST mostrar: "Encontramos dados de progresso que não puderam ser lidos. O conteúdo original foi preservado no armazenamento do navegador, mas parte do progresso pode não aparecer na tela."
 
 #### Scenario: Remoções retidas
-- **WHEN** remoções vindas da v1 são retidas por falta de continuidade da própria v1
+- **WHEN** remoções vindas da v1 são retidas depois de uma observação legível da v1, com os mapas sem mudança ou no passo da v1 de uma mudança dos mapas
 - **THEN** o aviso MUST mostrar: "Algumas alterações de progresso não puderam ser aplicadas com segurança. Por isso, os itens afetados continuam com o status anterior. Se algum item deveria estar como Novo, altere seu status novamente nesta versão."
+
+#### Scenario: Remoções retidas com causa indeterminada
+- **WHEN** remoções são retidas numa v1 legível depois de ausência ou ilegibilidade
+- **THEN** o aviso MUST mostrar: "Algumas diferenças em relação ao progresso anterior não puderam ser aplicadas com segurança. Por isso, os itens afetados continuam com o status que tinham. Se algum deles deveria estar como Novo, altere o status nesta versão."
+
+#### Scenario: Remoções retidas com causas diferentes
+- **WHEN** retenções de causa conhecida e de causa indeterminada estão visíveis ao mesmo tempo
+- **THEN** o aviso `remocoes-retidas` MUST usar o texto neutro
 
 #### Scenario: Retenções pela mudança dos mapas
 - **WHEN** efeitos da mudança dos mapas são retidos
 - **THEN** o aviso MUST mostrar: "Esta versão do app associa parte do progresso anterior de outra forma. Para não alterar nada sem segurança, os itens afetados continuam com o status que tinham. Se algum deles deveria estar diferente, altere o status nesta versão."
 
 #### Scenario: Cópia sem chave livre
-- **WHEN** as três chaves de cópia do texto atual da v1 estão ocupadas por conteúdo divergente
+- **WHEN** depois da tentativa da carga, as três chaves de cópia do texto atual da v1 existem e nenhuma tem esse texto
 - **THEN** o aviso MUST mostrar: "Não foi possível criar uma nova cópia de segurança do progresso anterior. Os dados originais e as cópias já existentes continuam guardados sem alteração, e não há espaço disponível para uma nova tentativa automática nesta situação."
 
 #### Scenario: Reduções retidas
 - **WHEN** reduções de status são retidas por falta de continuidade da v1
-- **THEN** o aviso MUST mostrar: "Parte do progresso anterior indicava um status menor que o atual, e não foi possível confirmar se essa mudança foi intencional. Por isso, os itens afetados continuam com o status atual. Se algum deles deveria ter um status menor, altere o status nesta versão."
+- **THEN** o aviso MUST mostrar: "Algumas reduções de status vindas do progresso anterior não foram aplicadas, porque não foi possível compará-las com segurança. Os itens afetados continuam com o status atual. Se algum deles deveria ter um status menor, altere o status nesta versão."
 
 ### Requirement: Fechamento e reapresentação dos avisos
-Os avisos `dados-ilegiveis`, `falha-copia-v1` e os três de retenção SHALL ser persistidos; fechar um tipo MUST registrar todas as identidades visíveis dele, mantidas fechadas, e `falha-copia-v1` MUST NOT aparecer com a cópia feita. Os avisos `falha-gravacao-v2`, `versao-futura` e `falha-leitura-storage` SHALL existir só em memória e ser fechados só na sessão; `falha-gravacao-v2` volta numa nova falha depois de uma gravação certa ou na carga seguinte em que uma gravação falhar.
+Os avisos `dados-ilegiveis`, `falha-copia-v1` e os três de retenção SHALL ser persistidos, salvo `dados-ilegiveis` sem gravação da v2 ou o da v1 no limite; fechar um tipo MUST registrar todas as identidades visíveis dele, mantidas fechadas, e `falha-copia-v1` MUST NOT aparecer com a cópia feita. Os demais SHALL existir só em memória e ser fechados só na sessão; `falha-gravacao-v2` volta numa nova falha depois de uma gravação certa ou na carga seguinte em que uma gravação falhar.
 
 #### Scenario: Aviso persistido fechado
 - **WHEN** a pessoa fecha o aviso `dados-ilegiveis` e recarrega sem evento novo
@@ -353,8 +533,32 @@ Os avisos `dados-ilegiveis`, `falha-copia-v1` e os três de retenção SHALL ser
 - **THEN** o aviso `falha-copia-v1` MUST NOT aparecer, mesmo sem ter sido fechado
 
 #### Scenario: Motivo de falha já registrado
-- **WHEN** a cópia da v1 falha pelo motivo A, depois por B e de novo por A, com os avisos fechados
+- **WHEN** a cópia do mesmo texto da v1 falha pelo motivo A, depois por B e de novo por A, com os avisos fechados
 - **THEN** na volta a A o aviso `falha-copia-v1` MUST NOT aparecer de novo, e `backup` MUST registrar o motivo e a data atuais
+
+#### Scenario: Chaves esgotadas depois do fechamento
+- **WHEN** a pessoa fecha `falha-copia-v1` de uma leitura divergente e depois as três chaves do mesmo texto ficam ocupadas
+- **THEN** o motivo MUST continuar o mesmo, o envelope MUST NOT mudar e o aviso MUST NOT aparecer de novo
+
+#### Scenario: Conteúdo novo com a mesma falha
+- **WHEN** a v1 muda de texto e a cópia falha pelo motivo de um aviso já fechado
+- **THEN** um aviso novo MUST aparecer, identificado pelo tipo, pelo motivo e pelo conteúdo da v1, e a mesma condição repetida MUST NOT criar outro
+
+#### Scenario: Registro do aviso sem espaço
+- **WHEN** a cópia da v1 falha por falta de espaço e a v2 também não comporta o registro do aviso
+- **THEN** o aviso `falha-gravacao-v2` MUST aparecer e nenhuma mensagem MUST afirmar que a gravação foi feita
+
+#### Scenario: Quarentena depois da recuperação
+- **WHEN** depois da recuperação de uma v2 corrompida, a identidade fechada de `dados-ilegiveis` da v1 foi recuperada sem o item de `quarantine`, e um texto ilegível diferente tem o mesmo hash
+- **THEN** o texto MUST receber outro identificador em `quarantine`
+
+#### Scenario: Identificador recuperado sem texto
+- **WHEN** depois da recuperação de uma v2 corrompida, a identidade fechada de um aviso de cópia foi recuperada sem o texto de origem, e a cópia de um texto com o mesmo hash falha pelo mesmo motivo
+- **THEN** o texto MUST receber outro identificador e o aviso MUST aparecer
+
+#### Scenario: Textos com o mesmo identificador
+- **WHEN** a cópia de dois textos diferentes da v1 com o mesmo hash falha pelo mesmo motivo
+- **THEN** cada texto MUST ter uma identidade própria, com sufixo registrado, e o aviso de cada um MUST aparecer
 
 #### Scenario: Versão futura depois de recarregar
 - **WHEN** a pessoa fecha o aviso `versao-futura` e recarrega com o mesmo envelope futuro
