@@ -14,7 +14,7 @@ import { migrate, quarantineId, readV1, reconcile } from '../../../src/progress/
 import { copyNoticeId } from '../../../src/progress/backup.ts'
 import { identity } from '../../../src/progress/items.ts'
 import { counter } from '../../../src/progress/view.ts'
-import { memStorage, err, legacyModule, T0, T1, T2, T3, X1, v2, notice } from './helpers.mjs'
+import { memStorage, err, legacyModule, T0, T1, T2, T3, X1, v2, notice, types, SPEC_TEXTS } from './helpers.mjs'
 
 const MODS = [X1]
 const V1 = 'nexlabs.progress.v1'
@@ -22,20 +22,22 @@ const V2 = 'nexlabs.progress.v2'
 const A = 'demo:alpha@x1'
 const B = 'demo:beta@x1'
 const BAD = '{"version":2,"entries":{'
-const types = (s) => visibleNotices(s).map((n) => n.type)
 const maps = buildMaps([X1])
 const start = (raw) => migrate(readV1(raw), maps, T0, null).env
 const step = (env, raw, now = T1, m = maps) => reconcile(env, readV1(raw), m, now).env
 const keyOf = (raw, n = 1) => `nexlabs.progress.v2.backup-v1.${contentId(raw)}${n === 1 ? '' : '-' + n}`
-const SINCE_TEXT = TEXTS['falha-copia-v1']
-const EXHAUSTED_TEXT = TEXTS['falha-copia-v1-sem-chave']
+const SINCE_TEXT = SPEC_TEXTS['falha-copia-v1']
+const EXHAUSTED_TEXT = SPEC_TEXTS['falha-copia-v1-sem-chave']
 
 // ------------------------------------------------------------------ R25: textos aprovados
 
-test('R25: cada texto de aviso aparece literalmente na especificação aprovada (P23)', () => {
-  const plan = readFileSync(fileURLToPath(new URL('../../../docs/a3/a3-5-plano.md', import.meta.url)), 'utf8')
-  for (const [k, t] of Object.entries(TEXTS)) assert.ok(plan.includes(`"${t}"`), k)
-  assert.equal(Object.keys(TEXTS).length, 12)
+test('R25: os 12 textos do código são, tipo a tipo, os textos literais da tabela da P23', () => {
+  assert.deepEqual(Object.keys(SPEC_TEXTS).sort(), Object.keys(TEXTS).sort())
+  assert.equal(Object.keys(SPEC_TEXTS).length, 12)
+  for (const k of Object.keys(SPEC_TEXTS)) assert.equal(TEXTS[k], SPEC_TEXTS[k], k)
+  // conferência independente do analisador: dois textos copiados à mão da P23
+  assert.equal(SPEC_TEXTS['falha-gravacao-v2'], 'Não foi possível salvar o progresso neste navegador. As alterações desta sessão continuam visíveis, mas podem não estar disponíveis ao recarregar a página.')
+  assert.ok(SPEC_TEXTS['remocoes-retidas-neutro'].startsWith('Algumas diferenças em relação ao progresso anterior'))
 })
 
 test('R21/Dec-95: index.ts carrega e expõe a API pública', () => {

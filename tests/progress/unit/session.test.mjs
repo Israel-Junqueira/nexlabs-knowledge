@@ -5,14 +5,13 @@ import { load, setStatus, dismiss } from '../../../src/progress/session.ts'
 import { visibleNotices } from '../../../src/progress/notices.ts'
 import { contentId, canonical } from '../../../src/progress/json.ts'
 import { LIMIT } from '../../../src/progress/classify.ts'
-import { memStorage, err, T0, T1, T2, T3, X1, v2, notice } from './helpers.mjs'
+import { memStorage, err, T0, T1, T2, T3, X1, v2, notice, types, SPEC_TEXTS } from './helpers.mjs'
 
 const MODS = [X1]
 const A = 'demo:alpha@x1'
 const B = 'demo:beta@x1'
 const V1 = 'nexlabs.progress.v1'
 const V2 = 'nexlabs.progress.v2'
-const types = (s) => visibleNotices(s).map((n) => n.type)
 const progressKeys = (st) => Object.fromEntries([...st.data].filter(([k]) => k.startsWith('nexlabs.progress.v2')))
 
 test('R3/R4: migração inicial grava cópia e v2; segunda carga com outro horário não grava; v1 intacta', () => {

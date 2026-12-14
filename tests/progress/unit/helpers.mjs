@@ -1,7 +1,9 @@
 // Auxiliares dos testes de unidade do progresso (A3.5, 5.1a).
 // Armazenamento simulado com espião, falhas programadas e "parada" depois de uma gravação (seção 13).
+import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { visibleNotices } from '../../../src/progress/notices.ts'
 
 export const T0 = '2026-12-20T10:00:00.000Z'
 export const T1 = '2026-12-21T09:00:00.000Z'
@@ -145,4 +147,49 @@ export const v2 = (s) => JSON.parse(s.data.get('nexlabs.progress.v2'))
  */
 export function notice(visible, type) {
   return visible.find((n) => n.type === type) ?? { type: null, text: undefined, ids: [] }
+}
+
+/**
+ * R25: os textos aprovados lidos da tabela da P23 da especificação (docs/a3/a3-5-plano.md), por tipo, e não das
+ * constantes do código. Cada linha da tabela começa pelo tipo; o primeiro texto entre aspas depois de um rótulo em
+ * negrito é o do tipo; o segundo é a variante: `falha-copia-v1` sem chave livre (Dec-36) e `remocoes-retidas` com
+ * causa indeterminada (Dec-42).
+ */
+export const SPEC_TEXTS = (() => {
+  const plan = readFileSync(fileURLToPath(new URL('../../../docs/a3/a3-5-plano.md', import.meta.url)), 'utf8').split('\n')
+  const head = plan.findIndex((l) => l.startsWith('| Tipo | Quando | Texto |'))
+  const out = {}
+  for (let i = head + 2; plan[i]?.startsWith('| `'); i++) {
+    const cells = plan[i].split(' | ')
+    const type = /^\| `([a-z0-9-]+)`/.exec(plan[i])[1]
+    const found = [...cells[2].matchAll(/\*\*([^*]+)\*\*[^"]*?"([^"]{40,})"/g)]
+    out[type] = found[0][2]
+    if (type === 'falha-copia-v1') {
+      assert.match(found[1][1], /Dec-36/)
+      out['falha-copia-v1-sem-chave'] = found[1][2]
+    }
+    if (type === 'remocoes-retidas') {
+      assert.match(found[1][1], /Dec-42/)
+      out['remocoes-retidas-neutro'] = found[1][2]
+    }
+  }
+  return out
+})()
+
+const VARIANTS = {
+  'falha-copia-v1': ['falha-copia-v1', 'falha-copia-v1-sem-chave'],
+  'remocoes-retidas': ['remocoes-retidas', 'remocoes-retidas-neutro'],
+}
+
+/**
+ * Tipos dos avisos visíveis. R25: em toda chamada, o texto de cada aviso visível é conferido com o texto do seu
+ * tipo na especificação (a variante certa é conferida nos testes de cada uma).
+ */
+export function types(s) {
+  const visible = visibleNotices(s)
+  for (const n of visible) {
+    const allowed = (VARIANTS[n.type] ?? [n.type]).map((k) => SPEC_TEXTS[k])
+    assert.ok(allowed.includes(n.text), `R25: texto de ${n.type} diferente do aprovado na P23`)
+  }
+  return visible.map((n) => n.type)
 }

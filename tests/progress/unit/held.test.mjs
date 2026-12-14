@@ -5,7 +5,7 @@ import { load, setStatus } from '../../../src/progress/session.ts'
 import { visibleNotices } from '../../../src/progress/notices.ts'
 import { canonical } from '../../../src/progress/json.ts'
 import { LIMIT } from '../../../src/progress/classify.ts'
-import { memStorage, err, T0, T1, T2, X1, v2 } from './helpers.mjs'
+import { memStorage, err, T0, T1, T2, X1, v2, types, SPEC_TEXTS } from './helpers.mjs'
 
 const MODS = [X1]
 const V1 = 'nexlabs.progress.v1'
@@ -14,7 +14,6 @@ const HELD = 'nexlabs.progress.v2.held-v1.'
 const BASE = '{"alpha":"learning"}'
 const EFFECT = '{"alpha":"mastered"}' // mudaria `entries`: efeito real
 const NO_EFFECT = '{ "alpha":"learning"}' // texto diferente, mesmo conteúdo: sem efeito real
-const types = (s) => visibleNotices(s).map((n) => n.type)
 const heldSets = (st) => st.sets().filter((k) => k.startsWith(HELD))
 
 /** v2 válida no limite, com `v1Raw` = BASE, e a v1 atual trocada por `v1` (null: apagada). */

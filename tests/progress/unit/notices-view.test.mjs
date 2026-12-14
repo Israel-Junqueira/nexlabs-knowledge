@@ -7,12 +7,11 @@ import { load, setStatus, dismiss } from '../../../src/progress/session.ts'
 import { NOTICE_ORDER, TEXTS, visibleNotices } from '../../../src/progress/notices.ts'
 import { counter, globalSummary, moduleView, entryKeyOf } from '../../../src/progress/view.ts'
 import { canonical } from '../../../src/progress/json.ts'
-import { memStorage, err, legacyModule, T0, T1, T2, T3, X1, v2 } from './helpers.mjs'
+import { memStorage, err, legacyModule, T0, T1, T2, T3, X1, v2, types, SPEC_TEXTS } from './helpers.mjs'
 
 const V1 = 'nexlabs.progress.v1'
 const V2 = 'nexlabs.progress.v2'
 const MODS = [X1]
-const types = (s) => visibleNotices(s).map((n) => n.type)
 
 test('R25: armazenamento limpo não mostra aviso; ordem dos dez tipos', () => {
   const s = load(memStorage(), MODS, T0)
@@ -64,14 +63,14 @@ test('R25/Dec-42: remocoes-retidas usa o texto neutro com causa indeterminada e 
   load(st, MODS, T0)
   st.data.set(V1, '{}')
   let s = load(st, MODS, T1)
-  assert.equal((visibleNotices(s)[0] ?? { ids: [] }).text, TEXTS['remocoes-retidas'])
+  assert.equal((visibleNotices(s)[0] ?? { ids: [] }).text, SPEC_TEXTS['remocoes-retidas'])
   const st2 = memStorage({ [V1]: '{"alpha":"learning"}' })
   load(st2, MODS, T0)
   st2.data.delete(V1)
   load(st2, MODS, T1)
   st2.data.set(V1, '{}')
   s = load(st2, MODS, T2)
-  assert.equal((visibleNotices(s)[0] ?? { ids: [] }).text, TEXTS['remocoes-retidas-neutro'])
+  assert.equal((visibleNotices(s)[0] ?? { ids: [] }).text, SPEC_TEXTS['remocoes-retidas-neutro'])
 })
 
 test('R25/Dec-25, Dec-45: falha-copia-v1 ausente com a v1 vazia, ausente ou não lida', () => {
