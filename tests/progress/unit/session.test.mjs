@@ -86,6 +86,8 @@ test('R6 (a), (c), (d): falha no W4 do clique em a, depois b gravado com a e b e
   assert.equal(v2(st).entries[B], 'learning')
   assert.equal(s.queue.length, 0)
   assert.ok(!types(s).includes('falha-gravacao-v2'))
+  // avisos só em memória nunca entram em `notices` (Dec-2)
+  assert.deepEqual(v2(st).notices, [])
 })
 
 test('R6 (b): falha no W5 deixa a v2 written, que a carga seguinte conclui (TR6)', () => {

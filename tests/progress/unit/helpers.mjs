@@ -28,6 +28,8 @@ export function memStorage(init = {}) {
     afterSet: null,
     /** Para simular um texto divergente na leitura de volta. */
     mangle: null,
+    /** Para simular um nome devolvido por `key(i)` diferente do gravado (F14, passos 3 e 5). */
+    keyName: null,
     getItem(k) {
       const e = s.fail.get(k)
       log.push(['get', k])
@@ -47,13 +49,18 @@ export function memStorage(init = {}) {
       const e = s.fail.names()
       log.push(['key', i])
       if (e) throw e
-      return [...data.keys()][i] ?? null
+      const n = [...data.keys()][i] ?? null
+      return n !== null && s.keyName ? s.keyName(n) : n
     },
     get length() {
       const e = s.fail.names()
       log.push(['length'])
       if (e) throw e
       return data.size
+    },
+    /** Houve leitura dos nomes (`length` ou `key`)? */
+    namesRead() {
+      return log.some((l) => l[0] === 'length' || l[0] === 'key')
     },
     sets() {
       return log.filter((l) => l[0] === 'set').map((l) => l[1])

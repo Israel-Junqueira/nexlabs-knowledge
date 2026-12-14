@@ -199,3 +199,11 @@ test('TR36 (a): no limite, nada numerado é aplicado; aviso só com efeito real;
   assert.equal(r.env.quarantine.length, 1)
   assert.equal(r.env.notices.length, 0)
 })
+
+test('Dec-84: retenção pela mudança dos mapas sem chave do texto que leve ao sujeito → v1Key ""', () => {
+  const xNew = legacyModule('x1', [['beta', 'demo:beta'], ['gamma', 'demo:gamma']])
+  let env = start('{"alpha":"mastered","beta":"learning"}')
+  env = step(env, '{"alpha":"mastered","beta":"learning"}', T1, buildMaps([xNew])).env
+  assert.equal(env.entries[A], 'mastered')
+  assert.deepEqual(ids(env, 'heldRemovals'), ['{"b1":"mastered","cause":"mapas","entryKey":"demo:alpha@x1","seq":1,"v1Key":"","v2":"mastered"}'])
+})

@@ -292,6 +292,7 @@ interface LoadPlan {
 function runLoad(s: Session, r: LoadReads, plan: LoadPlan, now: string): void {
   let recovery: Recovery | null = null
   let v2Notice: string | null = null
+  let pre: ReconcileResult | null = null
   try {
     // G1
     if (plan.corrupt) {
@@ -317,7 +318,7 @@ function runLoad(s: Session, r: LoadReads, plan: LoadPlan, now: string): void {
       }
     }
     // Reconciliação calculada antes, para o efeito real do limite (Dec-54).
-    const pre = r.v2!.kind === 'valid' ? reconcile(r.v2!.env, r.v1!, s.maps, now) : null
+    pre = r.v2!.kind === 'valid' ? reconcile(r.v2!.env, r.v1!, s.maps, now) : null
     // G2
     if (plan.held) s.heldNotice = attemptHeld(s, plan.held, pre !== null && pre.limitNotice)
     // G3
@@ -340,7 +341,8 @@ function runLoad(s: Session, r: LoadReads, plan: LoadPlan, now: string): void {
   } catch (e) {
     if (!(e instanceof ReadError)) throw e
     enterReadFail(s)
-    if (!s.env || Object.keys(s.env).length === 0) s.env = migrate(r.v1!, s.maps, now, recovery).env
+    // TR34 na carga: a visão é a reconciliação calculada em memória, da v2 válida ou da recuperação.
+    s.env = applyReconcile(s, pre ?? migrate(r.v1!, s.maps, now, recovery))
   }
 }
 

@@ -62,6 +62,9 @@ test('classes da v2: válida, versão futura e inválida (P9, Dec-14, Dec-24, De
   assert.equal(classifyV2('{"version":3,"a":{"k":1,"k":2}}').kind, 'future')
   assert.equal(classifyV2('{"version":3,"version":3}').kind, 'invalid')
   assert.equal(classifyV2(valid().replace('"version":2', '"version":2,"version":2')).kind, 'invalid')
+  // repetição fora de `version`, com o mesmo valor e com escape (Dec-24): inválida mesmo que JSON.parse aceite
+  assert.equal(classifyV2(valid({ entries: { 'demo:a@x1': 'learning' } }).replace('"entries":{', '"entries":{"demo:a@x1":"learning",')).kind, 'invalid')
+  assert.equal(classifyV2(valid().replace('"state":"complete"', '"state":"complete","st\\u0061te":"complete"')).kind, 'invalid')
   assert.equal(classifyV2(valid({ x: 1e400 }).replace('null,"v1Status"', 'null,"v1Status"')).kind, 'valid')
   assert.equal(classifyV2(valid().replace('"extra"', '"extra"').replace('"displaced":[]', '"displaced":[],"n":1e400')).kind, 'invalid')
   assert.equal(classifyV2(valid({ state: 'outro' })).kind, 'invalid')
@@ -165,6 +168,16 @@ test('R10: exemplos da seção 3.1 com o texto e a identidade idênticos', () =>
   assert.equal(identity('quarantine', q.quarantine[0]), '{"contentId":"4b222f43","source":"v1"}')
   assert.equal(canonical(q.notices[0]), '{"at":"2026-12-20T10:00:00.000Z","contentId":"4b222f43","seq":0,"source":"v1","type":"dados-ilegiveis"}')
   assert.equal(identity('notices', q.notices[0]), '{"contentId":"4b222f43","seq":0,"source":"v1","type":"dados-ilegiveis"}')
+})
+
+test('F6/Dec-56: identidade fechada sem item em quarantine reserva o contentId; o texto recebe -2', () => {
+  const maps = buildMaps([X1])
+  const cid = contentId('{quebrado')
+  const closed = canonical({ contentId: cid, seq: 0, source: 'v1', type: 'dados-ilegiveis' })
+  const r = migrate(readV1('{quebrado'), maps, T0, { dismissed: [closed], max: 0 })
+  assert.equal(r.env.quarantine[0].contentId, cid + '-2')
+  assert.equal(r.env.notices[0].contentId, cid + '-2')
+  assert.equal(r.env.notices[0].seq, 1)
 })
 
 test('migração com recuperação: seq = maior + 1; no limite, aviso da v1 só em memória (Dec-41, Dec-48)', () => {
