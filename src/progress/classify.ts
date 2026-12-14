@@ -15,8 +15,9 @@ export function isPlainObject(v: unknown): v is JsonObject {
 }
 
 /**
- * Classificação da v1 (P9). Nunca lança erro. M-3: um texto que não pode ser analisado por inteiro (por exemplo,
- * aninhamento além da pilha) é `unreadable`: vai inteiro para `quarantine`, e a v1 nunca é alterada.
+ * Classificação da v1 (P9). Nunca lança erro. As funções de `json.ts` são iterativas (F-3): qualquer profundidade
+ * é classificada pela forma, com o mesmo resultado em qualquer pilha. O `catch` só protege contra falta de recurso
+ * (memória): aí o texto é `unreadable` (M-3), vai inteiro para `quarantine`, e a v1 nunca é alterada.
  */
 export function classifyV1(raw: string | null): { status: V1Status; value: JsonObject | null } {
   if (raw === null) return { status: 'absent', value: null }
@@ -46,10 +47,11 @@ export interface Recovery {
 const NO_RECOVERY: Recovery = { dismissed: [], max: null }
 
 /**
- * Classificação da v2 (P9, Dec-12, Dec-14, Dec-24, Dec-27, Dec-30). Nunca lança erro. M-3 (interpretação
- * conservadora): um texto que não pode ser analisado por inteiro não é dado como válido. Se o `JSON.parse` o lê
- * como objeto com `version` inteiro maior que 2, é versão futura e nunca é gravado (Dec-5); senão é inválido, e
- * a P21 só permite sobrescrevê-lo depois da cópia `corrupt` idêntica e conferida.
+ * Classificação da v2 (P9, Dec-12, Dec-14, Dec-24, Dec-27, Dec-30). Nunca lança erro. O analisador próprio é
+ * iterativo (F-1, F-2): qualquer profundidade passa pelas regras normais (propriedade repetida, versão futura,
+ * recuperação). O `catch` só protege contra falta de recurso (memória); M-3, interpretação conservadora: o texto
+ * não é dado como válido; se o `JSON.parse` o lê como objeto com `version` inteiro maior que 2, é versão futura e
+ * nunca é gravado (Dec-5); senão é inválido, e a P21 só permite sobrescrevê-lo depois da cópia `corrupt` conferida.
  */
 export function classifyV2(raw: string | null): V2Class {
   if (raw === null) return { kind: 'absent' }
