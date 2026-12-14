@@ -137,7 +137,8 @@ function attemptBackup(s: Session, slots: BackupSlots): BackupOutcome {
     s.copyExhausted = false
     return { kind: 'done', key: keys[free] }
   }
-  s.copyExhausted = free === 2 && back !== null
+  // Dec-36, Dec-43: depois da tentativa, as três chaves existem e nenhuma tem o texto.
+  s.copyExhausted = slots.vals.every((v, i) => (i === free ? back !== null : v !== null))
   return { kind: 'failed', reason: err !== null ? reasonOf(err) : 'leitura-divergente', raw: slots.raw }
 }
 
@@ -474,6 +475,15 @@ function runOp(s: Session, op: Op, now: string): void {
     applyMemory(s.env, op)
     return
   }
+  // I-2: o estado de avisos ligado à carga refeita só muda se ela terminar; numa exceção de leitura (TR34)
+  // a visão continua a da aba, com os avisos já visíveis (`falha-preservacao-v1` segue a própria regra).
+  const saved = {
+    v1RawLoaded: s.v1RawLoaded,
+    copyAttempted: s.copyAttempted,
+    copyExhausted: s.copyExhausted,
+    limitNotice: s.limitNotice,
+    memIllegible: [...s.memIllegible],
+  }
   try {
     // W1 (TR15)
     const raw = read(s, KEY_V2)
@@ -490,7 +500,9 @@ function runOp(s: Session, op: Op, now: string): void {
     if (c.kind === 'invalid') {
       const slot = findCorruptSlot(s, raw!)
       if (!writeCorrupt(s, slot, raw!)) {
+        // TR15 → TR8: modo só memória, com `dados-ilegiveis` da v2 e `falha-gravacao-v2` (I-3).
         s.mode = 'mem-corrupt'
+        addMemIllegible(s, canonical({ contentId: slot.id, source: 'v2', type: 'dados-ilegiveis' }))
         applyMemory(s.env, op)
         fail(s, op)
         return
@@ -498,7 +510,11 @@ function runOp(s: Session, op: Op, now: string): void {
       recovery = c.recovery
       v2Notice = slot.id
       s.memIllegible = s.memIllegible.filter((i) => !i.includes('"source":"v2"'))
-    } else if (c.kind === 'valid') start = c.env
+    } else if (c.kind === 'valid') {
+      start = c.env
+      // a v2 relida é válida: o aviso da v2 só em memória deixa de valer; o que houver vem dos itens dela (I-4)
+      s.memIllegible = s.memIllegible.filter((i) => !i.includes('"source":"v2"'))
+    }
     let ops = [...s.queue, op]
     if (start === null && ops[0].kind !== 'load') ops = [{ kind: 'load' }, ...ops]
     // W2
@@ -519,6 +535,7 @@ function runOp(s: Session, op: Op, now: string): void {
     if (s.writeFailed && !s.queue.includes(op)) s.queue.push(op)
   } catch (e) {
     if (!(e instanceof ReadError)) throw e
+    Object.assign(s, saved)
     enterReadFail(s)
     applyMemory(s.env, op)
   }
@@ -531,7 +548,11 @@ export function setStatus(s: Session, entryKey: string, value: MasteryOrNew, now
 
 /** Fecha um tipo de aviso (N9, Dec-16). */
 export function dismiss(s: Session, type: NoticeType, visibleIds: readonly string[], now: string): void {
-  const persisted = visibleIds.filter((i) => !s.memIllegible.includes(i))
+  // Só o `dados-ilegiveis` da v1 no limite existe apenas em memória (seção 3.1, Dec-48): fecha só na sessão.
+  // O da v2 em memória (TR8) é o mesmo aviso que a cópia conferida grava depois: o fechamento entra na fila
+  // como operação da P10 (Dec-16, I-4), além de esconder o aviso já.
+  const memOnly = (i: string) => s.memIllegible.includes(i) && i.includes('"source":"v1"')
+  const persisted = visibleIds.filter((i) => !memOnly(i))
   for (const i of visibleIds) if (s.memIllegible.includes(i)) s.closedIds.add(i)
   if (type === 'dados-ilegiveis' || type === 'remocoes-retidas' || type === 'remocoes-retidas-mapas' || type === 'reducoes-retidas' || type === 'falha-copia-v1') {
     if (persisted.length > 0) runOp(s, { kind: 'dismiss', ids: [...persisted] }, now)

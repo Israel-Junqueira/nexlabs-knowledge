@@ -507,3 +507,81 @@ test('F14: gravação sem exceção e confirmação impossível → só falha-le
   assert.ok(!types(s).includes('falha-preservacao-v1'))
   assert.ok(!st.sets().some((k) => k === V2 || k.includes('backup-v1')))
 })
+
+test('I-2/TR34: um falha-copia-v1 visível continua quando a carga refeita encontra exceção numa chave de cópia', () => {
+  const st = memStorage({ [V1]: '{"alpha":"learning"}' })
+  st.fail.set = (k) => (k.includes('backup-v1') || k === V2 ? err('QuotaExceededError') : null)
+  const s = load(st, MODS, T0)
+  assert.deepEqual(types(s), ['falha-gravacao-v2', 'falha-copia-v1'])
+  assert.equal(s.queue[0].kind, 'load')
+  st.fail.set = () => null
+  st.data.set(V1, '{"alpha":"mastered"}') // o build antigo mudou a v1
+  st.fail.get = (k) => (k.includes('backup-v1') ? err('SecurityError') : null)
+  st.log.length = 0
+  setStatus(s, B, 'learning', T1)
+  assert.deepEqual(types(s), ['falha-leitura-storage', 'falha-copia-v1'])
+  assert.deepEqual(st.sets(), [])
+  assert.equal(s.env.entries[B], 'learning')
+})
+
+test('I-3/TR15→TR8: v2 ilegível no meio da sessão com a cópia corrupt falhando → dados-ilegiveis e falha-gravacao-v2', () => {
+  const st = memStorage({ [V1]: '{"alpha":"learning"}' })
+  const s = load(st, MODS, T0)
+  const bad = '{"version":2,"entries":{'
+  st.data.set(V2, bad)
+  st.fail.set = (k) => (k.includes('.corrupt.') ? err('QuotaExceededError') : null)
+  st.log.length = 0
+  setStatus(s, B, 'mastered', T1)
+  assert.deepEqual(types(s), ['falha-gravacao-v2', 'dados-ilegiveis'])
+  assert.equal(st.data.get(V2), bad)
+  assert.ok(!st.sets().includes(V2))
+  assert.equal(s.env.entries[B], 'mastered')
+})
+
+test('I-4/Dec-16: fechar o dados-ilegiveis da v2 no modo só memória entra na fila e é gravado com a cópia', () => {
+  const bad = '{"version":2,"entries":{'
+  const st = memStorage({ [V1]: '{"alpha":"learning"}', [V2]: bad })
+  st.fail.set = (k) => (k.includes('.corrupt.') ? err('QuotaExceededError') : null)
+  let s = load(st, MODS, T0)
+  const n = visibleNotices(s).find((x) => x.type === 'dados-ilegiveis')
+  dismiss(s, 'dados-ilegiveis', n.ids, T0)
+  assert.ok(!types(s).includes('dados-ilegiveis'))
+  st.fail.set = () => null
+  setStatus(s, B, 'learning', T1)
+  assert.ok(!types(s).includes('dados-ilegiveis'))
+  const env = v2(st)
+  assert.ok(env.notices.some((x) => x.type === 'dados-ilegiveis' && x.source === 'v2'))
+  assert.deepEqual(env.dismissedNotices, n.ids)
+  s = load(st, MODS, T2)
+  assert.ok(!types(s).includes('dados-ilegiveis'))
+})
+
+test('I-4: aba em modo só memória depois que outra aba recuperou a v2 → o fechamento tem efeito e é gravado', () => {
+  const bad = '{"version":2,"entries":{'
+  const st = memStorage({ [V1]: '{"alpha":"learning"}', [V2]: bad })
+  st.fail.set = (k) => (k.includes('.corrupt.') ? err('QuotaExceededError') : null)
+  const a = load(st, MODS, T0)
+  st.fail.set = () => null
+  load(st, MODS, T1) // aba B copia e refaz a v2
+  setStatus(a, B, 'learning', T2) // aba A: W1 encontra a v2 válida
+  const n = visibleNotices(a).find((x) => x.type === 'dados-ilegiveis')
+  assert.equal(n.ids.length, 1)
+  dismiss(a, 'dados-ilegiveis', n.ids, T2)
+  assert.ok(!types(a).includes('dados-ilegiveis'))
+  assert.deepEqual(v2(st).dismissedNotices, n.ids)
+})
+
+test('M-1/Dec-36, Dec-43: a primeira chave livre diverge e as outras duas estão ocupadas → texto sem chave livre', () => {
+  const raw = '{"alpha":"learning"}'
+  const k = `nexlabs.progress.v2.backup-v1.${contentId(raw)}`
+  const st = memStorage({ [V1]: raw, [`${k}-2`]: 'outro', [`${k}-3`]: 'outro' })
+  st.mangle = (key, v) => (key === k ? v + ' ' : v)
+  const s = load(st, MODS, T0)
+  const n = visibleNotices(s).find((x) => x.type === 'falha-copia-v1')
+  assert.equal(n.text, 'Não foi possível criar uma nova cópia de segurança do progresso anterior. Os dados originais e as cópias já existentes continuam guardados sem alteração, e não há espaço disponível para uma nova tentativa automática nesta situação.')
+  // com uma chave ainda livre depois da tentativa, o texto é o da nova tentativa
+  const st2 = memStorage({ [V1]: raw, [`${k}-3`]: 'outro' })
+  st2.mangle = (key, v) => (key === k ? v + ' ' : v)
+  const s2 = load(st2, MODS, T0)
+  assert.equal(visibleNotices(s2).find((x) => x.type === 'falha-copia-v1').text, 'Não foi possível criar a cópia de segurança do progresso anterior. Os dados originais continuam guardados sem alteração, e uma nova tentativa será feita na próxima abertura.')
+})
