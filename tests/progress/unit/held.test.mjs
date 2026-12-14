@@ -41,7 +41,7 @@ function withPreviousNotice() {
   st.fail.set = (k) => (k.startsWith(HELD) || k === V2 ? err('QuotaExceededError') : null)
   const s = load(st, MODS, T1)
   assert.deepEqual(types(s), ['falha-gravacao-v2', 'limite-sequencia', 'falha-preservacao-v1'])
-  assert.equal(s.queue[0].kind, 'load')
+  assert.equal(s.queue[0]?.kind, 'load')
   st.fail.set = () => null
   st.log.length = 0
   return { st, s, name: HELD + raw }
@@ -172,7 +172,7 @@ test('Falha com efeito real e chave ausente na leitura de volta → falha-preser
   st.fail.set = (k) => (k.startsWith(HELD) ? err('QuotaExceededError') : null)
   const s = load(st, MODS, T1)
   assert.deepEqual(types(s), ['limite-sequencia', 'falha-preservacao-v1'])
-  assert.equal(visibleNotices(s)[1].text, 'Não foi possível guardar uma cópia do progresso anterior que não pôde ser registrado. A tentativa não alterou os dados originais, mas eles poderão deixar de estar disponíveis se forem modificados antes da próxima tentativa. Uma nova tentativa será feita na próxima abertura.')
+  assert.equal((visibleNotices(s)[1] ?? { ids: [] }).text, 'Não foi possível guardar uma cópia do progresso anterior que não pôde ser registrado. A tentativa não alterou os dados originais, mas eles poderão deixar de estar disponíveis se forem modificados antes da próxima tentativa. Uma nova tentativa será feita na próxima abertura.')
   st.fail.set = () => null
   st.log.length = 0
   const s2 = load(st, MODS, T2)
@@ -231,8 +231,7 @@ test('R27 (h): no limite, exceção numa chave de cópia → nomes e chave held-
   assert.equal(st.namesRead(), false)
   assert.ok(!st.log.some((l) => l[1] && String(l[1]).startsWith(HELD)))
   assert.deepEqual(st.sets(), [])
-  assert.deepEqual(types(s), ['falha-leitura-storage', 'limite-sequencia'].filter((x) => types(s).includes(x)))
-  assert.ok(types(s).includes('falha-leitura-storage'))
+  assert.deepEqual(types(s), ['falha-leitura-storage', 'limite-sequencia'])
 })
 
 test('R27 (i), Dec-97: nova tentativa da fila lê os nomes só com texto a guardar, e por último', () => {
@@ -244,7 +243,7 @@ test('R27 (i), Dec-97: nova tentativa da fila lê os nomes só com texto a guard
   st.data.set(V2, canonical(env))
   st.fail.set = (k) => (k === V2 ? err('QuotaExceededError') : null)
   const s = load(st, MODS, T1)
-  assert.equal(s.queue[0].kind, 'load')
+  assert.equal(s.queue[0]?.kind, 'load')
   st.fail.set = () => null
   st.log.length = 0
   setStatus(s, 'demo:beta@x1', 'learning', T2)
@@ -297,6 +296,20 @@ test('Dec-86: ordem normativa — held-v1, depois a cópia da v1, depois a v2 (w
   load(st, MODS, T1)
   const sets = st.sets()
   assert.equal(sets[0], HELD + EFFECT)
-  assert.ok(sets[1].startsWith('nexlabs.progress.v2.backup-v1.'))
+  assert.ok(sets[1]?.startsWith('nexlabs.progress.v2.backup-v1.'))
   assert.deepEqual(sets.slice(2), [V2, V2])
+})
+
+test('Dec-73: carga refeita com gravação sem exceção e confirmação impossível → o aviso anterior some', () => {
+  const { st, s, name } = withPreviousNotice()
+  let wrote = false
+  st.afterSet = (k) => {
+    if (k === name) wrote = true
+  }
+  st.fail.names = () => (wrote ? err('SecurityError') : null)
+  setStatus(s, 'demo:beta@x1', 'learning', T2)
+  const t = types(s)
+  assert.ok(t.includes('falha-leitura-storage'))
+  assert.ok(!t.includes('falha-preservacao-v1'))
+  assert.deepEqual(heldSets(st), [name])
 })

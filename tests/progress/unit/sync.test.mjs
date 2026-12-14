@@ -29,7 +29,7 @@ test('R8: só a v1 mudou → incorporated; conflito → mantém v2; depois do co
   env = step(env, '{"alpha":"mastered","beta":"learning"}', T3).env
   assert.equal(env.entries[B], 'learning')
   assert.equal(env.conflicts.length, 1)
-  assert.equal(env.incorporated.at(-1).seq, 3)
+  assert.equal(env.incorporated.at(-1)?.seq, 3)
 })
 
 test('R8: a v1 alcança a v2 → só as bases mudam (N8); remoção parcial legítima é aplicada', () => {
@@ -40,7 +40,7 @@ test('R8: a v1 alcança a v2 → só as bases mudam (N8); remoção parcial leg�
   assert.equal(env.sync.baseV1[A], 'mastered')
   env = step(env, '{"alpha":"mastered"}', T2).env
   assert.equal(env.entries[B], undefined)
-  assert.equal(env.incorporated.at(-1).to, 'new')
+  assert.equal(env.incorporated.at(-1)?.to, 'new')
 })
 
 test('R10: new→mastered→new→mastered com continuidade gera três incorporated com seq distintos; dez cargas não repetem', () => {
@@ -66,7 +66,7 @@ test('R9 (b): v1 corrompida → {} → nenhuma remoção, heldRemovals indetermi
   let env = start('{"alpha":"learning","beta":"mastered"}')
   env = step(env, '{quebrado').env
   assert.equal(env.quarantine.length, 1)
-  assert.equal(env.notices[0].type, 'dados-ilegiveis')
+  assert.equal(env.notices[0]?.type, 'dados-ilegiveis')
   env = step(env, '{}', T2).env
   assert.equal(env.entries[A], 'learning')
   assert.equal(env.entries[B], 'mastered')
@@ -80,8 +80,8 @@ test('R9 (c), (i): esvaziamento total com observação legível → cause v1; ch
     let env = start('{"alpha":"learning"}')
     env = step(env, raw).env
     assert.equal(env.entries[A], 'learning', raw)
-    assert.equal(env.heldRemovals[0].cause, 'v1')
-    assert.equal(env.notices.at(-1).type, 'remocoes-retidas')
+    assert.equal(env.heldRemovals[0]?.cause, 'v1')
+    assert.equal(env.notices.at(-1)?.type, 'remocoes-retidas')
   }
 })
 
@@ -111,7 +111,7 @@ test('Dec-34: redução numa descontinuidade fica em conflicts reducao com reduc
   env = step(env, '{"alpha":"learning"}', T2).env
   assert.equal(env.entries[A], 'mastered')
   assert.deepEqual(ids(env, 'conflicts'), ['{"b1":"mastered","entryKey":"demo:alpha@x1","kind":"reducao","seq":2,"v1":"learning","v1Key":"alpha","v2":"mastered"}'])
-  assert.equal(env.notices.at(-1).type, 'reducoes-retidas')
+  assert.equal(env.notices.at(-1)?.type, 'reducoes-retidas')
 })
 
 test('R9 (g): v1 ilegível numa sincronização — seis formas e número não finito', () => {
@@ -120,7 +120,7 @@ test('R9 (g): v1 ilegível numa sincronização — seis formas e número não f
     env = step(env, raw).env
     assert.equal(env.entries[A], 'learning', raw)
     assert.equal(env.sync.baseV1[A], 'learning')
-    assert.equal(env.quarantine[0].raw, raw)
+    assert.equal(env.quarantine[0]?.raw, raw)
     assert.equal(env.sync.v1Status, 'unreadable')
   }
 })
@@ -130,8 +130,8 @@ test('R9 (h): chave mapeada com new ou inválida numa descontinuidade conta como
   env = step(env, null).env
   env = step(env, '{"alpha":"new","gamma":"learning"}', T2).env
   assert.equal(env.entries[A], 'learning')
-  assert.equal(env.heldRemovals[0].entryKey, A)
-  assert.equal(env.heldRemovals[0].v1Key, 'alpha')
+  assert.equal(env.heldRemovals[0]?.entryKey, A)
+  assert.equal(env.heldRemovals[0]?.v1Key, 'alpha')
 })
 
 test('R9 (j): mudança dos mapas — chave que passa a ser ambígua (Dec-22, TR33)', () => {
@@ -156,6 +156,7 @@ test('Dec-29: valor menor vindo de outra chave pela mudança dos mapas → confl
   env = reconcile(env, readV1('{"alpha":"mastered","alpha-b":"learning"}'), buildMaps([xNew, y1]), T1).env
   assert.equal(env.entries[A], 'mastered')
   const mapas = env.conflicts.filter((c) => c.kind === 'mapas')
+  assert.equal(mapas.length, 1)
   assert.equal(identity('conflicts', mapas[0]), '{"b1":"mastered","entryKey":"demo:alpha@x1","kind":"mapas","seq":1,"v1":"learning","v1Key":"alpha","v2":"mastered"}')
   assert.ok(env.notices.some((n) => n.type === 'remocoes-retidas-mapas'))
   assert.ok(!env.notices.some((n) => n.type === 'remocoes-retidas'))
@@ -174,8 +175,10 @@ test('F12/Dec-84: retenção sem chave que leve ao sujeito tem v1Key ""', () => 
   let env = start('{"alpha":"learning","gamma":"learning"}')
   env = step(env, null).env
   const y1 = legacyModule('y1', [['alpha', 'demo:outro']])
-  env = step(env, '{"gamma":"learning"}', T2, buildMaps([X1, y1])).env
-  assert.equal(env.heldRemovals[0].v1Key, '')
+  const m2 = buildMaps([X1, y1])
+  assert.doesNotThrow(() => step(env, '{"gamma":"learning"}', T2, m2)) // Dec-84: nunca lança
+  env = step(env, '{"gamma":"learning"}', T2, m2).env
+  assert.equal(env.heldRemovals[0]?.v1Key, '')
 })
 
 test('TR36 (a): no limite, nada numerado é aplicado; aviso só com efeito real; v1 ilegível só em memória', () => {
@@ -203,7 +206,9 @@ test('TR36 (a): no limite, nada numerado é aplicado; aviso só com efeito real;
 test('Dec-84: retenção pela mudança dos mapas sem chave do texto que leve ao sujeito → v1Key ""', () => {
   const xNew = legacyModule('x1', [['beta', 'demo:beta'], ['gamma', 'demo:gamma']])
   let env = start('{"alpha":"mastered","beta":"learning"}')
-  env = step(env, '{"alpha":"mastered","beta":"learning"}', T1, buildMaps([xNew])).env
+  const mNew = buildMaps([xNew])
+  assert.doesNotThrow(() => step(env, '{"alpha":"mastered","beta":"learning"}', T1, mNew)) // Dec-84: nunca lança
+  env = step(env, '{"alpha":"mastered","beta":"learning"}', T1, mNew).env
   assert.equal(env.entries[A], 'mastered')
   assert.deepEqual(ids(env, 'heldRemovals'), ['{"b1":"mastered","cause":"mapas","entryKey":"demo:alpha@x1","seq":1,"v1Key":"","v2":"mastered"}'])
 })
@@ -228,8 +233,8 @@ test('R2: números finitos em unmapped com valor-invalido; não finitos em qualq
   for (const raw of ['{"alpha":-1e400}', '{"zz":1e400}', '{"zz":{"a":[1,-1e400]}}']) {
     const e = start(raw)
     assert.equal(e.unmapped.length, 0, raw)
-    assert.equal(e.quarantine[0].raw, raw)
-    assert.equal(e.notices[0].type, 'dados-ilegiveis')
+    assert.equal(e.quarantine[0]?.raw, raw)
+    assert.equal(e.notices[0]?.type, 'dados-ilegiveis')
   }
 })
 
@@ -251,5 +256,5 @@ test('I-5/F11: merge e sync criados na mesma carga entram juntos, em ordem de id
   const kinds = env.conflicts.slice(before.conflicts.length).map((c) => c.kind)
   assert.deepEqual(kinds.sort(), ['merge', 'sync'])
   assertFreshSorted(before, env)
-  assert.equal(env.conflicts.at(-2).kind, 'sync') // '{"b1"' < '{"entryKey"'
+  assert.equal(env.conflicts.at(-2)?.kind, 'sync') // '{"b1"' < '{"entryKey"'
 })

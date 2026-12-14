@@ -9,6 +9,15 @@ export const T2 = '2026-12-22T09:00:00.000Z'
 export const T3 = '2026-12-23T09:00:00.000Z'
 
 
+/** R3: tentativas de gravação na v1 em todo o processo. Qualquer uma faz o arquivo de teste falhar. */
+export const v1WriteAttempts = []
+process.on('exit', () => {
+  if (v1WriteAttempts.length > 0) {
+    console.error(`R3: ${v1WriteAttempts.length} tentativa(s) de gravação na v1\n${v1WriteAttempts[0]}`)
+    process.exitCode = 1
+  }
+})
+
 /**
  * Armazenamento em memória com espião. `fail.set(key, value)` → erro a lançar (ou null); `fail.get(key)` idem;
  * `fail.names()` para `length`/`key(i)`. Parada simulada (aba fechada): com `snapAt = n`, `snap` guarda o
@@ -37,9 +46,13 @@ export function memStorage(init = {}) {
       return data.has(k) ? data.get(k) : null
     },
     setItem(k, v) {
-      // R3: nenhuma gravação na v1, em todos os testes de unidade
-      if (k === 'nexlabs.progress.v1') throw new Error('gravação na v1')
       log.push(['set', k])
+      // R3: toda tentativa de gravação na v1 é registrada antes de qualquer exceção, e o processo de teste falha
+      // no fim mesmo que o código engula a exceção (ver `v1WriteAttempts`).
+      if (k === 'nexlabs.progress.v1') {
+        v1WriteAttempts.push(new Error('gravação na v1').stack)
+        throw new Error('gravação na v1')
+      }
       const e = s.fail.set(k, v)
       if (e) throw e
       data.set(k, s.mangle ? s.mangle(k, v) : v)
@@ -70,10 +83,14 @@ export function memStorage(init = {}) {
     snapshot() {
       return Object.fromEntries([...data.entries()].sort())
     },
-    removeItem() {
+    removeItem(k) {
+      log.push(['remove', k])
+      v1WriteAttempts.push(new Error('removeItem não pode ser usado').stack)
       throw new Error('removeItem não pode ser usado')
     },
     clear() {
+      log.push(['clear'])
+      v1WriteAttempts.push(new Error('clear não pode ser usado').stack)
       throw new Error('clear não pode ser usado')
     },
   }
@@ -121,3 +138,11 @@ export function m01() {
 }
 
 export const v2 = (s) => JSON.parse(s.data.get('nexlabs.progress.v2'))
+
+/**
+ * Aviso visível de um tipo, ou um aviso vazio quando falta, para que a ausência apareça como falha de asserção
+ * (e nunca como erro de execução no próprio teste).
+ */
+export function notice(visible, type) {
+  return visible.find((n) => n.type === type) ?? { type: null, text: undefined, ids: [] }
+}

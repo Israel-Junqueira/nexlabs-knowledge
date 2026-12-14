@@ -66,8 +66,9 @@ test('classes da v2: válida, versão futura e inválida (P9, Dec-14, Dec-24, De
   // repetição fora de `version`, com o mesmo valor e com escape (Dec-24): inválida mesmo que JSON.parse aceite
   assert.equal(classifyV2(valid({ entries: { 'demo:a@x1': 'learning' } }).replace('"entries":{', '"entries":{"demo:a@x1":"learning",')).kind, 'invalid')
   assert.equal(classifyV2(valid().replace('"state":"complete"', '"state":"complete","st\\u0061te":"complete"')).kind, 'invalid')
-  assert.equal(classifyV2(valid({ x: 1e400 }).replace('null,"v1Status"', 'null,"v1Status"')).kind, 'valid')
-  assert.equal(classifyV2(valid().replace('"extra"', '"extra"').replace('"displaced":[]', '"displaced":[],"n":1e400')).kind, 'invalid')
+  assert.equal(classifyV2(valid().replace('"displaced":[]', '"displaced":[],"n":1e400')).kind, 'invalid')
+  assert.equal(classifyV2(valid().replace('"displaced":[]', '"displaced":[],"n":-1e400')).kind, 'invalid')
+  assert.equal(classifyV2(valid().replace('"displaced":[]', '"displaced":[],"n":1e3')).kind, 'valid')
   assert.equal(classifyV2(valid({ state: 'outro' })).kind, 'invalid')
   assert.equal(classifyV2(valid({ entries: { semArroba: 'learning' } })).kind, 'invalid')
   assert.equal(classifyV2(valid({ entries: { 'a@m': 'new' } })).kind, 'invalid')
@@ -120,9 +121,9 @@ test('R2: motivos da F4 na precedência da seção 3.1; ambíguo com dois módul
   const reasons = Object.fromEntries(c.unmapped.map((u) => [u.v1Key, u.reason]))
   assert.deepEqual(reasons, { comum: 'ambiguous-module', 'so-b': 'valor-new', x: 'sem-correspondencia', 'so-a2': 'sem-correspondencia' })
   const amb = convert({ comum: 'new' }, maps)
-  assert.equal(amb.unmapped[0].reason, 'ambiguous-module')
+  assert.equal(amb.unmapped[0]?.reason, 'ambiguous-module')
   const inv = convert({ 'so-a': { o: 1 } }, buildMaps([a]))
-  assert.equal(inv.unmapped[0].reason, 'valor-invalido')
+  assert.equal(inv.unmapped[0]?.reason, 'valor-invalido')
 })
 
 test('R2: um item por combinação distinta, valores A→B→A; número não finito não gera unmapped', () => {
@@ -133,7 +134,7 @@ test('R2: um item por combinação distinta, valores A→B→A; número não fin
   const r1 = migrate(readV1('{"alpha":1e400}'), maps, T0, null)
   assert.equal(r1.env.unmapped.length, 0)
   assert.equal(r1.env.quarantine.length, 1)
-  assert.ok(!r1.env.quarantine[0].raw.includes('null'))
+  assert.ok(!r1.env.quarantine[0]?.raw.includes('null'))
 })
 
 test('R14: chaves especiais vão para unmapped sem alterar protótipos', () => {
@@ -176,16 +177,16 @@ test('F6/Dec-56: identidade fechada sem item em quarantine reserva o contentId; 
   const cid = contentId('{quebrado')
   const closed = canonical({ contentId: cid, seq: 0, source: 'v1', type: 'dados-ilegiveis' })
   const r = migrate(readV1('{quebrado'), maps, T0, { dismissed: [closed], max: 0 })
-  assert.equal(r.env.quarantine[0].contentId, cid + '-2')
-  assert.equal(r.env.notices[0].contentId, cid + '-2')
-  assert.equal(r.env.notices[0].seq, 1)
+  assert.equal(r.env.quarantine[0]?.contentId, cid + '-2')
+  assert.equal(r.env.notices[0]?.contentId, cid + '-2')
+  assert.equal(r.env.notices[0]?.seq, 1)
 })
 
 test('migração com recuperação: seq = maior + 1; no limite, aviso da v1 só em memória (Dec-41, Dec-48)', () => {
   const maps = buildMaps([X1])
   const r = migrate(readV1('{quebrado'), maps, T0, { dismissed: ['{"seq":3,"type":"remocoes-retidas"}'], max: 3 })
   assert.equal(r.env.sync.seq, 4)
-  assert.equal(r.env.notices[0].seq, 4)
+  assert.equal(r.env.notices[0]?.seq, 4)
   assert.deepEqual(r.env.dismissedNotices, ['{"seq":3,"type":"remocoes-retidas"}'])
   const l = migrate(readV1('{quebrado'), maps, T0, { dismissed: [], max: LIMIT })
   assert.equal(l.env.sync.seq, LIMIT)

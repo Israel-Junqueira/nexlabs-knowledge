@@ -29,9 +29,9 @@ test('R25/Dec-16: fechar dados-ilegiveis registra as identidades da v1 e da v2; 
   let s = load(st, MODS, T0)
   const n = visibleNotices(s)
   assert.deepEqual(n.map((x) => x.type), ['dados-ilegiveis'])
-  assert.equal(n[0].ids.length, 2)
-  dismiss(s, 'dados-ilegiveis', n[0].ids, T1)
-  assert.deepEqual([...v2(st).dismissedNotices].sort(), [...n[0].ids].sort())
+  assert.equal(n[0]?.ids.length, 2)
+  dismiss(s, 'dados-ilegiveis', n[0]?.ids, T1)
+  assert.deepEqual([...v2(st).dismissedNotices].sort(), [...n[0]?.ids].sort())
   s = load(st, MODS, T2)
   assert.deepEqual(types(s), [])
   st.data.set(V1, '{y')
@@ -43,12 +43,13 @@ test('R25/Dec-15, TR20: falha-gravacao-v2 só depois de falha real; fechado volt
   const st = memStorage({ [V1]: '{"alpha":"learning"}' })
   let s = load(st, MODS, T0)
   st.fail.set = (k) => (k === V2 ? err('QuotaExceededError') : null)
-  s = load(st, MODS, T1) // carga sem nada a gravar: sem gravação de teste
+  st.log.length = 0
+  s = load(st, MODS, T1) // carga sem nada a gravar: sem gravação de teste (Dec-15)
   assert.deepEqual(types(s), [])
-  assert.ok(!st.sets().slice(-1).includes(V2) || true)
+  assert.deepEqual(st.sets(), [])
   setStatus(s, 'demo:beta@x1', 'learning', T1)
   assert.deepEqual(types(s), ['falha-gravacao-v2'])
-  dismiss(s, 'falha-gravacao-v2', visibleNotices(s)[0].ids, T1)
+  dismiss(s, 'falha-gravacao-v2', (visibleNotices(s)[0] ?? { ids: [] }).ids, T1)
   assert.deepEqual(types(s), [])
   st.fail.set = () => null
   setStatus(s, 'demo:gamma@x1', 'learning', T2)
@@ -63,14 +64,14 @@ test('R25/Dec-42: remocoes-retidas usa o texto neutro com causa indeterminada e 
   load(st, MODS, T0)
   st.data.set(V1, '{}')
   let s = load(st, MODS, T1)
-  assert.equal(visibleNotices(s)[0].text, TEXTS['remocoes-retidas'])
+  assert.equal((visibleNotices(s)[0] ?? { ids: [] }).text, TEXTS['remocoes-retidas'])
   const st2 = memStorage({ [V1]: '{"alpha":"learning"}' })
   load(st2, MODS, T0)
   st2.data.delete(V1)
   load(st2, MODS, T1)
   st2.data.set(V1, '{}')
   s = load(st2, MODS, T2)
-  assert.equal(visibleNotices(s)[0].text, TEXTS['remocoes-retidas-neutro'])
+  assert.equal((visibleNotices(s)[0] ?? { ids: [] }).text, TEXTS['remocoes-retidas-neutro'])
 })
 
 test('R25/Dec-25, Dec-45: falha-copia-v1 ausente com a v1 vazia, ausente ou não lida', () => {
@@ -91,7 +92,7 @@ test('R25/Dec-25, Dec-45: falha-copia-v1 ausente com a v1 vazia, ausente ou não
 test('R25: avisos só em memória fecham só na sessão', () => {
   const st = memStorage({ [V2]: '{"version":3}' })
   let s = load(st, MODS, T0)
-  dismiss(s, 'versao-futura', visibleNotices(s)[0].ids, T0)
+  dismiss(s, 'versao-futura', (visibleNotices(s)[0] ?? { ids: [] }).ids, T0)
   assert.deepEqual(types(s), [])
   s = load(st, MODS, T1)
   assert.deepEqual(types(s), ['versao-futura'])
@@ -100,7 +101,7 @@ test('R25: avisos só em memória fecham só na sessão', () => {
 
 test('R25: identidade dos avisos só em memória é {"type":"<tipo>"}', () => {
   const s = load(memStorage({ [V2]: '{"version":3}' }), MODS, T0)
-  assert.deepEqual(visibleNotices(s)[0].ids, [canonical({ type: 'versao-futura' })])
+  assert.deepEqual((visibleNotices(s)[0] ?? { ids: [] }).ids, [canonical({ type: 'versao-futura' })])
 })
 
 test('R15: a mesma entidade em dois módulos tem estados independentes; tópico local só no seu módulo', () => {

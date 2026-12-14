@@ -5,7 +5,7 @@ import { load, setStatus, dismiss } from '../../../src/progress/session.ts'
 import { visibleNotices } from '../../../src/progress/notices.ts'
 import { contentId, canonical } from '../../../src/progress/json.ts'
 import { LIMIT } from '../../../src/progress/classify.ts'
-import { memStorage, err, T0, T1, T2, T3, X1, v2 } from './helpers.mjs'
+import { memStorage, err, T0, T1, T2, T3, X1, v2, notice } from './helpers.mjs'
 
 const MODS = [X1]
 const A = 'demo:alpha@x1'
@@ -86,8 +86,9 @@ test('R6 (a), (c), (d): falha no W4 do clique em a, depois b gravado com a e b e
   assert.equal(v2(st).entries[B], 'learning')
   assert.equal(s.queue.length, 0)
   assert.ok(!types(s).includes('falha-gravacao-v2'))
-  // avisos só em memória nunca entram em `notices` (Dec-2)
+  // avisos só em memória nunca entram na v2 (Dec-2), nem como item nem como campo
   assert.deepEqual(v2(st).notices, [])
+  assert.ok(!st.data.get(V2).includes('falha-gravacao-v2'))
 })
 
 test('R6 (b): falha no W5 deixa a v2 written, que a carga seguinte conclui (TR6)', () => {
@@ -118,7 +119,7 @@ test('R6 (g): falha na gravação da carga → carga é a primeira da fila e é 
   const st = memStorage({ [V1]: '{"alpha":"learning"}' })
   st.fail.set = (k) => (k === V2 ? err('QuotaExceededError') : null)
   const s = load(st, MODS, T0)
-  assert.equal(s.queue[0].kind, 'load')
+  assert.equal(s.queue[0]?.kind, 'load')
   assert.ok(types(s).includes('falha-gravacao-v2'))
   st.fail.set = () => null
   st.data.set(V1, '{"alpha":"mastered"}') // (i) v1 mudou entre a falha e a nova tentativa
@@ -134,7 +135,7 @@ test('R6 (e): fechamento de aviso durante a falha entra na fila e é gravado dep
   const s = load(st, MODS, T0)
   assert.deepEqual(types(s), ['dados-ilegiveis'])
   st.fail.set = (k) => (k === V2 ? err('QuotaExceededError') : null)
-  const n = visibleNotices(s).find((x) => x.type === 'dados-ilegiveis')
+  const n = notice(visibleNotices(s), 'dados-ilegiveis')
   dismiss(s, 'dados-ilegiveis', n.ids, T1)
   assert.equal(s.queue.length, 1)
   assert.ok(!types(s).includes('dados-ilegiveis'))
@@ -237,7 +238,7 @@ test('R7 (a), (b): falha da cópia → v2 gravada, failed com since; mesma falha
   const env = v2(st)
   assert.deepEqual(env.backup, { reason: 'QuotaExceededError', since: T0, status: 'failed' })
   assert.deepEqual(types(s), ['falha-copia-v1'])
-  assert.equal(visibleNotices(s)[0].text, 'Não foi possível criar a cópia de segurança do progresso anterior. Os dados originais continuam guardados sem alteração, e uma nova tentativa será feita na próxima abertura.')
+  assert.equal((visibleNotices(s)[0] ?? { ids: [] }).text, 'Não foi possível criar a cópia de segurança do progresso anterior. Os dados originais continuam guardados sem alteração, e uma nova tentativa será feita na próxima abertura.')
   assert.equal(st.data.get(V1), raw)
   st.log.length = 0
   load(st, MODS, T1)
@@ -250,12 +251,12 @@ test('R7 (c), (f), (g): motivo diferente gera aviso; cópia que dá certo → do
   const st = memStorage({ [V1]: raw })
   st.fail.set = (k) => (k.includes('backup-v1') ? err('QuotaExceededError') : null)
   let s = load(st, MODS, T0)
-  dismiss(s, 'falha-copia-v1', visibleNotices(s)[0].ids, T0)
+  dismiss(s, 'falha-copia-v1', (visibleNotices(s)[0] ?? { ids: [] }).ids, T0)
   st.fail.set = (k) => (k.includes('backup-v1') ? err('SecurityError') : null)
   s = load(st, MODS, T1)
   assert.deepEqual(types(s), ['falha-copia-v1'])
   assert.equal(v2(st).backup.since, T1)
-  dismiss(s, 'falha-copia-v1', visibleNotices(s)[0].ids, T1)
+  dismiss(s, 'falha-copia-v1', (visibleNotices(s)[0] ?? { ids: [] }).ids, T1)
   st.fail.set = (k) => (k.includes('backup-v1') ? err('QuotaExceededError') : null)
   s = load(st, MODS, T2)
   assert.deepEqual(types(s), []) // volta a A: limitação da Dec-17
@@ -299,7 +300,7 @@ test('R7 (h): cópia divergente → leitura-divergente; nova tentativa na chave 
   s = load(st3, MODS, T0)
   assert.ok(!st3.sets().some((x) => x.includes('backup-v1')))
   assert.equal(v2(st3).backup.reason, 'leitura-divergente')
-  assert.equal(visibleNotices(s)[0].text, 'Não foi possível criar uma nova cópia de segurança do progresso anterior. Os dados originais e as cópias já existentes continuam guardados sem alteração, e não há espaço disponível para uma nova tentativa automática nesta situação.')
+  assert.equal((visibleNotices(s)[0] ?? { ids: [] }).text, 'Não foi possível criar uma nova cópia de segurança do progresso anterior. Os dados originais e as cópias já existentes continuam guardados sem alteração, e não há espaço disponível para uma nova tentativa automática nesta situação.')
 })
 
 test('R7 (i), (j): cópia interrompida reconhecida sem gravar; done definitivo', () => {
@@ -330,7 +331,7 @@ test('R7 (k), R12: troca de variante guarda desconhecida em displaced; campos de
   assert.deepEqual(Object.keys(out.backup).sort(), ['at', 'key', 'status'])
   assert.deepEqual(out.displaced.map((d) => [d.path, d.reason, d.value]), [['backup.at', 'troca-de-variante', 'valor-desconhecido']])
   assert.deepEqual(out.extra, { z: [1, 2] })
-  assert.equal(out.unmapped.at(-1).more, true)
+  assert.equal(out.unmapped.at(-1)?.more, true)
   setStatus(s, B, 'learning', T2)
   assert.deepEqual(v2(st).extra, { z: [1, 2] })
 })
@@ -401,7 +402,7 @@ test('R13 (f), Dec-41: recuperação de dismissedNotices e seq; aviso da carga c
   const env = v2(st)
   assert.deepEqual(env.dismissedNotices, [id])
   assert.equal(env.sync.seq, 4)
-  assert.equal(env.notices.find((n) => n.source === 'v1').seq, 4)
+  assert.equal(env.notices.find((n) => n.source === 'v1')?.seq, 4)
   assert.equal(env.lixo, undefined)
 })
 
@@ -412,7 +413,7 @@ test('R13 (g): número não finito na v2 → cópia corrupt idêntica, nunca reg
   const st = memStorage({ [V1]: '{"alpha":"learning"}', [V2]: bad })
   load(st, MODS, T1)
   assert.equal(st.data.get(`nexlabs.progress.v2.corrupt.${contentId(bad)}`), bad)
-  assert.ok(!st.data.get(V2).includes('"n":null'))
+  assert.ok(!/null|Infinity/.test(st.data.get(V2).replace(/"v1Raw":null/g, '')))
 })
 
 test('R11: duas abas intercaladas mantêm itens e cliques em sujeitos diferentes', () => {
@@ -513,7 +514,7 @@ test('I-2/TR34: um falha-copia-v1 visível continua quando a carga refeita encon
   st.fail.set = (k) => (k.includes('backup-v1') || k === V2 ? err('QuotaExceededError') : null)
   const s = load(st, MODS, T0)
   assert.deepEqual(types(s), ['falha-gravacao-v2', 'falha-copia-v1'])
-  assert.equal(s.queue[0].kind, 'load')
+  assert.equal(s.queue[0]?.kind, 'load')
   st.fail.set = () => null
   st.data.set(V1, '{"alpha":"mastered"}') // o build antigo mudou a v1
   st.fail.get = (k) => (k.includes('backup-v1') ? err('SecurityError') : null)
@@ -543,7 +544,7 @@ test('I-4/Dec-16: fechar o dados-ilegiveis da v2 no modo só memória entra na f
   const st = memStorage({ [V1]: '{"alpha":"learning"}', [V2]: bad })
   st.fail.set = (k) => (k.includes('.corrupt.') ? err('QuotaExceededError') : null)
   let s = load(st, MODS, T0)
-  const n = visibleNotices(s).find((x) => x.type === 'dados-ilegiveis')
+  const n = notice(visibleNotices(s), 'dados-ilegiveis')
   dismiss(s, 'dados-ilegiveis', n.ids, T0)
   assert.ok(!types(s).includes('dados-ilegiveis'))
   st.fail.set = () => null
@@ -564,7 +565,7 @@ test('I-4: aba em modo só memória depois que outra aba recuperou a v2 → o fe
   st.fail.set = () => null
   load(st, MODS, T1) // aba B copia e refaz a v2
   setStatus(a, B, 'learning', T2) // aba A: W1 encontra a v2 válida
-  const n = visibleNotices(a).find((x) => x.type === 'dados-ilegiveis')
+  const n = notice(visibleNotices(a), 'dados-ilegiveis')
   assert.equal(n.ids.length, 1)
   dismiss(a, 'dados-ilegiveis', n.ids, T2)
   assert.ok(!types(a).includes('dados-ilegiveis'))
@@ -577,11 +578,26 @@ test('M-1/Dec-36, Dec-43: a primeira chave livre diverge e as outras duas estão
   const st = memStorage({ [V1]: raw, [`${k}-2`]: 'outro', [`${k}-3`]: 'outro' })
   st.mangle = (key, v) => (key === k ? v + ' ' : v)
   const s = load(st, MODS, T0)
-  const n = visibleNotices(s).find((x) => x.type === 'falha-copia-v1')
+  const n = notice(visibleNotices(s), 'falha-copia-v1')
   assert.equal(n.text, 'Não foi possível criar uma nova cópia de segurança do progresso anterior. Os dados originais e as cópias já existentes continuam guardados sem alteração, e não há espaço disponível para uma nova tentativa automática nesta situação.')
   // com uma chave ainda livre depois da tentativa, o texto é o da nova tentativa
   const st2 = memStorage({ [V1]: raw, [`${k}-3`]: 'outro' })
   st2.mangle = (key, v) => (key === k ? v + ' ' : v)
   const s2 = load(st2, MODS, T0)
-  assert.equal(visibleNotices(s2).find((x) => x.type === 'falha-copia-v1').text, 'Não foi possível criar a cópia de segurança do progresso anterior. Os dados originais continuam guardados sem alteração, e uma nova tentativa será feita na próxima abertura.')
+  assert.equal(notice(visibleNotices(s2), 'falha-copia-v1').text, 'Não foi possível criar a cópia de segurança do progresso anterior. Os dados originais continuam guardados sem alteração, e uma nova tentativa será feita na próxima abertura.')
+})
+
+test('I-4: v2 relida válida e sem o aviso → o dados-ilegiveis da v2 que só existia em memória deixa de aparecer', () => {
+  const bad = '{"version":2,"entries":{'
+  const st0 = memStorage({ [V1]: '{"alpha":"learning"}' })
+  load(st0, MODS, T0)
+  const st = memStorage({ [V1]: '{"alpha":"learning"}', [V2]: bad })
+  st.fail.set = (k) => (k.includes('.corrupt.') ? err('QuotaExceededError') : null)
+  const s = load(st, MODS, T0)
+  assert.ok(types(s).includes('dados-ilegiveis'))
+  st.fail.set = () => null
+  st.data.set(V2, st0.data.get(V2)) // outra instância grava uma v2 válida, sem aviso
+  setStatus(s, B, 'learning', T1)
+  assert.deepEqual(types(s), [])
+  assert.equal(v2(st).entries[B], 'learning')
 })

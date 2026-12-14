@@ -47,7 +47,7 @@ node tests/progress/mutants.mjs
 node --experimental-strip-types --no-warnings tests/progress/mutants.mjs   # Node 22
 ```
 
-- O armazenamento é simulado (`unit/helpers.mjs`): espião de leituras e gravações, falhas programadas por chave, nomes divergentes em `key(i)` e "parada" depois da n-ésima gravação. Toda gravação na v1 lança erro (R3). O horário é fixo e injetado.
+- O armazenamento é simulado (`unit/helpers.mjs`): espião de leituras e gravações, falhas programadas por chave, nomes divergentes em `key(i)` e "parada" depois da n-ésima gravação. Toda tentativa de gravação na v1, `removeItem` ou `clear` é registrada antes de lançar erro, e o arquivo de teste falha no fim mesmo que o código engula a exceção (R3). O horário é fixo e injetado.
 - Os módulos fictícios usam o namespace `demo`; só os testes leem o `legacy-ids.json` do M01 (R1).
-- `mutants.mjs` copia `src/progress/` e os testes para `tests/output/mutants/` (não versionado), aplica um mutante por vez e roda a suíte; nada fora de `tests/output/` é alterado.
+- `mutants.mjs` copia `src/progress/`, os testes, o `legacy-ids.json` do M01 e o plano (para os textos aprovados dos avisos) para `tests/output/mutants/` (não versionado), aplica um mutante por vez e roda todos os arquivos de `tests/progress/unit/`. Um mutante só conta como detectado quando a falha vem do comportamento: uma asserção, sem erro de execução (`TypeError`, `ReferenceError`, `RangeError`); o espião da R3; ou o erro de ligação da Dec-95. Os demais aparecem como `INDIRETO`. `MUTANT_DEBUG=<parte do nome>` mostra os erros de execução de um mutante. Nada fora de `tests/output/` é alterado.
 - Os testes no navegador (`tests/progress/browser/`) são da 5.1b.
