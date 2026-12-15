@@ -201,7 +201,7 @@ test('Item 2/TR34: exceção na própria releitura da v2 (W1) → nenhum aviso d
 
 // ------------------------------------------------------------------ item 3: caminhos sem teste
 
-test('Item 3/I-2: dados-ilegiveis da v2 em memória continua na TR34 mesmo depois de a W1 achar uma v2 válida', () => {
+test('Item 3/I-2, decisão de 2026-12-14: a W1 que acha uma v2 válida desmente o dados-ilegiveis da v2 em memória, mesmo com exceção depois', () => {
   const st0 = memStorage({ [V1]: '{"alpha":"learning"}' })
   load(st0, MODS, T0)
   const st = memStorage({ [V1]: '{"alpha":"learning"}', [V2]: BAD })
@@ -211,7 +211,7 @@ test('Item 3/I-2: dados-ilegiveis da v2 em memória continua na TR34 mesmo depoi
   st.data.set(V2, st0.data.get(V2)) // outra aba gravou uma v2 válida
   failReadBack(st, (k) => k === V2)
   setStatus(s, B, 'learning', T1)
-  assert.deepEqual(types(s), ['falha-leitura-storage', 'dados-ilegiveis'])
+  assert.deepEqual(types(s), ['falha-leitura-storage'])
 })
 
 /** v2 válida no limite, com `v1Raw` igual ao texto inicial, e a v1 trocada por `v1`. */

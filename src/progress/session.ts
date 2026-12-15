@@ -533,6 +533,10 @@ function runOp(s: Session, op: Op, now: string): void {
     memIllegible: [...s.memIllegible],
   }
   const proven: Proven = { v2: null, copy: null }
+  /** W1 releu a v2 e confirmou que ela não é ilegível (válida ou ausente): prevalece sobre avisos anteriores. */
+  let w1Confirmed = false
+  /** Carga refeita já calculada (W2), com o estado de partida: o que ela comprovou vale se a W4 ou a W5 lançar. */
+  let provenLoad: { env: JsonObject; start: JsonObject | null; limitNotice: boolean; memV1: string[] } | null = null
   try {
     // W1 (TR15)
     const raw = read(s, KEY_V2)
@@ -569,6 +573,7 @@ function runOp(s: Session, op: Op, now: string): void {
       // v2 ausente (TR15 → TR4): o texto ilegível que o aviso em memória dizia preservado não existe mais.
       s.memIllegible = s.memIllegible.filter((i) => !i.includes('"source":"v2"'))
     }
+    w1Confirmed = c.kind !== 'invalid'
     let ops = [...s.queue, op]
     if (start === null && ops[0].kind !== 'load') ops = [{ kind: 'load' }, ...ops]
     // W2
@@ -585,6 +590,7 @@ function runOp(s: Session, op: Op, now: string): void {
       }
     }
     s.env = env!
+    provenLoad = { env: env!, start, limitNotice: s.limitNotice, memV1: s.memIllegible.filter((i) => i.includes('"source":"v1"')) }
     s.queue = ops.filter((o) => o !== op)
     s.mode = 'normal'
     finishWrite(s, start, env!, op)
@@ -594,6 +600,29 @@ function runOp(s: Session, op: Op, now: string): void {
     // TR34: a visão continua a da aba, com a fila e a operação aplicadas em memória, e os avisos já visíveis
     // continuam (I-2). Item 2: um aviso novo só entra se a condição dele já foi comprovada antes da exceção.
     Object.assign(s, saved)
+    // Decisão de 2026-12-14 (achado 2 da terceira auditoria): a confirmação da W1 prevalece. Com a v2 relida válida
+    // ou ausente, o aviso em memória de uma v2 ilegível já foi desmentido e não volta.
+    if (w1Confirmed) s.memIllegible = s.memIllegible.filter((i) => !i.includes('"source":"v2"'))
+    // Achado 1: o que a carga refeita já calculou (W2) e comprovou — avisos da v1, retenções, limite — vale, como
+    // na primeira carga (M-2). Só os itens criados por ela (ausentes do estado de partida) entram na visão da aba.
+    if (provenLoad) {
+      s.limitNotice = provenLoad.limitNotice
+      for (const i of provenLoad.memV1) addMemIllegible(s, i)
+      const view = s.env
+      const base = listLengths(view)
+      for (const l of LISTS) {
+        const have = new Set(((view[l] as JsonObject[]) ?? []).map((i) => identity(l, i)))
+        const old = new Set((provenLoad.start ? (provenLoad.start[l] as JsonObject[]) : []).map((i) => identity(l, i)))
+        for (const it of (provenLoad.env[l] as JsonObject[]) ?? []) {
+          const id = identity(l, it)
+          if (have.has(id) || old.has(id)) continue
+          if (!Array.isArray(view[l])) view[l] = []
+          ;(view[l] as JsonObject[]).push(clone(it))
+          have.add(id)
+        }
+      }
+      orderFresh(view, base)
+    }
     const before = visibleNotices(s)
     const shown = (type: NoticeType) => before.some((n) => n.type === type)
     enterReadFail(s)
