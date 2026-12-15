@@ -30,7 +30,7 @@ const MUTANTS = [
   ['recomeçar seq em 0 com identidades recuperadas', 'reconcile.ts', 'if (!recovery || recovery.max === null) return 0', 'return 0'],
   ['somar seq além do limite', 'reconcile.ts', 'const atLimit = (sync.seq as number) >= LIMIT', 'const atLimit = false'],
   ['aplicar redução numa descontinuidade', 'reconcile.ts', "if (mode === 'discontinuity' && rank(v1v) < rank(v2v)) {", 'if (false) {'],
-  ["exceção de leitura como falha de gravação", "session.ts", "    Object.assign(s, saved)\n    enterReadFail(s)\n    applyMemory(s.env, op)", "    Object.assign(s, saved)\n    s.writeFailed = true\n    applyMemory(s.env, op)"],
+  ["exceção de leitura como falha de gravação", "session.ts", "    enterReadFail(s)\n    applyMemory(s.env, op)\n    if (proven.v2) {", "    s.writeFailed = true\n    applyMemory(s.env, op)\n    if (proven.v2) {"],
   ['mostrar remocoes-retidas só pelos mapas', 'reconcile.ts', "if (held > 0) fresh.notices.push", "if (held + mapItems > 0) fresh.notices.push"],
   ['texto da Dec-9 numa retenção de causa indeterminada', 'notices.ts', "causes.some((c) => c === 'indeterminada')", 'false'],
   ['texto da Dec-3 sem chave livre', 'notices.ts', "s.copyExhausted ? TEXTS['falha-copia-v1-sem-chave'] : TEXTS['falha-copia-v1']", "TEXTS['falha-copia-v1']"],
@@ -50,7 +50,7 @@ const MUTANTS = [
   ['retirar o aviso anterior na exceção dos nomes da carga refeita', 'session.ts', '    const plan = readHeld(s, v1.raw!)', '    s.heldNotice = false\n    const plan = readHeld(s, v1.raw!)'],
   ['retirar o aviso anterior sem tentativa necessária', 'session.ts', '  if (env && heldConditions({ v1, v2 })) {', '  if (!(env && heldConditions({ v1, v2 }))) s.heldNotice = false\n  if (env && heldConditions({ v1, v2 })) {'],
   ['manter o aviso anterior na tentativa sem efeito que falha', 'session.ts', '    s.heldNotice = attemptHeld(s, plan, pre.limitNotice)', '    s.heldNotice = attemptHeld(s, plan, pre.limitNotice) || s.heldNotice'],
-  ["gravar held-v1 depois da cópia da v1", "session.ts", "    if (plan.held) s.heldNotice = attemptHeld(s, plan.held, pre !== null && pre.limitNotice)\n    // G3\n    if (plan.slots) {\n      s.copyAttempted = true\n      outcome = attemptBackup(s, plan.slots)\n    }", "    if (plan.slots) {\n      s.copyAttempted = true\n      outcome = attemptBackup(s, plan.slots)\n    }\n    if (plan.held) s.heldNotice = attemptHeld(s, plan.held, pre !== null && pre.limitNotice)"],
+  ["gravar held-v1 depois da cópia da v1", "session.ts", "    if (plan.held) s.heldNotice = attemptHeld(s, plan.held, pre !== null && pre.limitNotice)\n    // G3\n    if (plan.slots) outcome = attemptBackupProven(s, plan.slots, proven)", "    if (plan.slots) outcome = attemptBackupProven(s, plan.slots, proven)\n    if (plan.held) s.heldNotice = attemptHeld(s, plan.held, pre !== null && pre.limitNotice)"],
   ['ler os nomes antes das chaves de cópia', 'session.ts', "    if (needBackup) slots = readBackupSlots(s, r.v1!.raw!)\n    if (r.v2!.kind === 'invalid') corrupt = findCorruptSlot(s, r.v2Raw!)\n    if (heldConditions(r)) held = readHeld(s, r.v1!.raw!)", "    if (heldConditions(r)) held = readHeld(s, r.v1!.raw!)\n    if (needBackup) slots = readBackupSlots(s, r.v1!.raw!)\n    if (r.v2!.kind === 'invalid') corrupt = findCorruptSlot(s, r.v2Raw!)"],
   ['ler os nomes na fila sem as condições da F14', 'session.ts', '  if (env && heldConditions({ v1, v2 })) {', '  if (env && v1.raw !== null) {'],
   ['ignorar a exceção na leitura dos nomes', 'session.ts', "  } catch {\n    throw new ReadError('names')\n  }", '  } catch {\n    return []\n  }'],
@@ -73,7 +73,7 @@ const MUTANTS = [
   ["importar um tipo sem import type (Dec-95)", "notices.ts", "import type { JsonObject, NoticeType } from './types.ts'", "import { JsonObject, NoticeType } from './types.ts'", "link"],
   ['inventar um v1Key quando nenhuma chave leva ao sujeito', 'convert.ts', "if (m) for (const k of rawKeys) if (m.get(k) === ek && (best === null || cmp(k, best) < 0)) best = k\n  return best ?? ''", "if (m) for (const k of rawKeys) if (m.get(k) === ek && (best === null || cmp(k, best) < 0)) best = k\n  return best ?? 'inventada'"],
   ["gravar na v1 por write(), com a exceção engolida", "session.ts", "  // W3\n", "  // W3\n  write(s, KEY_V1, '{}')\n", "r3"],
-  ["gravar depois de exceção na leitura de volta da cópia da v1", "session.ts", "  const back = read(s, keys[free])", "  let back: string | null = null\n  try {\n    back = read(s, keys[free])\n  } catch {\n    back = null\n  }"],
+  ["gravar depois de exceção na leitura de volta da cópia da v1", "session.ts", "  try {\n    back = read(s, keys[free])\n  } catch (e) {\n    // TR11/TR13: com exceção na gravação, a falha já está comprovada antes da leitura de volta.\n    if (err !== null && e instanceof ReadError) e.outcome = { kind: 'failed', reason: reasonOf(err), raw: slots.raw }\n    throw e\n  }", "  try {\n    back = read(s, keys[free])\n  } catch {\n    back = null\n  }"],
   ["gravar depois de exceção na leitura de volta da v2 (W4/W5)", "session.ts", "  if (read(s, KEY_V2) !== text) {", "  let rb: string | null = null\n  try {\n    rb = read(s, KEY_V2)\n  } catch {\n    rb = null\n  }\n  if (rb !== text) {"],
   ["gravar depois de exceção na leitura de volta da cópia corrupt", "session.ts", "  return read(s, slot.key) === raw", "  try {\n    return read(s, slot.key) === raw\n  } catch {\n    return false\n  }"],
   ["conflito falso quando a v1 alcança a v2 (N8)", "reconcile.ts", "if (v1v === b1v || v1v === v2v) continue", "if (v1v === b1v) continue"],
@@ -91,8 +91,8 @@ const MUTANTS = [
   ["sem dados-ilegiveis da v2 no modo só memória da sessão (I-3)", "session.ts", "        addMemIllegible(s, canonical({ contentId: slot.id, source: 'v2', type: 'dados-ilegiveis' }))\n        applyMemory(s.env, op)", "        applyMemory(s.env, op)"],
   ["fechamento do aviso da v2 em memória só na sessão (I-4)", "session.ts", "const memOnly = (i: string) => s.memIllegible.includes(i) && i.includes('\"source\":\"v1\"')", "const memOnly = (i: string) => s.memIllegible.includes(i)"],
   ["aviso da v2 em memória mantido com a v2 relida válida (I-4)", "session.ts", "o que houver vem dos itens dela (I-4)\n      s.memIllegible = s.memIllegible.filter((i) => !i.includes('\"source\":\"v2\"'))", "o que houver vem dos itens dela (I-4)"],
-  ["texto de nova tentativa com as três chaves ocupadas (M-1)", "session.ts", "s.copyExhausted = slots.vals.every((v, i) => (i === free ? back !== null : v !== null))", "s.copyExhausted = free === 2 && back !== null"],
-  ["visão sem os avisos da carga numa exceção da W4 (M-2)", "session.ts", "    if (!computed) s.env = applyReconcile", "    s.env = applyReconcile"],
+  ["texto de nova tentativa com as três chaves ocupadas (M-1)", "session.ts", "s.copyExhausted = back !== slots.raw && slots.vals.every((v, i) => (i === free ? back !== null : v !== null))", "s.copyExhausted = free === 2 && back !== null"],
+  ["visão sem os avisos da carga numa exceção da W4 (M-2)", "session.ts", "    if (computed) return\n", "    if (computed) {\n      s.env = applyReconcile(s, pre ?? migrate(r.v1!, s.maps, now, recovery))\n      return\n    }\n"],
   ["canonical recursiva: exceção com valor profundo (F-3)", "json.ts", "export function canonical(value: unknown): string {\n  return write(value, true)\n}", "export function canonical(value: unknown): string {\n  if (value === null || typeof value !== 'object') {\n    const s = JSON.stringify(value)\n    if (s === undefined) throw new TypeError('valor sem representação JSON')\n    return s\n  }\n  if (Array.isArray(value)) return `[${value.map((v) => canonical(v)).join(',')}]`\n  const obj = value as Record<string, unknown>\n  return `{${Object.keys(obj).sort().map((k) => `${JSON.stringify(k)}:${canonical(obj[k])}`).join(',')}}`\n}", "assert-any"],
   ["cópia profunda pelo JSON.stringify: exceção com valor profundo (F-3)", "json.ts", "  return JSON.parse(write(value, false)) as T", "  return JSON.parse(JSON.stringify(value)) as T", "assert-any"],
   ["analisador com limite de profundidade (F-1, F-2)", "json.ts", "          stack.push(node)\n", "          stack.push(node)\n          if (stack.length > 5000) throw new RangeError('profundo')\n"],
@@ -101,6 +101,33 @@ const MUTANTS = [
   ["reserva com identidade não canônica em quarantine (M-4)", "reconcile.ts", "    if (validNoticeIdentity(d) === null) continue\n", ""],
   ["reserva com identidade não canônica em falha-copia-v1 (M-4)", "backup.ts", "    if (validNoticeIdentity(d) === null) continue\n", ""],
   ["v2 com número não finito tratada como válida (regravada com null)", "classify.ts", "if (!dup && p.ok && !hasNonFinite(p.value) && isValidEnvelope(p.value)) {", "if (!dup && p.ok && isValidEnvelope(p.value)) {"],
+  ["sem o aviso em memória da v2 ilegível numa exceção da carga (item 2)", "session.ts", "    else if (proven.v2) addMemIllegible(s, canonical({ contentId: proven.v2, source: 'v2', type: 'dados-ilegiveis' }))\n", ""],
+  ["sem o aviso da v2 com a cópia conferida numa exceção da carga (item 2)", "session.ts", "    if (v2Notice) addItems(view, 'notices', [{ contentId: v2Notice, source: 'v2', type: 'dados-ilegiveis' }], now)\n    else if (proven.v2)", "    if (proven.v2)"],
+  ["sem o resultado comprovado da cópia da v1 numa exceção da carga (item 2)", "session.ts", "      applyBackup(view, proven.copy.outcome, v1NonEmpty(r.v1), now)\n", ""],
+  ["aviso de cópia sem comprovação (exceção só na leitura de volta) (item 2)", "session.ts", "    if (err !== null && e instanceof ReadError) e.outcome", "    if (e instanceof ReadError) e.outcome"],
+  ["falha da gravação da cópia não comprovada antes da leitura de volta (item 2)", "session.ts", "    if (err !== null && e instanceof ReadError) e.outcome = { kind: 'failed', reason: reasonOf(err), raw: slots.raw }\n", ""],
+  ["visão da v2 relida numa exceção da sessão (TR34, item 2)", "session.ts", "    Object.assign(s, saved)\n    const before", "    Object.assign(s, { ...saved, env: s.env })\n    const before"],
+  ["sem o aviso em memória da v2 ilegível numa exceção da sessão (item 2)", "session.ts", "      if (!before.some((n) => n.ids.includes(id))) addMemIllegible(s, id)\n", ""],
+  ["sem o aviso novo comprovado da cópia da v1 numa exceção da sessão (item 2)", "session.ts", "    if (proven.copy && proven.copy.outcome.kind === 'failed' && !shown('falha-copia-v1')) {", "    if (false) {"],
+  ["aviso de corrupção inventado quando a releitura da v2 lança (item 2)", "session.ts", "    applyMemory(s.env, op)\n    if (proven.v2) {", "    applyMemory(s.env, op)\n    addMemIllegible(s, canonical({ contentId: '00000000', source: 'v2', type: 'dados-ilegiveis' }))\n    if (proven.v2) {"],
+  ["cópia feita na carga refeita esconde o falha-copia-v1 visível (item 2)", "session.ts", "proven.copy.outcome.kind === 'failed' && !shown('falha-copia-v1')", "proven.copy.outcome.kind !== 'none'"],
+  ["memória da v2 não restaurada na TR34 (item 3)", "session.ts", "    memIllegible: [...s.memIllegible],\n  }\n  const proven", "  }\n  const proven"],
+  ["carga refeita mantém o dados-ilegiveis antigo da v1 (item 3)", "session.ts", "  s.limitNotice = false\n  s.memIllegible = s.memIllegible.filter((i) => !i.includes('\"source\":\"v1\"'))\n", "  s.limitNotice = false\n"],
+  ["fechamento do aviso da v1 só em memória gravado na v2 (Dec-48, item 3)", "session.ts", "const memOnly = (i: string) => s.memIllegible.includes(i) && i.includes('\"source\":\"v1\"')", "const memOnly = (i: string) => i === ''"],
+  ["recuperação perdida quando a v2 fica ilegível antes da W1 da carga (item 3)", "session.ts", "        recovery = c.recovery\n        v2Notice = slot.id\n        start = null", "        v2Notice = slot.id\n        start = null"],
+  ["texto da Dec-9 com causa indeterminada e o neutro com causa v1 (item 3)", "notices.ts", "? TEXTS['remocoes-retidas-neutro'] : TEXTS['remocoes-retidas']", "? TEXTS['remocoes-retidas'] : TEXTS['remocoes-retidas-neutro']"],
+  ["textos de dados-ilegiveis e limite-sequencia trocados (item 3)", "notices.ts", "  mem('limite-sequencia', s.limitNotice)\n", "  if (s.limitNotice && !s.closedTypes.has('limite-sequencia')) out.push({ type: 'limite-sequencia', text: TEXTS['dados-ilegiveis'], ids: [canonical({ type: 'limite-sequencia' })] })\n"],
+  ["texto de remocoes-retidas-mapas trocado pelo de reducoes-retidas (item 3)", "notices.ts", "text: TEXTS['remocoes-retidas-mapas']", "text: TEXTS['reducoes-retidas']"],
+  ["texto de reducoes-retidas trocado pelo de remocoes-retidas-mapas (item 3)", "notices.ts", "text: TEXTS['reducoes-retidas']", "text: TEXTS['remocoes-retidas-mapas']"],
+  ["cópia gravada com exceção dada como feita (TR11/TR13, item 4)", "session.ts", "  if (err === null && back === slots.raw) {", "  if (back === slots.raw) {"],
+  ["chaves esgotadas com uma delas contendo o texto (Dec-36, item 4)", "session.ts", "  s.copyExhausted = back !== slots.raw && slots.vals.every", "  s.copyExhausted = slots.vals.every"],
+  ["aviso da v2 em memória mantido com a v2 apagada (TR15 → TR4, item 4)", "session.ts", "    } else {\n      // v2 ausente (TR15 → TR4): o texto ilegível que o aviso em memória dizia preservado não existe mais.\n      s.memIllegible = s.memIllegible.filter((i) => !i.includes('\"source\":\"v2\"'))\n    }", "    }"],
+  ["chave inválida aceita em setStatus (item 4)", "session.ts", "  if (!isEntryKey(entryKey) || ", "  if ("],
+  ["valor inválido aceito em setStatus (item 4)", "session.ts", "!(value === 'new' || value === 'learning' || value === 'mastered') || !isDate(now)) return false", "!isDate(now)) return false"],
+  ["horário inválido aceito em setStatus (item 4)", "session.ts", "value === 'mastered') || !isDate(now)) return false", "value === 'mastered')) return false"],
+  ["identidade inválida aceita em dismiss (item 4)", "session.ts", "  if (persistedType && !visibleIds.every((i) => closable(s, type, i))) return false\n", ""],
+  ["tipo de aviso desconhecido aceito em dismiss (item 4)", "session.ts", "  if (!NOTICE_ORDER.includes(type) || !isDate(now)", "  if (!isDate(now)"],
+  ["horário inválido aceito na carga (item 4)", "session.ts", "  if (!isDate(now)) throw new TypeError('now fora do formato de toISOString')\n", "", "assert-any"],
 ]
 
 function prepare() {
@@ -128,7 +155,8 @@ function runTests() {
  */
 function verdict(out, expect) {
   const assertion = /AssertionError|ERR_ASSERTION/.test(out)
-  const crash = /\b(TypeError|ReferenceError|RangeError)\b/.test(out)
+  // só as linhas de erro impressas pelo executor (não o nome de um teste que cite o erro)
+  const crash = /^\s*(TypeError|ReferenceError|RangeError)( \[[A-Z_]+\])?:/m.test(out)
   if (expect === 'r3') return /R3: \d+ tentativa/.test(out)
   if (expect === 'link') return /does not provide an export named/.test(out)
   // a própria exceção é o comportamento errado: detectada por assert.doesNotThrow
@@ -158,7 +186,7 @@ for (const [name, file, from, to, expect = 'assert'] of MUTANTS) {
   if (process.env.MUTANT_DEBUG && name.includes(process.env.MUTANT_DEBUG)) {
     const ls = out.split('\n')
     ls.forEach((l, i) => {
-      if (/\b(TypeError|ReferenceError|RangeError)\b/.test(l)) console.log(ls.slice(Math.max(0, i - 3), i + 2).join('\n') + '\n---')
+      if (/^\s*(TypeError|ReferenceError|RangeError)( \[[A-Z_]+\])?:/m.test(l)) console.log(ls.slice(Math.max(0, i - 3), i + 2).join('\n') + '\n---')
     })
   }
   if (status === 0) {
