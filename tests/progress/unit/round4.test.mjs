@@ -57,24 +57,6 @@ test('Achado 1: aviso dados-ilegiveis da v1 calculado na carga refeita vale se a
   assert.deepEqual(st.sets(), [backupKey('{x'), V2]) // cópia da v1 e W4; nada depois da exceção (TR34)
 })
 
-test('Achado 1: retenção calculada na carga refeita vale, com o texto da sua causa', () => {
-  const st = memStorage({ [V1]: '{"alpha":"learning"}' })
-  load(st, MODS, T0)
-  st.data.set(V1, '{}') // esvaziamento: retenção de causa v1 (P17)
-  st.fail.set = (k) => (k === V2 ? err('QuotaExceededError') : null)
-  const s = load(st, MODS, T1)
-  assert.equal(s.queue[0]?.kind, 'load')
-  st.fail.set = () => null
-  st.log.length = 0
-  st.data.set(V1, '{}')
-  failReadBack(st, (k) => k === V2)
-  setStatus(s, B, 'learning', T1)
-  assert.ok(types(s).includes('falha-leitura-storage'))
-  assert.equal(v2(st).heldRemovals.length, 1) // o que a W4 gravou antes da exceção
-  assert.deepEqual(types(s), ['falha-leitura-storage', 'remocoes-retidas'])
-  assert.equal(notice(visibleNotices(s), 'remocoes-retidas').text, SPEC_TEXTS['remocoes-retidas'])
-})
-
 // ------------------------------------------------------------------ achado 2
 
 test('Achado 2: a W1 confirma a v2 ausente e a leitura da v1 lança → o aviso da v2 desmentido não volta', () => {

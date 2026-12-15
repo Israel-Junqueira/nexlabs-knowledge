@@ -142,6 +142,13 @@ const MUTANTS = [
   ["exceção na gravação e na leitura de volta dá esgotamento (Dec-3, revisor C)", "session.ts", "raw: slots.raw, exhausted: false }", "raw: slots.raw, exhausted: true }"],
   ["cópia corrupt existente regravada (P21, revisor C)", "session.ts", "  if (slot.exists) return true\n", ""],
   ["carga refeita sem a ordem F11 (revisor C)", "session.ts", "        orderFresh(env, base) // F11: a carga refeita é uma operação\n", ""],
+  ["catch da carga refeita sem o aviso de limite provado", "session.ts", "      s.limitNotice = provenLoad.limitNotice\n", ""],
+  ["catch da carga refeita sem os avisos da v1 só em memória", "session.ts", "      for (const i of provenLoad.memV1) addMemIllegible(s, i)\n", ""],
+  ["catch da carga refeita traz itens de outra aba (sem o filtro do estado de partida)", "session.ts", "if (have.has(id) || old.has(id)) continue", "if (have.has(id)) continue"],
+  ["catch da carga refeita ignora o estado de partida da W1", "session.ts", "provenLoad.start ? (provenLoad.start[l] as JsonObject[]) : []", "[]"],
+  ["catch da carga refeita duplica item que a visão já tem", "session.ts", "if (have.has(id) || old.has(id)) continue", "if (old.has(id)) continue"],
+  ["catch da carga refeita sem a retenção calculada", "session.ts", "          ;(view[l] as JsonObject[]).push(clone(it))\n", "          void it\n"],
+  ["memória da v2 já visível não restaurada na TR34 (I-2)", "session.ts", "    memIllegible: [...s.memIllegible],\n  }\n  const proven", "  }\n  const proven"],
 ]
 
 function prepare() {
