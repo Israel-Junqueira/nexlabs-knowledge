@@ -6,6 +6,8 @@ export { classifyV1, classifyV2, isValidEnvelope, LIMIT, KEY_V1, KEY_V2, PREFIX_
 export { buildMaps, convert } from './convert.ts'
 export { canonical, contentId } from './json.ts'
 export { migrate, reconcile, readV1 } from './reconcile.ts'
+export { progressModule, progressModules, ProgressModuleError } from './modules.ts'
+export type { ProgressCatalog } from './modules.ts'
 export { dismiss, load, setStatus } from './session.ts'
 export type { Op, Session, Mode } from './session.ts'
 export { NOTICE_ORDER, TEXTS, visibleNotices } from './notices.ts'

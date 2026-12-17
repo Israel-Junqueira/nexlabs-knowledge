@@ -149,6 +149,77 @@ const MUTANTS = [
   ["catch da carga refeita duplica item que a visão já tem", "session.ts", "if (have.has(id) || old.has(id)) continue", "if (old.has(id)) continue"],
   ["catch da carga refeita sem a retenção calculada", "session.ts", "          ;(view[l] as JsonObject[]).push(clone(it))\n", "          void it\n"],
   ["memória da v2 já visível não restaurada na TR34 (I-2)", "session.ts", "    memIllegible: [...s.memIllegible],\n  }\n  const proven", "  }\n  const proven"],
+  // 5.1b, etapa 1: ProgressModule a partir do catálogo (modules.ts)
+  ['módulo: sketch tratado como entity', 'modules.ts', "add(a.entity, presence.get(a.entity) === 'sketch' ? 'sketch' : 'entity')", "add(a.entity, 'entity')"],
+  ['módulo: tópicos fora dos itens', 'modules.ts', "add(t.id, 'topic')", 'void t'],
+  ['módulo: estrutura com a classe de tópico', 'modules.ts', "add(s.id, 'structure')", "add(s.id, 'topic')"],
+  ['módulo: item repetido aceito', 'modules.ts', 'if (seen.has(subject)) fail(', 'if (false) fail('],
+  ['módulo: entidade ausente do catálogo aceita', 'modules.ts', 'if (!presence.has(a.entity)) fail(', 'if (false) fail('],
+  ['módulo: id exibido sempre o sujeito', 'modules.ts', 'const displayId = bySubject.get(subject) ??', 'const displayId = subject ?? bySubject.get(subject) ??'],
+  ['módulo: legacy-ids.json ignorado', 'modules.ts', 'return { key: mod.key, legacy, items }', 'return { key: mod.key, legacy: null, items }'],
+  // 5.1b, etapa 2: adaptador para o localStorage (src/state/web-storage.ts)
+  ['adaptador: exceção de leitura engolida', '../state/web-storage.ts', 'getItem: (key) => source().getItem(key),', 'getItem: (key) => { try { return source().getItem(key) } catch { return null } },', 'assert-any'],
+  ['adaptador: length congelado', '../state/web-storage.ts', 'return source().length', 'return 0'],
+  ['adaptador: Storage obtido na criação', '../state/web-storage.ts', 'key: (index) => source().key(index),', 'key: ((s) => (index: number) => s.key(index))(source()),', 'assert-any'],
+  ['adaptador: texto alterado na gravação', '../state/web-storage.ts', 'source().setItem(key, value)', "source().setItem(key, value.replace(/\\u0000/g, ''))"],
+  ['adaptador: expõe removeItem', '../state/web-storage.ts', 'get length() {', 'removeItem: () => {},\n    get length() {'],
+  // 5.1b, etapa 6: gerador dos 31 textos e comparação da R27 (tests/progress/r27/)
+  ['R27 textos: preenchimento do texto longo errado por 1', '../../tests/progress/r27/textos.mjs', 'const pad = units - len - tail.length - 2', 'const pad = units - len - tail.length - 1'],
+  ['R27 textos: é decomposto vira composto', '../../tests/progress/r27/textos.mjs', "'e' + c(0x0301)],", "c(0x00e9) + c(0x00e9)],"],
+  ['R27 textos: U+D800 sozinho trocado por U+FFFD', '../../tests/progress/r27/textos.mjs', "'U+D800 sozinho', '\\ud800']", "'U+D800 sozinho', '\\ufffd']"],
+  ['R27 textos: o prefixo aparece uma vez só', '../../tests/progress/r27/textos.mjs', 'PREFIX + PREFIX]', 'PREFIX]'],
+  ['R27 textos: aleatoriedade no texto longo', '../../tests/progress/r27/textos.mjs', 'STATES[i % 2]', 'STATES[Math.random() > 0.5 ? 1 : 0]'],
+  ['R27 textos: o nome da chave sem o prefixo', '../../tests/progress/r27/textos.mjs', 'PREFIX + text', 'text', 'assert-any'],
+  ['R27 textos: emojis sem o U+200D', '../../tests/progress/r27/textos.mjs', '[0x1f468, 0x200d, 0x1f469, 0x200d, 0x1f467, 0x200d, 0x1f466]', '[0x1f468, 0x1f469, 0x1f467, 0x1f466]'],
+  ['R27 textos: CRLF vira LF', '../../tests/progress/r27/textos.mjs', "'a\\nb\\rc\\r\\nd'", "'a\\nb\\rc\\nd'"],
+  ['R27 comparação: normaliza antes de comparar', '../../tests/progress/r27/comparar.mjs', 'const n = Math.min(expected.length, actual.length)', "expected = expected.normalize('NFC'); actual = actual.normalize('NFC'); const n = Math.min(expected.length, actual.length)"],
+  ['R27 comparação: codifica (surrogate isolado vira U+FFFD)', '../../tests/progress/r27/comparar.mjs', 'const n = Math.min(expected.length, actual.length)', 'expected = expected.toWellFormed(); actual = actual.toWellFormed(); const n = Math.min(expected.length, actual.length)'],
+  ['R27 comparação: ignora a diferença de tamanho', '../../tests/progress/r27/comparar.mjs', 'if (expected.length !== actual.length) {', 'if (false) {'],
+  ['R27 comparação: nome alterado só com o prefixo (a definição até a rodada 21)', '../../tests/progress/r27/comparar.mjs', 'else altered.push({ name, firstDifference: diff })', "else if (name.startsWith('nexlabs.progress.v2.held-v1.')) altered.push({ name, firstDifference: diff })"],
+  ['R27 comparação: nome exato por prefixo', '../../tests/progress/r27/comparar.mjs', 'if (diff === null) exactCount++', 'if (name.startsWith(expectedName)) exactCount++'],
+  ['R27 comparação: valor "" visto como nulo', '../../tests/progress/r27/comparar.mjs', "value === null || value === undefined ? 'null'", "!value ? 'null'"],
+  // 5.1b, etapa 7: controlador, worker, driver e execução da R27
+  ["R27 controlador: o relógio reinicia na mensagem de início do worker", "../../tests/progress/r27/controlador.mjs", "if (p && p.seq === m.seq) this.workerStarts.push({ seq: m.seq, op: m.op })", "if (p && p.seq === m.seq) { this.workerStarts.push({ seq: m.seq, op: m.op }); clearTimeout(p.timer); p.timer = setTimeout(() => this._settle({ status: 'life-limit', op: p.op, seq: p.seq, limitMs: limitFor(p.op, this.limits), mark: MARK_LIFE_LIMIT }, 'abandoned', false, true), limitFor(p.op, this.limits)) }"],
+  ["R27 controlador: resultado tardio não é contabilizado", "../../tests/progress/r27/controlador.mjs", "    if (this.state !== 'running' || !p) {\n      this._discard(m)\n", "    if (this.state !== 'running' || !p) {\n"],
+  ["R27 controlador: o veredito de vida não encerra o worker", "../../tests/progress/r27/controlador.mjs", "limitMs, mark: MARK_LIFE_LIMIT }, 'abandoned', false, true)", "limitMs, mark: MARK_LIFE_LIMIT }, 'abandoned', false, false)"],
+  ["R27 controlador: TimeoutError do Playwright tratado como limite de vida", "../../tests/progress/r27/controlador.mjs", "if (err.origin === 'playwright') return this._settle({ status: 'error',", "if (err.origin === 'playwright') return this._settle({ status: err.name === 'TimeoutError' ? 'life-limit' : 'error',"],
+  ["R27 controlador: erro do próprio teste não encerra o worker", "../../tests/progress/r27/controlador.mjs", "if (terminateNow || nextState === 'test-error')", "if (terminateNow)"],
+  ["R27 controlador: mensagem de outra execução é processada", "../../tests/progress/r27/controlador.mjs", "if (m.run !== this.run) {", "if (false) {"],
+  ["R27 controlador: limite do handshake dobrado", "../../tests/progress/r27/controlador.mjs", "this._arm('handshake', 0, limitMs, resolve)", "this._arm('handshake', 0, limitMs * 2, resolve)"],
+  ["R27 controlador: numeração dos comandos parada", "../../tests/progress/r27/controlador.mjs", "const seq = ++this.seq", "const seq = this.seq"],
+  ["R27 controlador: o fim da execução não encerra o worker vivo", "../../tests/progress/r27/controlador.mjs", "if (this.terminateCalls.length === 0) this.terminating = this._terminate('fim da execução')", "if (false) this.terminating = this._terminate('fim da execução')"],
+  ["R27 controlador: comando depois do abandono é executado", "../../tests/progress/r27/controlador.mjs", "if (this.state !== 'running') return Promise.resolve({ status: 'not-executed'", "if (false) return Promise.resolve({ status: 'not-executed'"],
+  ["R27 controlador: o encerramento recebe o PID do controlador", "../../tests/progress/r27/controlador.mjs", "await this.terminate({ pid: this.pid, run: this.run, reason })", "await this.terminate({ pid: process.pid, run: this.run, reason })"],
+  ["R27 limites: launch com 30 000 ms de vida", "../../tests/progress/r27/limites.mjs", "launch: 40000,", "launch: 30000,"],
+  ["R27 limites: timeout do Playwright de 40 000 ms", "../../tests/progress/r27/limites.mjs", "PLAYWRIGHT_TIMEOUT_MS = 30000", "PLAYWRIGHT_TIMEOUT_MS = 40000"],
+  ["R27 driver: goto sem timeout explícito", "../../tests/progress/r27/driver-playwright.mjs", "goto(ORIGIN, { timeout: PLAYWRIGHT_TIMEOUT_MS })", "goto(ORIGIN)"],
+  ["R27 driver: reload sem timeout explícito", "../../tests/progress/r27/driver-playwright.mjs", "reload({ timeout: PLAYWRIGHT_TIMEOUT_MS })", "reload()"],
+  ["R27 driver: exceção do setItem engolida", "../../tests/progress/r27/driver-playwright.mjs", "localStorage.setItem(name, value)\n      return { threw: false }\n    } catch (e) {\n      return { threw: true,", "localStorage.setItem(name, value)\n      return { threw: false }\n    } catch (e) {\n      return { threw: false,"],
+  ["R27 driver: grava fora do prefixo held-v1", "../../tests/progress/r27/driver-playwright.mjs", "typeof name !== 'string' || !name.startsWith(PREFIX) || value !== ''", "typeof name !== 'string'"],
+  ["R27 driver: erro do Playwright visto como defeito do teste", "../../tests/progress/r27/worker.mjs", "const origin = e && e.name === 'DriverError' ? 'playwright' : 'test'", "const origin = 'test'"],
+  ["R27 execução: o erro do recarregamento encerra a execução", "../../tests/progress/r27/execucao.mjs", "rec.reload = o\n  if (stopped(o)) {", "rec.reload = o\n  if (o.status !== 'ok') {"],
+  ["R27 execução: exceção na gravação cancela as leituras", "../../tests/progress/r27/execucao.mjs", "  if (stopped(o)) {\n    halt(o)\n    rest(o, 'L1', 'reload'", "  if (stopped(o) || rec.write.status === 'threw') {\n    halt(o)\n    rest(o, 'L1', 'reload'"],
+  ["R27 execução: a leitura continua depois da exceção", "../../tests/progress/r27/execucao.mjs", "    if (bad(o)) return fail('key', o, i)", "    if (bad(o)) fail('key', o, i)", 'assert-any'],
+  ["R27 controlador: o veredito espera o retorno do `terminate`", "../../tests/progress/r27/controlador.mjs", "this.terminating = this._terminate(outcome.status)\n    p.resolve(outcome)", "this._terminate(outcome.status).then(() => p.resolve(outcome), () => p.resolve(outcome))\n    else p.resolve(outcome)"],
+  ["R27 controlador: o `finish` espera o retorno do `terminate`", "../../tests/progress/r27/controlador.mjs", "this.terminating = this._terminate('fim da execução') // sem esperar o retorno", "await this._terminate('fim da execução')"],
+  ["R27 execução: registro entregue com listas vivas", "../../tests/progress/r27/execucao.mjs", "return structuredClone(rec)", "return rec"],
+  ["R27 execução: cópia rasa do registro", "../../tests/progress/r27/execucao.mjs", "return structuredClone(rec)", "return { ...rec }"],
+  ["R27 controlador: todo descarte tem o motivo \"depois do veredito\"", "../../tests/progress/r27/controlador.mjs", "const reason = this.state !== 'running' ? 'after-verdict' : this.settled.has(m.seq ?? 0) ? 'duplicate' : 'other-operation'", "const reason = 'after-verdict'"],
+  ["R27 controlador: duplicata tratada como outra operação", "../../tests/progress/r27/controlador.mjs", "this.settled.has(m.seq ?? 0) ? 'duplicate'", "false ? 'duplicate'"],
+  ["R27 controlador: a contagem total ignora mensagens de outra execução e malformadas", "../../tests/progress/r27/controlador.mjs", "total: this.late.length + this.foreign.length + this.invalid.length", "total: this.late.length"],
+  ["R27 controlador: o sinal de fim do motor não é registrado", "../../tests/progress/r27/controlador.mjs", "this.engineEnds.push({ signal: m.signal,", "void ({ signal: m.signal,"],
+  ["R27 controlador: fim do motor sempre \"antes do veredito\"", "../../tests/progress/r27/controlador.mjs", "beforeVerdict: this.state === 'running' && !this.forced", "beforeVerdict: true"],
+  ["R27 controlador: fim do motor sem a operação em curso", "../../tests/progress/r27/controlador.mjs", "during: p ? { op: p.op, seq: p.seq } : null,", "during: null,"],
+  ["R27 controlador: o fim do motor é tratado como resultado tardio", "../../tests/progress/r27/controlador.mjs", "if (m.type === 'engine-end') {", "if (false) {"],
+  ["R27 worker: o aviso de fim do motor não é enviado", "../../tests/progress/r27/worker.mjs", "send({ type: 'engine-end', signal })", "void signal"],
+  ["R27 driver: a desconexão do navegador não é observada", "../../tests/progress/r27/driver-playwright.mjs", "browser.on('disconnected', () => emitEnd(st, 'disconnected'))", "browser.on('disconnected', () => {})"],
+  ["R27 driver: a queda da página não é observada", "../../tests/progress/r27/driver-playwright.mjs", "created.on('crash', () => emitEnd(st, 'crash'))", "created.on('crash', () => {})"],
+  ["R27 driver: o fechamento planejado conta como queda", "../../tests/progress/r27/driver-playwright.mjs", "if (st.planned || !onEnd) return", "if (!onEnd) return"],
+  ["R27 driver: o fechamento planejado não é marcado", "../../tests/progress/r27/driver-playwright.mjs", "if (state) state.planned = true", "if (state) state.planned = false"],
+  ["R27 execução: perfil com conteúdo é aceito", "../../tests/progress/r27/execucao.mjs", "if (readdirSync(dir).length > 0) return", "if (false) return"],
+  ["R27 execução: perfil que não é diretório é aceito", "../../tests/progress/r27/execucao.mjs", "if (!statSync(dir).isDirectory()) return", "if (false) return"],
+  ["R27 execução: o erro de perfil não impede o início", "../../tests/progress/r27/execucao.mjs", "  if (bad) {\n    const o = { status: 'test-error', op: 'profile-check'", "  if (false) {\n    const o = { status: 'test-error', op: 'profile-check'"],
+  ["R27 execução: perfil vazio é recusado", "../../tests/progress/r27/execucao.mjs", "if (readdirSync(dir).length > 0) return", "if (readdirSync(dir).length >= 0) return"],
 ]
 
 function prepare() {
@@ -159,13 +230,23 @@ function prepare() {
   cpSync(join(ROOT, 'tests/progress/unit'), join(OUT, 'tests/progress/unit'), { recursive: true })
   cpSync(join(ROOT, 'knowledge/modules/m01-infra-global/legacy-ids.json'), join(OUT, 'knowledge/modules/m01-infra-global/legacy-ids.json'))
   cpSync(join(ROOT, 'docs/a3/a3-5-plano.md'), join(OUT, 'docs/a3/a3-5-plano.md'))
+  // 5.1b: o catálogo que o app lê, o adaptador do catálogo e o adaptador do armazenamento (testes de modules e web-storage)
+  for (const d of ['modules', 'entities']) cpSync(join(ROOT, 'knowledge', d), join(OUT, 'knowledge', d), { recursive: true })
+  mkdirSync(join(OUT, 'knowledge/relations'), { recursive: true })
+  cpSync(join(ROOT, 'knowledge/relations/catalog.json'), join(OUT, 'knowledge/relations/catalog.json'))
+  cpSync(join(ROOT, 'src/knowledge'), join(OUT, 'src/knowledge'), { recursive: true })
+  cpSync(join(ROOT, 'src/domain'), join(OUT, 'src/domain'), { recursive: true })
+  mkdirSync(join(OUT, 'src/state'), { recursive: true })
+  cpSync(join(ROOT, 'src/state/web-storage.ts'), join(OUT, 'src/state/web-storage.ts'))
+  // 5.1b, etapa 6: gerador e comparador da R27
+  cpSync(join(ROOT, 'tests/progress/r27'), join(OUT, 'tests/progress/r27'), { recursive: true })
 }
 
 /** Roda todos os arquivos de teste de unidade (T-5: inclusive protocol.test.mjs). */
 function runTests() {
   const dir = join(OUT, 'tests/progress/unit')
   const files = readdirSync(dir).filter((f) => f.endsWith('.test.mjs')).sort().map((f) => join(dir, f))
-  const r = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', '--test', '--test-reporter=spec', ...files], { encoding: 'utf8', maxBuffer: 1 << 28 })
+  const r = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', '--test', '--test-timeout=30000', '--test-reporter=spec', ...files], { timeout: 240000, encoding: 'utf8', maxBuffer: 1 << 28 })
   return { status: r.status, out: (r.stdout ?? '') + (r.stderr ?? '') }
 }
 
@@ -193,6 +274,8 @@ if (base.status !== 0) {
 }
 let bad = 0
 for (const [name, file, from, to, expect = 'assert'] of MUTANTS) {
+  // MUTANT_ONLY=<parte do nome>: roda só os mutantes cujo nome contém o texto (diagnóstico)
+  if (process.env.MUTANT_ONLY && !name.includes(process.env.MUTANT_ONLY)) continue
   const path = join(OUT, 'src/progress', file)
   const orig = readFileSync(join(ROOT, 'src/progress', file), 'utf8')
   if (orig.split(from).length !== 2) {
@@ -216,6 +299,8 @@ for (const [name, file, from, to, expect = 'assert'] of MUTANTS) {
   } else if (!verdict(out, expect)) {
     bad++
     console.log(`INDIRETO ${name} (falhou, mas não pelo comportamento: ${expect})`)
+    // diagnóstico: a saída completa do executor fica em tests/output/mutante-indireto.txt
+    writeFileSync(join(ROOT, 'tests/output/mutante-indireto.txt'), `${name}\n\n${out}`)
   } else console.log(`falhou   ${name}`)
 }
 console.log(`\n${MUTANTS.length - bad}/${MUTANTS.length} mutantes detectados pelo comportamento`)

@@ -1,16 +1,22 @@
 import type { KGroup, KNode, KnowledgeModule, KRelation } from '../domain/types'
 import { adaptModule } from '../knowledge/adapter'
 import { catalog } from '../knowledge/catalog'
+import { progressModules } from '../progress'
 
 /**
  * Registro de módulos. O conteúdo vem do catálogo canônico (knowledge/) pelo adaptador (A3.4);
  * aqui fica só a configuração do módulo inicial. Dado inconsistente interrompe o carregamento.
  */
+const M01 = 'm01'
 const m01 = adaptModule(catalog, 'm01')
 
 export const modules: KnowledgeModule[] = [m01]
 
 export const activeModule = m01
+
+/** Os mesmos módulos, para o progresso v2 (A3.5): chaves, mapas de chaves antigas e itens exibidos, montados do catálogo. */
+export const progressModuleList = progressModules(catalog, [M01])
+export const activeProgressModule = progressModuleList[0]
 
 /** Índices derivados — calculados uma vez. */
 export function buildIndex(m: KnowledgeModule) {

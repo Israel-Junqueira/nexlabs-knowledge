@@ -1,6 +1,7 @@
 import { ReactFlowProvider } from '@xyflow/react'
 import { CommandPalette, DiagramModal, EdgePopover, Hint, Legend, Sidebar, TopBar, ZoomControls } from './components/Chrome'
 import { DetailPanel } from './components/DetailPanel'
+import { Notices } from './components/Notices'
 import { KnowledgeGraph } from './graph/KnowledgeGraph'
 import { NavProvider } from './state/store'
 
@@ -17,6 +18,7 @@ export default function App() {
               <Legend />
               <ZoomControls />
               <Hint />
+              <Notices />
               <DetailPanel />
             </div>
           </main>

@@ -1,7 +1,7 @@
 // Auxiliares dos testes de unidade do progresso (A3.5, 5.1a).
 // Armazenamento simulado com espião, falhas programadas e "parada" depois de uma gravação (seção 13).
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { visibleNotices } from '../../../src/progress/notices.ts'
 
@@ -137,6 +137,26 @@ export function m01() {
     },
     entries: legacy.entries,
   }
+}
+
+/**
+ * O catálogo no formato do adaptador ({ caminho relativo a knowledge/: JSON }), só com o que o app lê em tempo de
+ * execução (modules/, entities/ e relations/catalog.json). Só nos testes (P6).
+ */
+export function loadCatalog() {
+  const root = fileURLToPath(new URL('../../../knowledge/', import.meta.url))
+  const out = {}
+  const walk = (rel) => {
+    for (const d of readdirSync(root + rel, { withFileTypes: true })) {
+      const p = rel + d.name
+      if (d.isDirectory()) walk(p + '/')
+      else if (p.endsWith('.json')) out[p] = JSON.parse(readFileSync(root + p, 'utf8'))
+    }
+  }
+  walk('modules/')
+  walk('entities/')
+  out['relations/catalog.json'] = JSON.parse(readFileSync(root + 'relations/catalog.json', 'utf8'))
+  return out
 }
 
 export const v2 = (s) => JSON.parse(s.data.get('nexlabs.progress.v2'))
