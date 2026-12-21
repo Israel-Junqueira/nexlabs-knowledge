@@ -35,3 +35,10 @@ export function limitFor(op, limits = LIFE_LIMITS) {
   if (!Number.isFinite(v) || v <= 0) throw new RangeError(`operação sem limite de vida: ${String(op)}`)
   return v
 }
+
+/**
+ * Limites da limpeza (etapa 8): item (5) do protocolo, Dec-154 e Dec-168. Contagens (esclarecimentos operacionais, plano 14.51):
+ *  - `exit`: espera pelo `exit` do worker, da EMISSÃO do comando de encerramento; o `taskkill` corre dentro desta mesma janela;
+ *  - `verificacao`: janela própria da consulta de processos, da emissão da consulta, e só depois de a espera pelo `exit` terminar.
+ */
+export const CLEANUP_LIMITS = Object.freeze({ exit: 10000, verificacao: 10000 })

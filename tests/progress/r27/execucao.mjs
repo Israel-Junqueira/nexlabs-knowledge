@@ -120,9 +120,12 @@ async function preparePage(exec) {
 
 /**
  * @param {import('./controlador.mjs').Execution} exec  já criada, ainda não iniciada
- * @param {{ profileDir: string, text: string, exitLimitMs: number }} o  perfil exclusivo desta execução e o texto já gerado
+ * @param {{ profileDir: string, text: string, exitLimitMs: number, limpeza?: { finalize: Function } }} o  perfil exclusivo desta
+ *   execução e o texto já gerado. `limpeza` (opcional, etapa 8, `createCleanup()` de `encerramento.mjs`, cujo `terminate` é o do `Execution`):
+ *   ao fim de toda execução (Dec-154) acrescenta `rec.limpeza` com os registros separados da espera pelo `exit`, do `taskkill`, da
+ *   verificação e o veredito. Sem ela, nada muda: o registro `cleanup` da etapa 7 e todos os demais campos continuam iguais.
  */
-export async function runExecution(exec, { profileDir, text, exitLimitMs }) {
+export async function runExecution(exec, { profileDir, text, exitLimitMs, limpeza }) {
   const name = heldName(text)
   const rec = {
     run: exec.run,
@@ -150,6 +153,14 @@ export async function runExecution(exec, { profileDir, text, exitLimitMs }) {
   }
   const finishAll = async () => {
     rec.cleanup = await exec.finish({ exitLimitMs })
+    if (limpeza) {
+      try {
+        rec.limpeza = await limpeza.finalize({ exec, profileDir })
+      } catch (e) {
+        // a limpeza nunca fica sem registro: uma falha ao executá-la é limpeza NÃO confirmada (Dec-153), não erro do teste
+        rec.limpeza = { veredito: { situacao: 'nao-confirmada', motivos: ['limpeza-falhou-ao-executar'] }, erro: { name: e?.name ?? null, message: String(e?.message ?? e) } }
+      }
+    }
     rec.late = exec.late
     rec.foreign = exec.foreign
     rec.invalid = exec.invalid

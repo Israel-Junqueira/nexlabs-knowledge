@@ -23,8 +23,9 @@
 // navegador ou `crash` da página; o fechamento planejado do contexto não avisa). O controlador só REGISTRA o sinal em
 // `engineEnds`, com a operação em curso e se foi antes do veredito; não decide nada e não impede o veredito de tempo esgotado
 // (os dois eventos podem coexistir). A classificação é da LAC-1.
-// O ENCERRAMENTO REAL da árvore de processos, dependente de plataforma, e a verificação da limpeza são da etapa 8 (LAC-4):
-// aqui `terminate` é obrigatório e injetado, e o controlador só o chama com o PID do worker (nunca o seu próprio).
+// O ENCERRAMENTO REAL da árvore de processos (`encerramento.mjs`, etapa 8, LAC-4) é injetado em `terminate`, que é obrigatório; o
+// controlador só o chama com o PID do worker (nunca o seu próprio), guarda o instante da emissão (`terminateCalls[].at`), o que o
+// `terminate` devolveu (`terminateResult`), o horário de criação do worker (`spawnWall`) e o do fim dele (`exit.wall`).
 import { spawn } from 'node:child_process'
 import { performance } from 'node:perf_hooks'
 import { fileURLToPath } from 'node:url'
@@ -69,6 +70,8 @@ export class Execution {
     this.workerStarts = [] // mensagens `start` do worker (informativas)
     this.terminateCalls = []
     this.terminateError = null
+    this.terminateResult = undefined // o que o `terminate` devolveu (só observação; o veredito de vida não depende dele)
+    this.spawnWall = null // { before, after }: relógio de parede em torno da criação do worker (identidade do PID, junto da data de criação)
     this.unexpectedExit = false // fim do worker antes do veredito, sem ter sido pedido pelo controlador
     this.forced = false
     this.exit = null // { code, signal, at }
@@ -83,6 +86,7 @@ export class Execution {
     const limitMs = limitFor('handshake', this.limits)
     return new Promise((resolve) => {
       let child
+      const wallBefore = Date.now()
       try {
         child = spawn(this.nodePath, [this.workerPath, this.driverPath, this.engine, this.run], { stdio: ['ignore', 'ignore', 'pipe', 'ipc'], env: { ...process.env, ...this.env } })
       } catch (e) {
@@ -92,6 +96,7 @@ export class Execution {
       }
       this.child = child
       this.pid = child.pid
+      this.spawnWall = { before: wallBefore, after: Date.now() }
       child.stderr.on('data', (d) => {
         if (this.stderr.length < 4000) this.stderr += String(d)
       })
@@ -178,9 +183,9 @@ export class Execution {
   async _terminate(reason) {
     if (this.terminateCalls.length > 0 || !this._alive()) return
     this.forced = true
-    this.terminateCalls.push({ pid: this.pid, run: this.run, reason })
+    this.terminateCalls.push({ pid: this.pid, run: this.run, reason, at: performance.now() })
     try {
-      await this.terminate({ pid: this.pid, run: this.run, reason })
+      this.terminateResult = (await this.terminate({ pid: this.pid, run: this.run, reason })) ?? null
       this.terminateReturned = true
     } catch (e) {
       this.terminateError = String(e?.message ?? e)
@@ -245,7 +250,7 @@ export class Execution {
   }
 
   _onExit(code, signal) {
-    this.exit = { code, signal, at: performance.now() }
+    this.exit = { code, signal, at: performance.now(), wall: Date.now() }
     if (this.state === 'running') {
       if (this.pending) this._settle({ status: 'worker-exit', op: this.pending.op, seq: this.pending.seq, code, signal }, 'exited', true)
       else {
@@ -254,6 +259,11 @@ export class Execution {
       }
     }
     for (const w of this._exitWaiters.splice(0)) w()
+  }
+
+  /** Espera pelo `exit` do worker por até `ms` (a etapa 8 completa a janela da espera A, contada da emissão do encerramento). */
+  waitForExit(ms) {
+    return this._waitExit(ms)
   }
 
   _waitExit(ms) {
