@@ -48,6 +48,22 @@ export function observeNames(names, expectedName) {
   return { exactPresent: exactCount > 0, exactCount, altered }
 }
 
+/**
+ * Observações (b) e (c) sobre as observações CODIFICADAS da leitura (Dec-183 (5)): só as de tipo `string` são nomes. As demais são
+ * enumeração anômala, já registrada pela leitura, e NUNCA lançam exceção nem são erro do próprio teste (Dec-183 (1)); um nome alterado já
+ * observado continua sendo divergência (Dec-183 (2)). `observeNames` não muda: continua exigindo cadeias (defesa contra erro de chamada).
+ */
+export function observeEnumeration(namesObs, expectedName) {
+  if (!Array.isArray(namesObs)) throw new TypeError('a enumeração precisa ser uma lista')
+  const texts = []
+  let nonTextual = 0
+  for (const o of namesObs) {
+    if (o !== null && typeof o === 'object' && o.tipo === 'string' && typeof o.valor === 'string') texts.push(o.valor)
+    else nonTextual++
+  }
+  return { ...observeNames(texts, expectedName), nonTextual }
+}
+
 /** Observação (d): o valor de `getItem(nome)` é nulo ou não nulo (a existência do valor não se deduz do nome, nem o contrário). */
 export const observeValue = (value) => (value === null || value === undefined ? 'null' : 'not-null')
 

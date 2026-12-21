@@ -9,6 +9,8 @@
 //   { status: 'life-limit', op, seq, limitMs, mark }   limite de vida do worker excedido: a execução é abandonada
 //   { status: 'test-error', op, seq, error }           defeito do próprio teste (origem "test", worker fatal ou falha ao criar):
 //                                                      a execução termina no ponto do erro
+//   { status: 'ambiguous-load', op, seq, error }       falha de resolução ou importação do Playwright (ou de origem não estabelecida):
+//                                                      caso ambíguo (Dec-193 (3)); NÃO é erro do teste e não tem classificação aqui
 //   { status: 'worker-exit', op, seq, code, signal }   o worker ou o motor caiu antes do veredito (encerramento inesperado)
 //   { status: 'not-executed', op, reason }             a execução já está fechada ('abandoned', 'test-error', 'exited')
 //
@@ -51,7 +53,7 @@ export class Execution {
     this.env = env
     this.nodePath = nodePath
     this.workerPath = workerPath
-    this.state = 'new' // new | running | abandoned | test-error | exited | finished
+    this.state = 'new' // new | running | abandoned | test-error | ambiguous-load | exited | finished
     this.child = null
     this.pid = null
     this.seq = 0
@@ -169,7 +171,7 @@ export class Execution {
     if (nextState) this.state = nextState
     if (fromExit && !this.forced) this.unexpectedExit = true
     // o veredito é entregue já; o encerramento do worker corre em segundo plano (a sua falha não esconde o veredito)
-    if (terminateNow || nextState === 'test-error') this.terminating = this._terminate(outcome.status)
+    if (terminateNow || nextState === 'test-error' || nextState === 'ambiguous-load') this.terminating = this._terminate(outcome.status)
     p.resolve(outcome)
   }
 
@@ -227,7 +229,12 @@ export class Execution {
       return
     }
     if (m.type === 'hello' && p.op === 'handshake') return this._settle({ status: 'ok', op: 'handshake', seq: 0, result: {} })
-    if (m.type === 'fatal') return this._settle({ status: 'test-error', op: p.op, seq: p.seq, error: { origin: 'test', ...(m.error ?? {}) } }, 'test-error')
+    if (m.type === 'fatal') {
+      // a classe vem da classificação estrutural do worker (`carga.mjs`); sem ela a origem não está estabelecida, e isso é ambíguo
+      const err = m.error ?? {}
+      if (err.classe === 'teste') return this._settle({ status: 'test-error', op: p.op, seq: p.seq, error: { origin: 'test', ...err } }, 'test-error')
+      return this._settle({ status: 'ambiguous-load', op: p.op, seq: p.seq, error: { origin: 'load', ...err } }, 'ambiguous-load')
+    }
     if (m.type === 'res' && m.seq === p.seq && m.op === p.op) {
       if (m.ok === true) return this._settle({ status: 'ok', op: p.op, seq: p.seq, result: m.result })
       const err = m.error ?? {}

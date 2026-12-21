@@ -11,8 +11,16 @@
 //  - uma exceção numa leitura encerra aquela leitura (registra o que ela obteve antes) e não impede as seguintes;
 //  - uma exceção ou o `TimeoutError` do Playwright no recarregamento não impede L2 (feita na página como estiver);
 //  - se a reabertura não abre a página, L3 não é feita e fica "não feita";
-//  - o fim do processo, o erro do próprio teste e o limite de vida excedido encerram a execução: as leituras restantes ficam
-//    "não feitas" (operação abandonada, encerramento do motor ou erro do teste), sem reaproveitar página, contexto nem perfil;
+//  - o fim do processo, o erro do próprio teste, o limite de vida excedido, a falha operacional do Playwright em `setItem`, `length`,
+//    `key` ou `getItem` (Dec-184 (3)) e a falha ambígua de carga do Playwright (Dec-193 (3)) encerram a execução: as leituras
+//    restantes ficam "não feitas" (operação abandonada, encerramento do motor, erro do teste, falha operacional ou falha de carga),
+//    sem reaproveitar página, contexto nem perfil;
+//  - a exceção do ARMAZENAMENTO (devolvida como dado) nunca encerra a execução; a falha operacional do PLAYWRIGHT (rejeição de
+//    `page.evaluate` que não é exceção do armazenamento) a encerra: a distinção é estrutural (`status`), nunca pela mensagem;
+//  - enumeração anômala (Dec-183): `length` que não é inteiro maior ou igual a zero, ou `key(i)` (com `i` menor que um `length` válido)
+//    que não devolve texto, é observação bruta com índice, valor e `length`; não é exceção nem erro do teste, e a leitura continua
+//    (com `length` inválido, `key(i)` não é chamado e `getItem(nome)` é; o cálculo da equiparação à exceção de leitura é da etapa 8b);
+//  - os valores de `length`, `key(i)` e `getItem` ficam no registro como chegaram, codificados na página (`{ tipo, valor }`, Dec-183 (5));
 //  - a gravação e as três leituras são feitas mesmo quando a gravação lançou exceção;
 //  - o fechamento final depois de L3 é só observação;
 //  - perfil não vazio, que não seja diretório ou ilegível é erro do PRÓPRIO TESTE e impede o início (D6, rodada 38): a verificação
@@ -21,38 +29,58 @@
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { heldName } from './textos.mjs'
 
-const STOP = new Set(['life-limit', 'worker-exit', 'test-error', 'not-executed'])
+const STOP = new Set(['life-limit', 'worker-exit', 'test-error', 'not-executed', 'operational-failure', 'ambiguous-load'])
+/** As operações de `page.evaluate` (Dec-174, Dec-184 (1)): a rejeição que não é exceção do armazenamento é falha operacional do Playwright. */
+const EVALUATE_OPS = new Set(['setItem', 'length', 'key', 'getItem'])
 const WHY = {
   'life-limit': 'não feita, operação abandonada',
   'worker-exit': 'não feita, encerramento do motor',
   'test-error': 'não feita, erro do próprio teste',
   'not-executed': 'não feita, execução já fechada',
+  'operational-failure': 'não feita, falha operacional',
+  'ambiguous-load': 'não feita, falha ambígua de carga do Playwright',
+  'pages-check-failed': 'não feita, pages() não contém a página criada',
 }
+/** Falha operacional do Playwright (Dec-184 (3)): a rejeição de `page.evaluate` em `setItem`, `length`, `key` ou `getItem`. */
+const isOperational = (o) => o.status === 'error' && EVALUATE_OPS.has(o.op)
+const operational = (o) => ({ status: 'operational-failure', op: o.op, seq: o.seq, error: o.error })
 const notDone = (outcome) => ({ status: 'not-done', reason: WHY[outcome?.status] ?? 'não feita', cause: outcome?.status ?? null })
 
 /** Uma leitura (L1, L2 ou L3): `length`, `key(i)` para cada índice, e `getItem(nome)`; encerra na primeira exceção ou interrupção. */
+/** A observação codificada do resultado (Dec-183 (5)); um resultado sem ela não lança exceção: fica `ilegivel`. */
+const obsOf = (o) => (o.result && typeof o.result.obs === 'object' && o.result.obs !== null ? o.result.obs : { tipo: 'ilegivel' })
+/** `length` válido (Dec-183 (1)): inteiro maior ou igual a zero (o `-0` é o inteiro 0). */
+const validLength = (obs) => obs.tipo === 'number' && (obs.especial === '-0' || (obs.especial === undefined && Number.isInteger(obs.valor) && obs.valor >= 0))
+
 async function readStorage(exec, expectedName) {
-  const rec = { status: 'done', length: null, names: [], value: undefined, exception: null, interruption: null }
+  const rec = { status: 'done', length: null, names: [], value: undefined, exception: null, interruption: null, anomalias: [], enumeracaoAnomala: false }
   const fail = (call, o, index) => {
+    if (isOperational(o)) o = operational(o) // Dec-184 (3): falha operacional do Playwright, não exceção do armazenamento
     if (STOP.has(o.status)) {
       rec.status = 'interrupted'
-      rec.interruption = { call, ...o }
-    } else if (o.status === 'error') rec.exception = { call, index, origin: 'playwright', name: o.error.name, message: o.error.message }
-    else rec.exception = { call, index, origin: 'storage', name: o.result.name, message: o.result.message }
+      rec.interruption = { call, ...(index === undefined ? {} : { index }), ...o }
+    } else rec.exception = { call, index, origin: 'storage', name: o.result.name, message: o.result.message }
+    rec.enumeracaoAnomala = rec.anomalias.length > 0
     return rec
   }
   const bad = (o) => o.status !== 'ok' || o.result.threw
   let o = await exec.command('length')
   if (bad(o)) return fail('length', o)
-  rec.length = o.result.value
-  for (let i = 0; i < rec.length; i++) {
-    o = await exec.command('key', { index: i })
-    if (bad(o)) return fail('key', o, i)
-    rec.names.push(o.result.value)
+  rec.length = obsOf(o)
+  if (!validLength(rec.length)) rec.anomalias.push({ causa: 'length', indice: null, valor: rec.length, length: rec.length })
+  else {
+    for (let i = 0; i < (rec.length.valor ?? 0); i++) {
+      o = await exec.command('key', { index: i })
+      if (bad(o)) return fail('key', o, i)
+      const obs = obsOf(o)
+      rec.names.push(obs)
+      if (obs.tipo !== 'string') rec.anomalias.push({ causa: 'key', indice: i, valor: obs, length: rec.length })
+    }
   }
   o = await exec.command('getItem', { name: expectedName })
   if (bad(o)) return fail('getItem', o)
-  rec.value = o.result.value
+  rec.value = obsOf(o)
+  rec.enumeracaoAnomala = rec.anomalias.length > 0
   return rec
 }
 
@@ -71,13 +99,21 @@ export function checkProfile(dir) {
   return null
 }
 
-/** Preparação da página de origem, na ordem `newPage()`, `page.route()` e `pages()`; cada operação com o seu limite. */
+/**
+ * Preparação da página de origem, na ordem `newPage()`, `page.route()` e `pages()`; cada operação com o seu limite. Vale no início e
+ * na reabertura (Dec-188): `pages()` FALHA quando a lista não contém a página criada por `newPage()` nesta mesma preparação. A quantidade
+ * de páginas é só observação informativa (fica no resultado do passo), sem critério de falha.
+ */
 async function preparePage(exec) {
   const steps = []
   for (const op of ['newPage', 'route', 'pages']) {
     const o = await exec.command(op)
     steps.push(o)
     if (o.status !== 'ok') return { ok: false, failed: o, steps }
+    if (op === 'pages' && o.result?.includesNew !== true) {
+      const failed = { status: 'pages-check-failed', op: 'pages', seq: o.seq, count: o.result?.count ?? null, reason: 'a página criada por newPage() não consta em pages()' }
+      return { ok: false, failed, steps }
+    }
   }
   return { ok: true, steps }
 }
@@ -166,6 +202,7 @@ export async function runExecution(exec, { profileDir, text, exitLimitMs }) {
 
   // gravação: a exceção do armazenamento é dado, e as leituras são feitas mesmo assim
   o = await exec.command('setItem', { name, value: '' })
+  if (isOperational(o)) o = operational(o) // Dec-184 (3): termina a execução no ponto da falha
   rec.write = o.status === 'ok' ? (o.result.threw ? { status: 'threw', name: o.result.name, message: o.result.message } : { status: 'ok' }) : { status: o.status, outcome: o }
   if (stopped(o)) {
     halt(o)

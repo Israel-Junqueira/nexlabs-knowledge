@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Execution } from './controlador.mjs'
 import { runExecution } from './execucao.mjs'
-import { observeNames } from './comparar.mjs'
+import { observeEnumeration } from './comparar.mjs'
 import { heldName } from './textos.mjs'
 
 const profileDir = mkdtempSync(join(tmpdir(), 'r27-fumaca-'))
@@ -22,7 +22,7 @@ const exec = new Execution({
 const t0 = Date.now()
 const rec = await runExecution(exec, { profileDir, text, exitLimitMs: 10000 })
 const name = heldName(text)
-const view = (L) => (L.status === 'done' ? { length: L.length, exact: observeNames(L.names, name).exactPresent, altered: observeNames(L.names, name).altered.length, value: L.value } : L)
+const view = (L) => (L.status === 'done' ? { length: L.length, exact: observeEnumeration(L.names, name).exactPresent, altered: observeEnumeration(L.names, name).altered.length, anomalias: L.anomalias.length, value: L.value } : L)
 const out = {
   ms: Date.now() - t0,
   handshake: rec.handshake.status,

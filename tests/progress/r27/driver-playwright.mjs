@@ -15,6 +15,7 @@
 // num motor, o `launch` informa `watching.disconnected: false` e o sinal não existe nele.
 import { PLAYWRIGHT_TIMEOUT_MS } from './limites.mjs'
 import { PREFIX } from './textos.mjs'
+import { playwrightLoadError } from './carga.mjs'
 
 /** A página de origem fixa, servida por `page.route`: sem servidor externo e sem código que use o armazenamento. */
 export const ORIGIN = 'http://r27-origem.test/'
@@ -36,37 +37,51 @@ async function pw(fn) {
   }
 }
 
-// Funções executadas na página. Capturam a exceção do armazenamento e a devolvem como dado.
-const inPage = {
-  setItem: ({ name, value }) => {
+// Função executada NA PÁGINA, uma por invocação de `page.evaluate` (Dec-174, Dec-178). Autocontida: o Playwright a serializa pelo texto,
+// então não pode depender de nada fora dela. Captura a exceção do armazenamento e a devolve como dado, e CODIFICA o valor
+// devolvido por `length`, `key(i)` e `getItem(nome)` no ponto da observação, antes de qualquer transporte (Dec-183 (5)):
+// dado puro `{ tipo, valor }`, em que `tipo` é o resultado de `typeof` (ou `null`). A codificação nunca lança exceção, não converte
+// valor especial em `null`, não omite campo e não descarta o tipo; uma falha ao codificar vira `{ tipo: 'ilegivel' }`.
+export const observe = ({ op, arg }) => {
+  const enc = (v) => {
     try {
-      localStorage.setItem(name, value)
+      const t = v === null ? null : typeof v
+      if (t === null) return { tipo: null }
+      if (t === 'string') return { tipo: 'string', valor: v }
+      if (t === 'boolean') return { tipo: 'boolean', valor: v }
+      if (t === 'number') {
+        if (Number.isFinite(v) && !Object.is(v, -0)) return { tipo: 'number', valor: v }
+        return { tipo: 'number', especial: Number.isNaN(v) ? 'NaN' : v === Infinity ? 'Infinity' : v === -Infinity ? '-Infinity' : '-0' }
+      }
+      if (t === 'bigint') return { tipo: 'bigint', valor: String(v) }
+      if (t === 'undefined' || t === 'function' || t === 'symbol') return { tipo: t }
+      if (t === 'object') return { tipo: 'object', rotulo: Object.prototype.toString.call(v) }
+      return { tipo: 'ilegivel' }
+    } catch {
+      return { tipo: 'ilegivel' }
+    }
+  }
+  try {
+    if (op === 'setItem') {
+      localStorage.setItem(arg.name, arg.value)
       return { threw: false }
-    } catch (e) {
-      return { threw: true, name: e && e.name, message: String((e && e.message) ?? e) }
     }
-  },
-  length: () => {
+    let v
+    if (op === 'length') v = localStorage.length
+    else if (op === 'key') v = localStorage.key(arg)
+    else if (op === 'getItem') v = localStorage.getItem(arg)
+    return { threw: false, obs: enc(v) }
+  } catch (e) {
+    let name
+    let message
     try {
-      return { threw: false, value: localStorage.length }
-    } catch (e) {
-      return { threw: true, name: e && e.name, message: String((e && e.message) ?? e) }
+      name = e && e.name
+      message = String((e && e.message) ?? e)
+    } catch {
+      message = ''
     }
-  },
-  key: (index) => {
-    try {
-      return { threw: false, value: localStorage.key(index) }
-    } catch (e) {
-      return { threw: true, name: e && e.name, message: String((e && e.message) ?? e) }
-    }
-  },
-  getItem: (name) => {
-    try {
-      return { threw: false, value: localStorage.getItem(name) }
-    } catch (e) {
-      return { threw: true, name: e && e.name, message: String((e && e.message) ?? e) }
-    }
-  },
+    return { threw: true, name, message }
+  }
 }
 
 export function createPlaywrightDriver(engine) {
@@ -111,7 +126,7 @@ export function createPlaywrightDriver(engine) {
       await pw(() => needPage().route('**/*', (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: ORIGIN_HTML })))
       return {}
     },
-    /** Só devolve a lista (a chamada é síncrona); o critério de falha é a LAC-6 e não é aplicado aqui. */
+    /** Só devolve a lista (a chamada é síncrona) e se ela contém a página criada por `newPage()` nesta preparação; o critério de falha (Dec-188) é de `execucao.mjs`. */
     async pages() {
       if (!context) throw new Error('driver: motor não iniciado (defeito do teste)')
       const list = await pw(async () => context.pages())
@@ -128,18 +143,18 @@ export function createPlaywrightDriver(engine) {
     async setItem({ name, value }) {
       // Guarda contra gravação fora do prefixo `held-v1` (nunca a chave do progresso v1 nem a v2): defeito do teste.
       if (typeof name !== 'string' || !name.startsWith(PREFIX) || value !== '') throw new Error('driver: gravação fora do protocolo (defeito do teste)')
-      return pw(() => needPage().evaluate(inPage.setItem, { name, value }))
+      return pw(() => needPage().evaluate(observe, { op: 'setItem', arg: { name, value } }))
     },
     async length() {
-      return pw(() => needPage().evaluate(inPage.length))
+      return pw(() => needPage().evaluate(observe, { op: 'length' }))
     },
     async key({ index }) {
       if (!Number.isInteger(index) || index < 0) throw new Error('driver: índice inválido (defeito do teste)')
-      return pw(() => needPage().evaluate(inPage.key, index))
+      return pw(() => needPage().evaluate(observe, { op: 'key', arg: index }))
     },
     async getItem({ name }) {
       if (typeof name !== 'string') throw new Error('driver: nome inválido (defeito do teste)')
-      return pw(() => needPage().evaluate(inPage.getItem, name))
+      return pw(() => needPage().evaluate(observe, { op: 'getItem', arg: name }))
     },
     async close() {
       const c = context
@@ -154,10 +169,25 @@ export function createPlaywrightDriver(engine) {
   }
 }
 
-/** Ponto de entrada do worker: carrega o BrowserType do Playwright da pasta `tests/` (a versão do protocolo). */
-export async function createDriver(engineName) {
-  const pwMod = await import('playwright')
+/**
+ * Fase B do worker (Dec-193): o ÚNICO lugar que resolve e importa o Playwright da pasta `tests/` (a versão do protocolo). A falha de
+ * `import()` sai com a marca estrutural de `carga.mjs` (caso ambíguo, Dec-193 (3)); o resto desta função é código do teste.
+ * `specifier` existe só para o autoteste provocar a falha de resolução sem desinstalar nada.
+ */
+export async function loadEngine(engineName, specifier = 'playwright') {
+  let pwMod
+  try {
+    pwMod = await import(specifier)
+  } catch (e) {
+    throw playwrightLoadError(e)
+  }
   const engine = pwMod[engineName]
   if (!engine || typeof engine.launchPersistentContext !== 'function') throw new Error(`motor desconhecido: ${engineName}`)
+  return engine
+}
+
+/** Fase C do worker: cria o driver com o motor que a fase B carregou. Não importa módulo nenhum. */
+export async function createDriver(engineName, engine) {
+  if (!engine) throw new Error('driver: motor não carregado (defeito do teste)')
   return createPlaywrightDriver(engine)
 }

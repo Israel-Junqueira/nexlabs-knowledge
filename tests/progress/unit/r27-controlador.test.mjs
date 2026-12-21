@@ -73,7 +73,8 @@ test('R27 execução normal: handshake, início, gravação, L1, recarga, L2, re
   assert.equal(rec.handshake.status, 'ok')
   assert.equal(rec.start.ok, true)
   assert.deepEqual(rec.write, { status: 'ok' })
-  for (const L of ['L1', 'L2', 'L3']) assert.deepEqual({ ...rec[L], names: [...rec[L].names] }, { status: 'done', length: 1, names: [name], value: '', exception: null, interruption: null }, L)
+  const str = (valor) => ({ tipo: 'string', valor })
+  for (const L of ['L1', 'L2', 'L3']) assert.deepEqual({ ...rec[L], names: [...rec[L].names], anomalias: [...rec[L].anomalias] }, { status: 'done', length: { tipo: 'number', valor: 1 }, names: [str(name)], value: str(''), exception: null, interruption: null, anomalias: [], enumeracaoAnomala: false }, L)
   assert.equal(rec.reload.status, 'ok')
   assert.equal(rec.closeBeforeReopen.status, 'ok')
   assert.equal(rec.reopen.ok, true)
@@ -101,16 +102,20 @@ test('R27 transporte: os 31 textos, inclusive os surrogates isolados e o de 1 Mi
     const o = await exec.command('setItem', { name: heldName(t.text), value: '' })
     assert.deepEqual(o.result, { threw: false }, t.id)
   }
-  const len = (await exec.command('length')).result.value
-  assert.equal(len, 31)
+  const len = (await exec.command('length')).result.obs
+  assert.deepEqual(len, { tipo: 'number', valor: 31 })
   const back = []
-  for (let i = 0; i < len; i++) back.push((await exec.command('key', { index: i })).result.value)
+  for (let i = 0; i < len.valor; i++) {
+    const k = (await exec.command('key', { index: i })).result.obs
+    assert.equal(k.tipo, 'string')
+    back.push(k.valor)
+  }
   for (const t of texts) {
     const r = observeNames(back, heldName(t.text))
     assert.equal(r.exactPresent, true, t.id)
     assert.equal(r.exactCount, 1, t.id)
     const g = await exec.command('getItem', { name: heldName(t.text) })
-    assert.equal(g.result.value, '', t.id)
+    assert.deepEqual(g.result.obs, { tipo: 'string', valor: '' }, t.id)
   }
   assert.ok(back.every((b, i) => unitsEqual(b, heldName(texts[i].text))), 'a ordem e as unidades de código chegam iguais')
   await exec.finish({ exitLimitMs: EXIT })
@@ -123,8 +128,8 @@ test('R27 gravação: a exceção do armazenamento é dado (nome e mensagem), se
     assert.equal(rec.write.name, errName)
     assert.ok(rec.write.message.length > 0)
     for (const L of ['L1', 'L2', 'L3']) assert.equal(rec[L].status, 'done', `${errName} ${L}`)
-    assert.equal(rec.L1.length, 0)
-    assert.equal(rec.L1.value, null, 'nulo: nada foi gravado')
+    assert.deepEqual(rec.L1.length, { tipo: 'number', valor: 0 })
+    assert.deepEqual(rec.L1.value, { tipo: null }, 'nulo: nada foi gravado')
     assert.equal(rec.stoppedBy, null)
   }
 })
@@ -132,7 +137,7 @@ test('R27 gravação: a exceção do armazenamento é dado (nome e mensagem), se
 test('R27 leitura: a exceção encerra só aquela leitura (registra o que obteve antes) e as leituras seguintes continuam', async () => {
   let r = await run({ fake: [{ op: 'key', nth: 1, action: 'storage-throw', errName: 'SecurityError' }] })
   assert.deepEqual({ ...r.rec.L1.exception }, { call: 'key', index: 0, origin: 'storage', name: 'SecurityError', message: 'exceção simulada do armazenamento' })
-  assert.equal(r.rec.L1.length, 1)
+  assert.deepEqual(r.rec.L1.length, { tipo: 'number', valor: 1 })
   assert.deepEqual([...r.rec.L1.names], [])
   assert.equal(r.rec.L1.value, undefined, 'getItem não é chamado depois da exceção')
   assert.equal(r.rec.L2.status, 'done')
@@ -145,7 +150,7 @@ test('R27 leitura: a exceção encerra só aquela leitura (registra o que obteve
   assert.equal(r.rec.L3.status, 'done')
   r = await run({ fake: [{ op: 'getItem', nth: 3, action: 'storage-throw', errName: 'SecurityError' }] })
   assert.equal(r.rec.L3.exception.call, 'getItem')
-  assert.deepEqual([...r.rec.L3.names], [heldName('abc')], 'os nomes obtidos antes da exceção ficam registrados')
+  assert.deepEqual([...r.rec.L3.names], [{ tipo: 'string', valor: heldName('abc') }], 'os nomes obtidos antes da exceção ficam registrados')
 })
 
 // ------------------------------------------------------------------ timeout do Playwright, distinto do limite de vida
@@ -513,10 +518,10 @@ test('R27 driver: setItem, length, key e getItem são invocações separadas de 
   await d.newPage()
   const name = heldName('a')
   assert.deepEqual(await d.setItem({ name, value: '' }), { threw: false })
-  assert.deepEqual(await d.length(), { threw: false, value: 1 })
-  assert.deepEqual(await d.key({ index: 0 }), { threw: false, value: name })
-  assert.deepEqual(await d.key({ index: 5 }), { threw: false, value: null })
-  assert.deepEqual(await d.getItem({ name }), { threw: false, value: '' })
+  assert.deepEqual(await d.length(), { threw: false, obs: { tipo: 'number', valor: 1 } })
+  assert.deepEqual(await d.key({ index: 0 }), { threw: false, obs: { tipo: 'string', valor: name } })
+  assert.deepEqual(await d.key({ index: 5 }), { threw: false, obs: { tipo: null } })
+  assert.deepEqual(await d.getItem({ name }), { threw: false, obs: { tipo: 'string', valor: '' } })
   assert.equal(s.calls.filter((c) => c[0] === 'evaluate').length, 5, 'uma invocação por operação')
   s.store.set('__quota', '1')
   const q = await d.setItem({ name: heldName('b'), value: '' })
