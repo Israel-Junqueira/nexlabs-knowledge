@@ -3106,6 +3106,59 @@ A consulta (C) roda sempre, ao fim de toda execução (Dec-154), mesmo se a A ou
 
 **Preservação.** As Dec-1 a Dec-194 não foram alteradas; o resumo SHA-256 das linhas `| Dec-N |` é idêntico ao anterior a este registro.
 
+### 14.52 Registro da aprovação formal, com ressalvas, da etapa 8 da 5.1b e errata documental (2026-12-22)
+
+**Natureza.** Registro de estado e de aprovação de uma etapa de implementação, com errata documental. **Não é rodada de decisões e não cria decisão**: nenhuma Dec foi acrescentada, alterada ou reaberta. A numeração das rodadas não foi tocada. Nenhum texto anterior foi reescrito: as divergências abaixo são esclarecidas **por este registro novo**, e o que vale hoje é este registro.
+
+**Aprovação.** O Israel aprovou formalmente a etapa 8 da A3.5.1b em 2026-12-22, **com ressalvas**, depois da auditoria de leitura e da preservação das evidências. A etapa 8 (encerramento real da árvore de processos do worker e verificação da limpeza, Windows) está **encerrada e aprovada com as condições abaixo**. A aprovação **não** altera as Dec-1 a Dec-194, **não** fecha a 5.1b (que continua aberta) e **não** autoriza nenhuma etapa seguinte.
+
+**Identificação.**
+- Commit da implementação: `01ada808de3e581ba58bea7f1afb5d9edbed169c` (branch `impl/a3-5-1b-etapas-1-2`, igual ao `origin` na data). As mensagens dos commits `fc89d2e` e `01ada80` trazem o rótulo "WIP, NÃO APROVADA", escrito antes desta aprovação; o histórico do Git não é reescrito e o rótulo fica superado por este registro.
+- Parecer da auditoria de leitura de 2026-12-22 (feita contra as Dec-153, Dec-154, Dec-168, Dec-189 e Dec-191, com o código, os testes e os resultados): **APROVÁVEL COM RESSALVAS**. Nenhuma justificativa concreta para não aprovar foi encontrada. Não se confunde com a auditoria independente anterior (item 12 da seção 14.51), que também deu APROVÁVEL COM RESSALVAS e cujas quatro ressalvas foram corrigidas no commit `01ada80`.
+- Conformidade por decisão, segundo a auditoria: atendidas a Dec-189 (2) e (3), a Dec-153 e a Dec-168; **parcialmente atendida a Dec-154** (a verificação roda ao fim de toda execução que receba a dependência `limpeza`, mas a dependência é opcional em `runExecution`); preservadas as Dec-182 a Dec-188, a Dec-191 e a Dec-193 (o worker, o driver, o comparador, o carregador e `src/` não foram tocados desde a etapa 7). Fora da etapa 8: Dec-189 (1) (8c), Dec-189 (4) e Dec-190 (9), Dec-155 e Dec-194 (8c).
+
+**Resultado das validações (executadas em 2026-12-22 sobre o commit `01ada80`, em cada Node, de forma independente e em sequência; não foram reexecutadas para este registro).**
+
+| Validação | Node 22.23.5 | Node 24.20.0 |
+|---|---|---|
+| Testes de unidade | 351/351 | 351/351 |
+| Mutantes, detectados pelo comportamento | 378/378 (nenhum indireto ou inconclusivo) | 378/378 (nenhum indireto ou inconclusivo) |
+| Teste real no Windows (`tests/progress/real/`, separado dos mutantes) | 11/11 | 11/11 |
+| TypeScript | sem erros | sem erros |
+| Build, hash do `dist/index.html` | `e39cace5852239377c8510d86c8c6cb1a862eb908c33b0b7d76953bc587b55b1` (igual ao da seção 14.50) | o mesmo |
+| Catálogo (`tools/knowledge`) | 214/214 | 214/214 |
+| `npm run validate` | válido | válido |
+| `openspec validate --all --strict` | 2 de 2 | 2 de 2 |
+
+O hash do código (SHA-256 da lista de SHA-256 dos arquivos versionados de `src`, `tests`, `tools`, `knowledge`, `openspec`, `docs` e dos arquivos de configuração, calculado pela função `codehash` do `run.sh` preservado) foi `10c56de36672552cfb4c71f4bf7621e872b301fcaabd96fa47777f7519f5a10a` antes e depois dos mutantes, nos dois Node. **Esse hash não é o hash de commit do Git.** Depois do teste real não restou processo nem diretório temporário do teste. As contagens superam as da seção 14.50 (306 testes de unidade e 244 mutantes) porque a etapa 8 acrescentou 45 testes de unidade e 134 mutantes, além dos 11 testes reais.
+
+**Evidências preservadas.** (1) `tests/output/evidencias-etapa8/`, no repositório e **ignorada pelo Git** (`.gitignore`, regra `tests/output/`): 18 logs (9 por Node) e o `MANIFESTO.tsv` (SHA-256 `93682294fe63ece28704498ebd2ffca6a3eb2ee10f62de55a571162bb74da1b6`). (2) Cópia complementar em `%USERPROFILE%\Documents\NEXLABS-evidencias\A3.5.1b-etapa8\` (fora do repositório): a pasta anterior inteira, mais `metodo\` (`run.sh`, `run-22.out`, `run-24.out` e os `SHASUMS256` oficiais dos dois Node), `MANIFESTO-COMPLEMENTAR.tsv` (SHA-256 `c757f47923e094631b240b5d6b10f2a8135f0768ea25ff0acb354efa4221320c`) e `NOTA-DE-CONTEXTO.md`. Todos os arquivos estão marcados como somente leitura e foram conferidos por SHA-256 contra os originais (24 de 24) e contra os manifestos (25 de 25). Não foram encontrados segredos ou credenciais; o único dado pessoal é o nome de usuário local em caminhos. **A cópia complementar está no mesmo disco físico (C:) do repositório**: protege contra apagar o repositório ou `git clean -fdx`, não contra falha do disco; por decisão do Israel não há cópia no OneDrive, e não há disco externo nesta máquina. Limites: não há registro persistido do `npm ci`, e o relatório da auditoria de leitura não foi arquivado junto das evidências.
+
+**Condições da aprovação (ressalvas ainda pendentes; nenhuma é decisão nova).**
+1. **Dec-154.** Na etapa 8c, a limpeza (`limpeza`) deve se tornar **obrigatória** no orquestrador oficial, com tratamento em `finally` (item 13 da seção 14.51), de modo que a verificação ao fim de toda execução não dependa de a dependência ter sido passada.
+2. **Etapa 9.** Verificar (a) o **caminho curto 8.3** do Windows: nesta máquina `os.tmpdir()` devolve `C:\Users\ISRAEL~1\AppData\Local\Temp`, e a correspondência do perfil é textual, sem conversão entre a forma curta e a longa; os testes reais passaram porque os dois lados usam a mesma forma, e um motor que registrasse a outra forma na linha de comando passaria despercebido; e (b) a **identificação real dos processos** do Chromium, do Firefox e do WebKit: nomes dos executáveis (os do Firefox e do WebKit são provisórios), presença do diretório do perfil na linha de comando (Dec-189 (4)) e exposição de `CommandLine` e `ParentProcessId`. Este risco (a) **acrescenta-se** à lista do item 10 da seção 14.51, que não o continha.
+3. **Documentação.** Corrigir por registros novos ou erratas, sem apagar o histórico, as inconsistências identificadas na auditoria (quadro abaixo).
+4. **Evidências.** Manter os arquivos preservados nos dois locais acima e **não** tratar a cópia complementar como redundância contra falha do disco.
+
+**Errata documental (a auditoria identificou seis divergências; este registro esclarece cinco e corrige uma pelo README).**
+
+| Texto anterior (preservado) | Divergência | Situação |
+|---|---|---|
+| Seção 14.50, "Estado do código": código da etapa 7 "não commitado" e último commit `dcefa16` | O código da etapa 7 está no commit `6e6c206` e o registro da 14.50 no `cd25661`, no mesmo minuto (2026-12-21 11:17); o texto já estava defasado no momento do commit | **Esclarecida aqui.** Vale: etapa 7 commitada em `6e6c206`. |
+| Seção 14.51, abertura: "a implementação da etapa 8 não está autorizada" | Contradiz o item 11 da mesma seção (autorizada em 2026-12-21) | **Esclarecida aqui.** Valem o item 11 e este registro: implementada e aprovada com ressalvas. |
+| Seção 15, "Etapas de implementação da 5.1b": etapa 8 "implementação não autorizada"; etapas 8, 8b, 8c, 9 e 10 "não autorizadas" | Defasado depois da autorização e da aprovação da etapa 8 | **Esclarecida aqui** (nota acrescentada ao fim do parágrafo). Continuam **não autorizadas**: 8b, 8c, 9 e 10. |
+| `tasks.md`, tarefa 5.1b, etapas: etapa 7 "sem commit"; "as etapas 8 a 10 continuam não autorizadas"; correções da etapa 8 "na árvore de trabalho" | Etapa 7 commitada (`6e6c206`); etapa 8 autorizada; correções no commit `01ada80` | **Esclarecida aqui** (nota acrescentada ao fim da linha). |
+| Seção 14.50: 306 testes e 244 mutantes, sem contrapartida para a etapa 8 | Faltava o registro da etapa 8 | **Registrada acima** (351, 378 e 11). |
+| `tests/README.md` não mencionava `tests/progress/real/` | O teste real existe e roda à parte | **Corrigida** com um parágrafo acrescentado ao README. |
+
+**Registros históricos que não são inconsistência e foram preservados:** a seção 14.48, o parágrafo "Estado da implementação" (2026-12-16) e o parágrafo "Pendências de código identificadas", já tratados como históricos pela seção 14.50.
+
+**Divergências ainda pendentes.** Nenhuma divergência de texto aberta além das condições 1 a 4. Permanece como **lacuna de evidência**, e não de texto, o relatório da auditoria de leitura, que não foi arquivado junto dos logs.
+
+**Fora desta aprovação (não autorizado).** Etapas 8b, 8c, 9 e 10; instalação de motores; medição oficial R27; nova execução de testes, mutantes ou builds; push e merge. A etapa 8b, a próxima, aguarda autorização própria. **Estado do código:** nenhum código foi alterado por este registro; as alterações documentais deste registro estão na árvore de trabalho, **não commitadas**.
+
+**Preservação.** As Dec-1 a Dec-194 não foram alteradas; as linhas de decisão do plano (`| Dec-N |`) têm resumo SHA-256 idêntico ao anterior a este registro.
+
 ## 15. Subtarefas OpenSpec
 
 A 5.1 continua como tarefa-mãe e só fecha depois da 5.1-av.
@@ -3119,7 +3172,7 @@ A 5.1 continua como tarefa-mãe e só fecha depois da 5.1-av.
 | 5.1-av | Avaliação formal da A3.5 | — | 5.1c aprovada |
 | 5.2 | Integração na `main` | — | Autorização separada |
 
-**Etapas de implementação da 5.1b (rodada 42, Q12; sem decisão de protocolo e sem número de decisão; nada disto está autorizado):** 7 (ajuste: Dec-182 a Dec-188 e Dec-193, itens (1), (3) e (4)) → 8 (encerramento real e limpeza, Windows: Dec-189; plano técnico e esclarecimentos operacionais na seção 14.51, aprovados como direção em 2026-12-21, **implementação não autorizada**) → **8b** (cálculo puro: eventos, classes, classe final, BLQ-1 a BLQ-7, consolidação e relatório, no controlador: Dec-191) → **8c** (orquestrador: sequência, repetições, interrupções, recusa por plataforma, instalador e encerramento injetados) → 9 (instalação e verificações por motor: Dec-185, Dec-189, Dec-190) → 10 (medição oficial, só com autorização: Dec-171). A etapa 8c depende da pendência de persistência da seção 16. *[Rodada 43: a pendência de persistência da etapa 8c foi resolvida pela Dec-194; nenhuma etapa foi autorizada por isso.]* *[Registro de 2026-12-21 (seção 14.50): a etapa 7 foi aprovada formalmente pelo Israel e está encerrada; as etapas 8, 8b, 8c, 9 e 10 continuam não autorizadas.]*
+**Etapas de implementação da 5.1b (rodada 42, Q12; sem decisão de protocolo e sem número de decisão; nada disto está autorizado):** 7 (ajuste: Dec-182 a Dec-188 e Dec-193, itens (1), (3) e (4)) → 8 (encerramento real e limpeza, Windows: Dec-189; plano técnico e esclarecimentos operacionais na seção 14.51, aprovados como direção em 2026-12-21, **implementação não autorizada**) → **8b** (cálculo puro: eventos, classes, classe final, BLQ-1 a BLQ-7, consolidação e relatório, no controlador: Dec-191) → **8c** (orquestrador: sequência, repetições, interrupções, recusa por plataforma, instalador e encerramento injetados) → 9 (instalação e verificações por motor: Dec-185, Dec-189, Dec-190) → 10 (medição oficial, só com autorização: Dec-171). A etapa 8c depende da pendência de persistência da seção 16. *[Rodada 43: a pendência de persistência da etapa 8c foi resolvida pela Dec-194; nenhuma etapa foi autorizada por isso.]* *[Registro de 2026-12-21 (seção 14.50): a etapa 7 foi aprovada formalmente pelo Israel e está encerrada; as etapas 8, 8b, 8c, 9 e 10 continuam não autorizadas.]* *[Registro de 2026-12-22 (seção 14.52): a etapa 8 foi **aprovada formalmente pelo Israel, com ressalvas** (commit `01ada808de3e581ba58bea7f1afb5d9edbed169c`), e está encerrada; a frase "implementação não autorizada" da etapa 8, neste parágrafo, está superada por esse registro. Continuam **não autorizadas** as etapas 8b, 8c, 9 e 10.]*
 
 **Delta de spec:** capacidade nova `progresso` (`specs/progresso/spec.md`), autossuficiente: descreve as diferenças D1–D9 nos próprios cenários. A spec `m01-referencia-visual` não muda; o cenário "Progresso persistido" continua válido.
 
