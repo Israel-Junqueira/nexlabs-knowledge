@@ -10,8 +10,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  AUX_NAMES, CANDIDATE_NAMES, MAX_OUTPUT, cleanupVerdict, createCleanup, createTerminator, evaluateSnapshot, matchesProfile, normalizePath,
-  observeWorkerExit, parseSnapshot, runAux, snapshotArgs, verifyCleanup,
+  AUX_NAMES, CANDIDATE_NAMES, MAX_OUTPUT, captureWorkerIdentity, cleanupVerdict, createCleanup, createTerminator, evaluateSnapshot, identityArgs,
+  identityScript, matchesProfile, normalizePath, observeWorkerExit, parseIdentity, parseSnapshot, runAux, snapshotArgs, verifyCleanup,
 } from '../r27/encerramento.mjs'
 import { CLEANUP_LIMITS, LIFE_LIMITS } from '../r27/limites.mjs'
 import { Execution } from '../r27/controlador.mjs'
@@ -56,7 +56,7 @@ const finishChild = (c, { code = 0, signal = null, out = '', err = '' } = {}) =>
 }
 
 // ================================================================== runAux (D): limite, encerramento do auxiliar e registro separado
-test('R27 etapa 8, auxiliar: saída normal recolhe a saída e o código, não usa shell, fecha a entrada padrão e registra o PID e a data', async () => {
+test('R27 etapa 8, auxiliar: saída normal recolhe a saída e o código, não usa shell, fecha a entrada padrão e registra o PID e o nome esperado', async () => {
   const child = fakeChild({ pid: 777 })
   const sp = spawnOf(child)
   const registry = []
@@ -77,7 +77,20 @@ test('R27 etapa 8, auxiliar: saída normal recolhe a saída e o código, não us
   assert.equal(registry.length, 1)
   assert.equal(registry[0].pid, 777)
   assert.equal(registry[0].kind, 'consulta')
-  assert.ok(registry[0].wallBefore <= registry[0].wallAfter)
+  assert.equal(registry[0].nome, 'cmd-x.exe', 'o nome esperado do executável do auxiliar')
+  assert.equal('wallBefore' in registry[0], false, 'sem janela de relógio de parede')
+  const r2 = []
+  const c2 = fakeChild({ pid: 5 })
+  const p2 = runAux({ kind: 'taskkill', command: 'taskkill', args: [], limitMs: 5000, registry: r2 }, spawnOf(c2))
+  finishChild(c2)
+  await p2
+  assert.equal(r2[0].nome, 'taskkill.exe')
+  const r3 = []
+  const c3 = fakeChild({ pid: 6 })
+  const p3 = runAux({ kind: 'consulta', command: 'C:\\Windows\\System32\\PowerShell.EXE', args: [], limitMs: 5000, registry: r3 }, spawnOf(c3))
+  finishChild(c3)
+  await p3
+  assert.equal(r3[0].nome, 'powershell.exe')
 })
 
 test('R27 etapa 8, auxiliar: código diferente de 0, sinal e falha ao criar são estados distintos', async () => {
@@ -208,7 +221,7 @@ const NOW = 1_800_000_000_000
 const row = (pid, ppid, name, cmd, created = NOW) => ({ pid, ppid, name, cmd, created })
 const snap = (rows, consultaPid = 900) => ({ versao: 1, completo: true, consultaPid, processos: rows })
 const PERFIL = 'C:\\Users\\x\\Temp\\r27-perfil-1'
-const worker = { pid: 100, wallBefore: NOW - 5000, wallAfter: NOW - 4990, exitWall: null }
+const worker = { pid: 100, created: NOW - 4995, exitWall: null }
 const ev = (rows, extra = {}) => evaluateSnapshot(snap(rows), { profileDir: PERFIL, now: NOW, controllerPid: 1, ...extra })
 
 test('R27 etapa 8, C: a saída da consulta só vale íntegra, completa e na versão conhecida', () => {
@@ -256,17 +269,30 @@ test('R27 etapa 8, C: remanescente por linha de comando e exclusão do controlad
     row(803, 1, 'cmd.exe', `cmd.exe /c ${PERFIL}`, NOW - 500), // a consulta, reconhecida só pelo PID que ela mesma informa
     row(804, 802, 'conhost.exe', `conhost.exe ${PERFIL}`, NOW - 400), // o conhost de um auxiliar do controlador
   ]
-  const reg = [{ kind: 'taskkill', pid: 800, wallBefore: NOW - 1010, wallAfter: NOW - 990 }, { kind: 'consulta', pid: 802, wallBefore: NOW - 510, wallAfter: NOW - 490 }]
+  const reg = [{ kind: 'taskkill', pid: 800, nome: 'taskkill.exe' }, { kind: 'consulta', pid: 802, nome: 'powershell.exe' }]
   const r = evaluateSnapshot(snap(rows, 803), { profileDir: PERFIL, now: NOW, controllerPid: 1, registry: reg })
   assert.equal(r.status, 'remanescentes')
   assert.deepEqual(r.remanescentes.map((x) => x.pid).sort(), [10, 801])
   assert.deepEqual(r.remanescentes.find((x) => x.pid === 10).motivos, ['perfil'])
 })
 
-test('R27 etapa 8, C: um auxiliar com o nome de auxiliar mas de outra identidade (PID igual, data fora da janela) não é excluído', () => {
-  const rows = [row(800, 1, 'taskkill.exe', `taskkill.exe ${PERFIL}`, NOW + 60_000)]
-  const r = ev(rows, { registry: [{ kind: 'taskkill', pid: 800, wallBefore: NOW - 1010, wallAfter: NOW - 990 }] })
-  assert.equal(r.status, 'remanescentes', 'PID reutilizado por outro processo depois do auxiliar')
+test('R27 etapa 8, C: auxiliar só é excluído por PID, processo pai (o controlador) e nome esperado; PID reutilizado e relação inconsistente NÃO excluem, e nunca só o nome', () => {
+  const reg = [{ kind: 'taskkill', pid: 800, nome: 'taskkill.exe' }]
+  const cita = (name) => `${name} ${PERFIL}`
+  const R = (rows, registry = reg) => ev(rows, { registry })
+  assert.equal(R([row(800, 1, 'taskkill.exe', cita('taskkill.exe'))]).status, 'sem-remanescentes', 'PID, pai e nome: é o auxiliar do controlador')
+  assert.equal(R([row(800, 77, 'taskkill.exe', cita('taskkill.exe'))]).status, 'remanescentes', 'o pai não é o controlador (PID reutilizado por outro processo)')
+  assert.equal(R([row(800, 1, 'outro.exe', cita('outro.exe'))]).status, 'remanescentes', 'o nome não é o esperado do auxiliar daquele PID')
+  assert.equal(R([row(800, 1, 'powershell.exe', cita('powershell.exe'))]).status, 'remanescentes', 'nome de outro auxiliar não vale para o PID de um taskkill')
+  assert.equal(R([row(801, 1, 'taskkill.exe', cita('taskkill.exe'))]).status, 'remanescentes', 'só o nome, sem registro do PID, não exclui')
+  assert.equal(R([row(800, 1, 'TASKKILL.EXE', cita('TASKKILL.EXE'))]).status, 'sem-remanescentes', 'o nome não diferencia maiúsculas')
+  const conh = (ppid, name = 'conhost.exe', created = NOW) => row(805, ppid, name, cita(name), created)
+  const aux = row(800, 1, 'taskkill.exe', 'taskkill.exe /PID 5 /T /F', NOW - 100)
+  assert.equal(R([aux, conh(800)]).status, 'sem-remanescentes', 'conhost de um auxiliar: relação com o auxiliar')
+  assert.equal(R([aux, row(77, 1, 'outro.exe', 'outro.exe x', NOW - 100), conh(77)]).status, 'remanescentes', 'conhost cujo pai existe, mas não é um auxiliar')
+  assert.equal(R([aux, conh(800, 'outro.exe')]).status, 'remanescentes', 'filho de auxiliar que não é conhost não é excluído só pela relação')
+  assert.equal(R([aux, conh(800, 'conhost.exe', NOW - 5000)]).status, 'remanescentes', 'conhost criado antes do auxiliar: relação inconsistente')
+  assert.equal(R([row(800, 1, 'taskkill.exe', 'x', null), conh(800)]).status, 'remanescentes', 'sem a data do auxiliar a relação não se valida')
   assert.equal(ev([row(800, 1, 'taskkill.exe', 'taskkill.exe /PID 5 /T /F')]).status, 'sem-remanescentes', 'auxiliar sem o perfil na linha de comando não é remanescente só pelo nome')
 })
 
@@ -316,9 +342,14 @@ test('R27 etapa 8, C (D-A): PID do worker reutilizado por outro processo não é
   const reused = row(100, 1, 'node.exe', 'node.exe outro-programa', NOW + 600_000) // criado muito depois do worker
   const r1 = ev([reused, row(110, 100, 'chrome.exe', 'chrome.exe x', NOW + 600_100)], { worker })
   assert.equal(r1.status, 'sem-remanescentes', 'identidade do worker validada pela data de criação')
+  const w1 = ev([row(100, 1, 'node.exe', 'x', worker.created + 1)], { worker })
+  assert.equal(w1.status, 'sem-remanescentes', 'a data de criação difere em 1 ms: não é o worker (sem tolerância)')
+  const w2 = ev([row(100, 1, 'node.exe', 'x', worker.created - 1)], { worker })
+  assert.equal(w2.status, 'sem-remanescentes', 'a data de criação difere em 1 ms para menos: não é o worker')
+  assert.deepEqual(ev([row(100, 1, 'node.exe', 'x', worker.created)], { worker }).remanescentes?.[0]?.motivos, ['worker-presente'], 'a mesma data exata é o worker')
   const r2 = ev([reused, row(111, 100, 'chrome.exe', 'chrome.exe x', NOW - 3000)], { worker: { ...worker, exitWall: NOW - 2000 } })
   assert.equal(r2.status, 'remanescentes', 'filho criado na vida do worker, pai (PID reutilizado) criado depois: órfão do worker morto')
-  assert.deepEqual(r2.remanescentes[0].motivos, ['parentesco'])
+  assert.deepEqual(r2.remanescentes?.[0]?.motivos, ['parentesco'])
 })
 
 test('R27 etapa 8, C (D-A): órfão direto de um worker já morto só vale se criado durante a vida dele; sem worker não há parentesco', () => {
@@ -329,6 +360,23 @@ test('R27 etapa 8, C (D-A): órfão direto de um worker já morto só vale se cr
   assert.equal(ev([row(123, 100, 'chrome.exe', 'chrome.exe x', NOW - 4000)], { worker: null }).status, 'sem-remanescentes')
   const noDate = ev([row(124, 100, 'chrome.exe', 'chrome.exe x', null)], { worker: w })
   assert.equal(noDate.status, 'sem-remanescentes', 'sem data de criação não se valida')
+  // limites exatos, sem folga
+  const lim = { ...worker, exitWall: NOW - 3000 }
+  assert.equal(ev([row(125, 100, 'chrome.exe', 'x', worker.created)], { worker: lim }).status, 'remanescentes', 'criado junto do worker')
+  assert.equal(ev([row(126, 100, 'chrome.exe', 'x', worker.created - 1)], { worker: lim }).status, 'sem-remanescentes', '1 ms antes do worker')
+  assert.equal(ev([row(127, 100, 'chrome.exe', 'x', NOW - 3000)], { worker: lim }).status, 'remanescentes', 'no instante exato do fim do worker')
+  assert.equal(ev([row(128, 100, 'chrome.exe', 'x', NOW - 2999)], { worker: lim }).status, 'sem-remanescentes', '1 ms depois do fim do worker')
+  assert.equal(ev([row(129, 100, 'chrome.exe', 'x', NOW)], { worker }).status, 'remanescentes', 'worker vivo: vale até o instante da consulta')
+  assert.equal(ev([row(130, 100, 'chrome.exe', 'x', NOW + 1)], { worker }).status, 'sem-remanescentes', 'depois do instante da consulta')
+})
+
+test('R27 etapa 8, C (D-A): elo intermediário morto, ciclo e datas iguais; o neto de um filho morto só vale pela linha de comando (limitação conhecida)', () => {
+  const w = { ...worker, exitWall: NOW - 3000 }
+  const neto = row(140, 777, 'chrome.exe', 'chrome.exe --neto-sem-o-perfil', NOW - 3500) // o pai (PID 777) já morreu: ausente do retrato
+  assert.equal(ev([neto], { worker: w }).status, 'sem-remanescentes', 'LIMITAÇÃO: o neto cujo elo intermediário morreu não é achado pelo parentesco')
+  assert.equal(ev([row(140, 777, 'chrome.exe', `chrome.exe ${PERFIL}`, NOW - 3500)], { worker: w }).remanescentes?.[0]?.motivos?.[0], 'perfil', 'mas é achado pela linha de comando')
+  const ciclo = [row(150, 151, 'a.exe', 'a', NOW - 3000), row(151, 150, 'b.exe', 'b', NOW - 3000)]
+  assert.equal(ev(ciclo, { worker }).status, 'sem-remanescentes', 'ciclo (datas iguais): termina e não aponta')
 })
 
 // ================================================================== C: a consulta (executor simulado)
@@ -433,11 +481,18 @@ test('R27 etapa 8, veredito (G2): o código 128 é erro, mesmo com o worker já 
 })
 
 // ================================================================== a montagem (`finalize`) com a execução simulada
-const baseLimits = { exit: 80, verificacao: 80 }
+const baseLimits = { exit: 80, verificacao: 80, identidade: 80 }
+const WP = join(R27, 'worker.mjs')
+const idRow = (pid, o = {}) => ({ pid, ppid: process.pid, name: 'node.exe', cmd: `"C:\\Program Files\\nodejs\\node.exe" "${WP}" "${join(R27, 'driver-falso.mjs')}" fake e8-1`, created: NOW - 4995, ...o })
+const auxRes = (stdout, o = {}) => ({ kind: 'identidade', status: 'exit', code: 0, signal: null, stdout, stderr: '', truncado: false, ms: 5, auxPid: 901, encerramentoDoAuxiliar: { enviado: false, saidaObservada: false }, ...o })
+const identOut = (processo, extra = {}) => JSON.stringify({ versao: 1, completo: true, consultaPid: 901, processo, ...extra })
+/** Executor simulado que também responde à captura da identidade (por padrão, a linha íntegra do worker de PID `spec.pid`). */
+const withIdent = (inner, procFn = (pid) => idRow(pid)) => async (spec) => (spec.kind === 'identidade' ? auxRes(identOut(procFn(spec.pid))) : inner(spec))
 function fakeExec(o = {}) {
   return {
     pid: 100,
-    spawnWall: { before: NOW - 5000, after: NOW - 4990 },
+    workerPath: WP,
+    log: [],
     exit: null,
     terminateCalls: [],
     terminating: null,
@@ -536,13 +591,169 @@ test('R27 etapa 8: um `terminate` injetado que nunca volta não trava a limpeza 
   assert.deepEqual([r3.taskkill.status, r3.taskkill.motivo], ['erro', 'retorno-inesperado'])
 })
 
-test('R27 etapa 8: o parentesco usa a identidade do worker (PID e janela do relógio de parede) registrada pelo controlador', async () => {
+test('R27 etapa 8: o parentesco usa a identidade REAL do worker (PID e data de criação capturados), e a comparação não tem tolerância', async () => {
   const exec = fakeExec({ exit: { code: 0, signal: null, at: 5, wall: NOW - 3000 } })
   const rows = [row(150, 100, 'chrome.exe', 'chrome.exe --sem-perfil', NOW - 4000), row(5, 0, 'a.exe', 'a')]
-  const r = await createCleanup({ run: okSnap(rows), limits: baseLimits }).finalize({ exec, profileDir: PERFIL })
+  const cl = createCleanup({ run: withIdent(okSnap(rows)), limits: baseLimits })
+  const cap = await cl.captureIdentity({ exec })
+  assert.equal(cap.status, 'capturada')
+  const r = await cl.finalize({ exec, profileDir: PERFIL })
+  assert.equal(r.identidade?.status, 'capturada')
+  assert.equal(r.identidade?.penaliza, false)
   assert.equal(r.verificacao.status, 'remanescentes')
-  assert.deepEqual(r.verificacao.remanescentes[0].motivos, ['parentesco'])
+  assert.deepEqual(r.verificacao.remanescentes?.[0]?.motivos, ['parentesco'])
   assert.deepEqual(r.veredito.motivos, ['remanescentes'])
+  // outra data de criação para o mesmo PID: não é o worker; o órfão fora da vida dele não se liga
+  const cl2 = createCleanup({ run: withIdent(okSnap([row(150, 100, 'chrome.exe', 'x', NOW - 1000), row(5, 0, 'a.exe', 'a')]), (pid) => idRow(pid, { created: NOW - 4000 })), limits: baseLimits })
+  await cl2.captureIdentity({ exec })
+  assert.equal((await cl2.finalize({ exec, profileDir: PERFIL })).verificacao.status, 'sem-remanescentes', 'o filho foi criado depois do fim do worker')
+})
+
+// ================================================================== a identidade do worker (captura, validação e penalidade)
+const PARSE = { pid: 100, controllerPid: process.pid, workerPath: WP }
+test('R27 etapa 8, identidade: só vale se PID, processo pai, nome node.exe, caminho do worker.mjs e data de criação forem TODOS satisfeitos', () => {
+  const ok = parseIdentity(identOut(idRow(100)), PARSE)
+  assert.equal(ok.ok, true)
+  assert.deepEqual(ok.identidade, { pid: 100, ppid: process.pid, name: 'node.exe', created: NOW - 4995 })
+  const bad = (processo, falha) => {
+    const r = parseIdentity(identOut(processo), PARSE)
+    assert.equal(r.ok, false, falha)
+    assert.deepEqual(r.falhas, [falha])
+    assert.equal(r.motivo, 'criterios-nao-satisfeitos')
+  }
+  bad(idRow(101), 'pid')
+  bad(idRow(100, { ppid: process.pid + 1 }), 'processo-pai')
+  bad(idRow(100, { name: 'chrome.exe' }), 'nome')
+  bad(idRow(100, { cmd: 'node.exe outro-script.mjs' }), 'caminho-do-worker')
+  bad(idRow(100, { cmd: null }), 'caminho-do-worker')
+  bad(idRow(100, { cmd: '' }), 'caminho-do-worker')
+  bad(idRow(100, { cmd: `node.exe ${WP}x` }), 'caminho-do-worker')
+  bad(idRow(100, { created: null }), 'data-de-criacao')
+  assert.equal(parseIdentity(identOut(idRow(100, { name: 'NODE.EXE' })), PARSE).ok, true, 'o nome não diferencia maiúsculas')
+  assert.equal(parseIdentity(identOut(idRow(100, { cmd: `node.exe ${WP.replace(/\\/g, '/').toUpperCase()}` })), PARSE).ok, true, 'caminho com / e maiúsculas')
+  const multi = parseIdentity(identOut(idRow(7, { ppid: 1, name: 'x.exe', cmd: 'y', created: null })), PARSE)
+  assert.deepEqual(multi.falhas, ['pid', 'processo-pai', 'nome', 'caminho-do-worker', 'data-de-criacao'], 'cada critério é registrado à parte')
+  const E = (txt, motivo) => assert.equal(parseIdentity(txt, PARSE).motivo, motivo)
+  E('', 'saida-vazia')
+  E(undefined, 'saida-vazia')
+  E('{"versao":1', 'json-invalido')
+  E(JSON.stringify({ versao: 2, completo: true, processo: idRow(100) }), 'versao-desconhecida')
+  E(JSON.stringify({ versao: 1, completo: false, processo: idRow(100) }), 'incompleto')
+  E(identOut(null), 'processo-ausente')
+  E(JSON.stringify({ versao: 1, completo: true, consultaPid: 1 }), 'processo-ausente')
+  let invalido
+  assert.doesNotThrow(() => { invalido = parseIdentity(identOut({ pid: 100 }), PARSE) }, 'uma linha incompleta é recusada, não lança exceção')
+  assert.equal(invalido?.motivo, 'processo-invalido')
+})
+
+test('R27 etapa 8, identidade: o script lê UM PID do Windows, com a data de criação; o limite próprio é de 10 000 ms', async () => {
+  const script = identityScript(4321)
+  assert.match(script, /Get-CimInstance Win32_Process -Filter 'ProcessId = 4321'/)
+  assert.match(script, /CreationDate/)
+  const args = identityArgs(4321)
+  assert.deepEqual(args.slice(0, 4), ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand'])
+  assert.equal(Buffer.from(args[4], 'base64').toString('utf16le'), script)
+  const specs = []
+  const r = await captureWorkerIdentity({ pid: 100, workerPath: WP, run: async (s) => (specs.push(s), auxRes(identOut(idRow(100)))) })
+  assert.equal(r.status, 'capturada')
+  assert.equal(specs[0].kind, 'identidade')
+  assert.equal(specs[0].command, 'powershell.exe')
+  assert.equal(specs[0].limitMs, 10000)
+  assert.equal(specs[0].limitMs, CLEANUP_LIMITS.identidade)
+  assert.equal(specs[0].pid, 100)
+  assert.equal(r.auxPid, 901)
+  const lim = []
+  const cl = createCleanup({ run: async (sp) => (lim.push([sp.kind, sp.limitMs]), sp.kind === 'identidade' ? auxRes(identOut(idRow(sp.pid))) : okSnap([row(5, 0, 'a.exe', 'a')])(sp)), limits: { exit: 11, verificacao: 22, identidade: 33 } })
+  const ex = fakeExec()
+  await cl.captureIdentity({ exec: ex })
+  await cl.finalize({ exec: ex, profileDir: PERFIL })
+  assert.deepEqual(lim, [['identidade', 33], ['consulta', 22]], 'cada janela usa o limite próprio')
+})
+
+test('R27 etapa 8, identidade: cada falha da captura é um estado próprio e nunca lança; o auxiliar que estourou tem o encerramento registrado à parte', async () => {
+  const C = (res) => captureWorkerIdentity({ pid: 100, workerPath: WP, run: async () => auxRes(identOut(idRow(100)), res) })
+  assert.equal((await C({})).status, 'capturada')
+  const t = await C({ status: 'timeout', code: null, stdout: '', encerramentoDoAuxiliar: { enviado: true, saidaObservada: false } })
+  assert.equal(t.status, 'timeout')
+  assert.deepEqual(t.encerramentoDoAuxiliar, { enviado: true, saidaObservada: false })
+  assert.deepEqual([(await C({ status: 'spawn-error', erro: { message: 'sem powershell' } })).motivo], ['falha-ao-iniciar'])
+  assert.equal((await C({ status: 'signal', code: null, signal: 'SIGKILL' })).motivo, 'encerrada-por-sinal')
+  const c2 = await C({ code: 2, stderr: 'falha do CIM' })
+  assert.deepEqual([c2.status, c2.motivo, c2.codigo], ['erro', 'codigo-de-saida', 2])
+  assert.equal((await C({ truncado: true })).motivo, 'saida-excedida')
+  const inv = await C({ stdout: identOut(idRow(100, { ppid: 1 })) })
+  assert.deepEqual([inv.status, inv.motivo, inv.falhas], ['invalida', 'criterios-nao-satisfeitos', ['processo-pai']])
+  assert.equal((await C({ stdout: identOut(null) })).motivo, 'processo-ausente')
+  const thrown = await captureWorkerIdentity({ pid: 100, workerPath: WP, run: async () => { throw new Error('boom') } })
+  assert.deepEqual([thrown.status, thrown.motivo], ['erro', 'falha-ao-executar'])
+  let called = 0
+  const run = async (s) => (called++, auxRes(identOut(idRow(100))))
+  for (const pid of [0, -1, 1.5, '100', null, undefined]) assert.equal((await captureWorkerIdentity({ pid, workerPath: WP, run })).motivo, 'pid-invalido')
+  for (const workerPath of ['', null, undefined, 5]) assert.equal((await captureWorkerIdentity({ pid: 100, workerPath, run })).motivo, 'caminho-do-worker-invalido')
+  assert.equal(called, 0, 'a recusa não executa nada')
+})
+
+test('R27 etapa 8, identidade: o auxiliar da captura que estoura o limite é encerrado pelo PID, sem espera adicional, com o registro próprio', async () => {
+  const child = fakeChild({ pid: 600 })
+  const registry = []
+  const t0 = performance.now()
+  const r = await captureWorkerIdentity({ pid: 100, workerPath: WP, registry, limitMs: 60, run: (spec) => runAux(spec, spawnOf(child)) })
+  assert.ok(performance.now() - t0 < 1000)
+  assert.equal(r.status, 'timeout')
+  assert.equal(child.killCalls, 1)
+  assert.deepEqual(r.encerramentoDoAuxiliar, { enviado: true, saidaObservada: false })
+  assert.deepEqual(registry, [{ kind: 'identidade', pid: 600, nome: 'powershell.exe' }], 'o auxiliar da captura é rastreado como os demais')
+})
+
+test('R27 etapa 8, identidade: indisponível com o `launch` emitido é limpeza NÃO confirmada; sem `launch` não há penalidade; a consulta C roda sempre', async () => {
+  const launched = { log: [{ op: 'handshake' }, { op: 'launch' }] }
+  const exec = (o = {}) => fakeExec({ exit: { code: 0, signal: null, at: 5, wall: NOW - 3000 }, ...o })
+  const rows = [row(5, 0, 'a.exe', 'a')]
+  const run = withIdent(okSnap(rows), () => null)
+  // com launch e sem identidade comprovada
+  const cl = createCleanup({ run, limits: baseLimits })
+  await cl.captureIdentity({ exec: exec(launched) })
+  const r = await cl.finalize({ exec: exec(launched), profileDir: PERFIL })
+  assert.equal(r.identidade?.status, 'invalida')
+  assert.equal(r.identidade?.launchEmitido, true)
+  assert.equal(r.identidade?.penaliza, true)
+  assert.deepEqual(r.veredito, { situacao: 'nao-confirmada', motivos: ['identidade-do-worker-indisponivel'] })
+  assert.equal(r.verificacao.status, 'sem-remanescentes', 'a consulta C continua obrigatória (Dec-154)')
+  // sem launch
+  const cl2 = createCleanup({ run, limits: baseLimits })
+  await cl2.captureIdentity({ exec: exec() })
+  const r2 = await cl2.finalize({ exec: exec(), profileDir: PERFIL })
+  assert.equal(r2.identidade?.penaliza, false)
+  assert.deepEqual(r2.veredito, { situacao: 'confirmada', motivos: [] })
+  // captura nunca tentada, mas com launch emitido
+  const r3 = await createCleanup({ run, limits: baseLimits }).finalize({ exec: exec(launched), profileDir: PERFIL })
+  assert.equal(r3.identidade?.status, 'nao-capturada')
+  assert.deepEqual(r3.veredito.motivos, ['identidade-do-worker-indisponivel'])
+  // worker nunca criado: nada a comprovar
+  const r4 = await createCleanup({ run, limits: baseLimits }).finalize({ exec: exec({ pid: null, ...launched }), profileDir: PERFIL })
+  assert.equal(r4.identidade?.penaliza, false)
+  // capturada: sem penalidade, mesmo com launch
+  const cl5 = createCleanup({ run: withIdent(okSnap(rows)), limits: baseLimits })
+  await cl5.captureIdentity({ exec: exec(launched) })
+  const r5 = await cl5.finalize({ exec: exec(launched), profileDir: PERFIL })
+  assert.deepEqual([r5.identidade?.penaliza, r5.veredito.situacao], [false, 'confirmada'])
+  // exceção na captura vira registro, não exceção
+  const cl6 = createCleanup({ run: async () => { throw new Error('x') }, limits: baseLimits })
+  assert.equal((await cl6.captureIdentity({ exec: exec(launched) })).status, 'erro')
+  const lancador = { pid: 100, get workerPath() { throw new Error('acessor quebrou') } }
+  let capLancada
+  await assert.doesNotReject(async () => { capLancada = await createCleanup({ run, limits: baseLimits }).captureIdentity({ exec: lancador }) })
+  assert.deepEqual([capLancada?.status, capLancada?.motivo], ['erro', 'falha-ao-executar'], 'a captura nunca lança exceção')
+  const nao = await createCleanup({ run, limits: baseLimits }).captureIdentity({ exec: exec({ pid: null }) })
+  assert.equal(nao.status, 'nao-aplicavel')
+})
+
+test('R27 etapa 8, veredito: a identidade indisponível com o launch emitido soma o motivo atômico aos demais, sem escondê-los', () => {
+  const pen = { penaliza: true }
+  assert.deepEqual(cleanupVerdict({ a: A(), b: { status: 'ok' }, c: C(), identidade: pen }), { situacao: 'nao-confirmada', motivos: ['identidade-do-worker-indisponivel'] })
+  assert.deepEqual(cleanupVerdict({ a: A({ exited: false }), b: { status: 'timeout' }, c: C('timeout'), identidade: pen }).motivos, ['worker-nao-saiu', 'taskkill-timeout', 'consulta-timeout', 'identidade-do-worker-indisponivel'])
+  assert.equal(cleanupVerdict({ a: A(), b: { status: 'ok' }, c: C(), identidade: { penaliza: false } }).situacao, 'confirmada')
+  assert.equal(cleanupVerdict({ a: A(), b: { status: 'ok' }, c: C() }).situacao, 'confirmada', 'sem o registro da identidade o veredito não muda (etapa 7 e testes anteriores)')
 })
 
 // ================================================================== integração com o controlador e o `runExecution` reais (worker simulado)
@@ -559,7 +770,12 @@ function makeReal({ limpeza }) {
   return exec
 }
 // o `taskkill` simulado só encerra o worker criado por este teste (e informa o código escolhido)
-const killWorkerRun = (code) => async (spec) => {
+const killWorkerRun = (code, { execRef, ident = true, order } = {}) => async (spec) => {
+  if (spec.kind === 'identidade') {
+    order?.push({ kind: 'identidade', ops: execRef.exec.log.map((e) => e.op) })
+    if (!ident) return auxRes(identOut(null))
+    return auxRes(identOut(idRow(spec.pid, { cmd: `node.exe "${execRef.exec.workerPath}" a b c` })))
+  }
   if (spec.kind === 'taskkill') {
     const pid = Number(spec.args[1])
     assert.notEqual(pid, process.pid)
@@ -570,9 +786,15 @@ const killWorkerRun = (code) => async (spec) => {
 }
 
 test('R27 etapa 8, integração: `runExecution` com a limpeza acrescenta `limpeza` ao registro e mantém `cleanup` da etapa 7; o controlador guarda emissão, retorno e identidade', async () => {
-  const limpeza = createCleanup({ run: killWorkerRun(0), limits: { exit: 5000, verificacao: 5000 } })
-  const exec = makeReal({ limpeza })
+  const execRef = {}
+  const order = []
+  const limpeza = createCleanup({ run: killWorkerRun(0, { execRef, order }), limits: { exit: 5000, verificacao: 5000, identidade: 5000 } })
+  const exec = (execRef.exec = makeReal({ limpeza }))
   const rec = await runExecution(exec, { profileDir: join(tmp, 'p1'), text: 'abc', exitLimitMs: 5000, limpeza })
+  assert.deepEqual(order.map((o) => o.ops), [['handshake']], 'a identidade é capturada depois do handshake e ANTES do launch')
+  assert.equal(rec.limpeza?.identidade?.status, 'capturada')
+  assert.deepEqual([rec.limpeza?.identidade?.launchEmitido, rec.limpeza?.identidade?.penaliza], [true, false])
+  assert.ok(rec.limpeza?.identidade?.identidade?.created > 0)
   assert.equal(rec.cleanup.terminateCalled, true)
   assert.equal(rec.cleanup.exited, true)
   assert.equal(rec.limpeza?.worker.exited, true)
@@ -583,19 +805,42 @@ test('R27 etapa 8, integração: `runExecution` com a limpeza acrescenta `limpez
   assert.deepEqual(rec.limpeza?.veredito, { situacao: 'confirmada', motivos: [] })
   assert.ok(exec.terminateCalls[0]?.at > 0, 'o instante da emissão fica guardado')
   assert.equal(exec.terminateResult?.status, 'ok', 'o retorno do terminate fica guardado')
-  assert.ok(exec.spawnWall && exec.spawnWall.before <= exec.spawnWall.after, 'a janela do relógio de parede da criação do worker')
-  assert.ok(exec.exit?.wall >= exec.spawnWall?.after, 'o relógio de parede do fim do worker')
+  assert.equal('spawnWall' in exec, false, 'sem janela de relógio de parede: a identidade é a capturada do Windows')
+  assert.ok(exec.exit?.wall > 0, 'o relógio de parede do fim do worker')
   assert.doesNotThrow(() => JSON.stringify(rec.limpeza))
 })
 
 test('R27 etapa 8, integração (G2): o `taskkill` real de código 128 sobre o worker já morto deixa a limpeza não confirmada', async () => {
-  const limpeza = createCleanup({ run: killWorkerRun(128), limits: { exit: 5000, verificacao: 5000 } })
-  const exec = makeReal({ limpeza })
+  const execRef = {}
+  const limpeza = createCleanup({ run: killWorkerRun(128, { execRef }), limits: { exit: 5000, verificacao: 5000, identidade: 5000 } })
+  const exec = (execRef.exec = makeReal({ limpeza }))
   const rec = await runExecution(exec, { profileDir: join(tmp, 'p2'), text: 'abc', exitLimitMs: 5000, limpeza })
   assert.equal(rec.limpeza?.taskkill.status, 'codigo-nao-zero')
   assert.equal(rec.limpeza?.taskkill.codigo, 128)
   assert.equal(rec.limpeza?.worker.exited, true)
   assert.deepEqual(rec.limpeza?.veredito, { situacao: 'nao-confirmada', motivos: ['taskkill-codigo'] })
+})
+
+test('R27 etapa 8, integração: identidade não comprovada com o launch emitido: limpeza NÃO confirmada, e a execução segue (a captura não bloqueia o launch)', async () => {
+  const execRef = {}
+  const limpeza = createCleanup({ run: killWorkerRun(0, { execRef, ident: false }), limits: { exit: 5000, verificacao: 5000, identidade: 5000 } })
+  const exec = (execRef.exec = makeReal({ limpeza }))
+  const rec = await runExecution(exec, { profileDir: join(tmp, 'p5'), text: 'abc', exitLimitMs: 5000, limpeza })
+  assert.equal(rec.write.status, 'ok', 'o launch foi emitido e a execução prosseguiu')
+  assert.equal(rec.limpeza?.identidade?.status, 'invalida')
+  assert.equal(rec.limpeza?.identidade?.penaliza, true)
+  assert.deepEqual(rec.limpeza?.veredito, { situacao: 'nao-confirmada', motivos: ['identidade-do-worker-indisponivel'] })
+  assert.equal(rec.limpeza?.verificacao.status, 'sem-remanescentes')
+})
+
+test('R27 etapa 8, integração: uma captura que lança exceção não impede o launch nem esconde o registro', async () => {
+  const exec = new Execution({ run: 'e8-cap', engine: 'fake', driverPath: join(R27, 'driver-falso.mjs'), limits: { ...LIFE_LIMITS }, env: { R27_FAKE: '[]' }, terminate: async (t) => { try { process.kill(t.pid, 'SIGKILL') } catch {} } })
+  created.push(exec)
+  const limpeza = { captureIdentity: async () => { throw new RangeError('captura quebrou') }, finalize: async () => ({ veredito: { situacao: 'nao-confirmada', motivos: ['x'] } }) }
+  let rec
+  await assert.doesNotReject(async () => { rec = await runExecution(exec, { profileDir: join(tmp, 'p6'), text: 'abc', exitLimitMs: 5000, limpeza }) }, 'a captura que lança exceção não escapa')
+  assert.equal(rec?.write?.status, 'ok')
+  assert.deepEqual(rec.limpeza?.veredito?.motivos, ['x'])
 })
 
 test('R27 etapa 8, integração: sem a dependência `limpeza` o registro da execução não ganha campo novo (a etapa 7 não muda)', async () => {
@@ -607,9 +852,10 @@ test('R27 etapa 8, integração: sem a dependência `limpeza` o registro da exec
 })
 
 test('R27 etapa 8, integração: perfil inválido (worker nunca criado) ainda gera o registro de limpeza, com a consulta em erro e o veredito não confirmado', async () => {
-  const limpeza = createCleanup({ run: killWorkerRun(0), limits: { exit: 5000, verificacao: 5000 } })
+  const limpeza = createCleanup({ run: killWorkerRun(0), limits: { exit: 5000, verificacao: 5000, identidade: 5000 } })
   const exec = makeReal({ limpeza })
   const rec = await runExecution(exec, { profileDir: '', text: 'abc', exitLimitMs: 5000, limpeza })
+  assert.equal(rec.limpeza?.identidade?.penaliza, false, 'o worker nunca foi criado: não há identidade a comprovar')
   assert.equal(rec.limpeza?.worker.quando, 'nunca-iniciado')
   assert.equal(rec.limpeza?.worker.exited, true)
   assert.deepEqual(rec.limpeza?.taskkill, { status: 'nao-chamado' })
@@ -628,7 +874,7 @@ test('R27 etapa 8: uma falha inesperada ao executar a limpeza é limpeza não co
 })
 
 test('R27 etapa 8, limites: a espera A e a verificação C têm 10 000 ms (Dec-168) e os limites de vida da etapa 7 não mudam', () => {
-  assert.deepEqual({ ...CLEANUP_LIMITS }, { exit: 10000, verificacao: 10000 })
+  assert.deepEqual({ ...CLEANUP_LIMITS }, { exit: 10000, verificacao: 10000, identidade: 10000 })
   assert.equal(Object.isFrozen(CLEANUP_LIMITS), true)
   assert.equal(LIFE_LIMITS.close, 30000)
 })

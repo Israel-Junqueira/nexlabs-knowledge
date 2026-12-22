@@ -25,7 +25,7 @@
 // (os dois eventos podem coexistir). A classificação é da LAC-1.
 // O ENCERRAMENTO REAL da árvore de processos (`encerramento.mjs`, etapa 8, LAC-4) é injetado em `terminate`, que é obrigatório; o
 // controlador só o chama com o PID do worker (nunca o seu próprio), guarda o instante da emissão (`terminateCalls[].at`), o que o
-// `terminate` devolveu (`terminateResult`), o horário de criação do worker (`spawnWall`) e o do fim dele (`exit.wall`).
+// `terminate` devolveu (`terminateResult`) e o horário de parede do fim do worker (`exit.wall`). A identidade do worker (PID e data de criação reais) é capturada pela etapa 8, fora daqui.
 import { spawn } from 'node:child_process'
 import { performance } from 'node:perf_hooks'
 import { fileURLToPath } from 'node:url'
@@ -71,7 +71,6 @@ export class Execution {
     this.terminateCalls = []
     this.terminateError = null
     this.terminateResult = undefined // o que o `terminate` devolveu (só observação; o veredito de vida não depende dele)
-    this.spawnWall = null // { before, after }: relógio de parede em torno da criação do worker (identidade do PID, junto da data de criação)
     this.unexpectedExit = false // fim do worker antes do veredito, sem ter sido pedido pelo controlador
     this.forced = false
     this.exit = null // { code, signal, at }
@@ -86,7 +85,6 @@ export class Execution {
     const limitMs = limitFor('handshake', this.limits)
     return new Promise((resolve) => {
       let child
-      const wallBefore = Date.now()
       try {
         child = spawn(this.nodePath, [this.workerPath, this.driverPath, this.engine, this.run], { stdio: ['ignore', 'ignore', 'pipe', 'ipc'], env: { ...process.env, ...this.env } })
       } catch (e) {
@@ -96,7 +94,6 @@ export class Execution {
       }
       this.child = child
       this.pid = child.pid
-      this.spawnWall = { before: wallBefore, after: Date.now() }
       child.stderr.on('data', (d) => {
         if (this.stderr.length < 4000) this.stderr += String(d)
       })

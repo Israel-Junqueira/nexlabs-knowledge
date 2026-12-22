@@ -191,6 +191,16 @@ export async function runExecution(exec, { profileDir, text, exitLimitMs, limpez
     return finishAll()
   }
 
+  // identidade do worker (etapa 8): PID e data de criação reais, depois do handshake e ANTES do `launch`; a captura nunca lança e o
+  // resultado fica com a limpeza (a falta da identidade, com o `launch` emitido, torna a limpeza não confirmada)
+  if (limpeza?.captureIdentity) {
+    try {
+      await limpeza.captureIdentity({ exec })
+    } catch {
+      // sem identidade comprovada: o veredito da limpeza registra a indisponibilidade
+    }
+  }
+
   // início: o motor abre a página de origem (falha aqui é "falha ao iniciar o motor", classificada fora daqui)
   const startSteps = []
   let o = await exec.command('launch', { profileDir })

@@ -7,6 +7,8 @@
 //   B. execução do `taskkill`            (`createTerminator`)        a MESMA janela da A, sem janela adicional
 //   C. verificação de remanescentes      (`verifyCleanup`)           10 000 ms, janela própria, só depois de a A terminar
 //   D. encerramento do auxiliar que estourou (dentro de `runAux`)    sem espera adicional: `enviado` e `saidaObservada` à parte
+// FORA das janelas A, B e C: a captura da identidade do worker (`captureWorkerIdentity`), depois do handshake e antes do `launch`,
+// com limite próprio de 10 000 ms e o mesmo encerramento D do auxiliar que estourar.
 // e o VEREDITO (`cleanupVerdict`), função pura calculada depois, a partir dos quatro registros.
 //
 // Regras fechadas pelo Israel (G1 e G2):
@@ -19,14 +21,12 @@
 // Só `sem-remanescentes` conta como limpo: executar o comando nunca é prova de limpeza. Os remanescentes NÃO são mortos aqui
 // (a Dec-189 limita o encerramento ao PID do worker e à sua árvore): só são reportados.
 import { spawn } from 'node:child_process'
-import { resolve as resolvePath } from 'node:path'
+import { basename, resolve as resolvePath } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { CLEANUP_LIMITS } from './limites.mjs'
 
 /** Teto da saída de um processo auxiliar (a consulta devolve cerca de 60 KB); acima disso a saída é tratada como erro. */
 export const MAX_OUTPUT = 4 * 1024 * 1024
-/** Folga, em ms, na comparação das datas de criação com os relógios de parede do controlador (identidade do PID). */
-export const WALL_TOLERANCE_MS = 2000
 /** Candidatos a worker ou motor (plano 14.51, item 4). Só `node` e os nomes do Chromium estão verificados nesta máquina; os de
  *  Firefox e WebKit são PROVISÓRIOS, sujeitos à confirmação na etapa 9 (esses motores não estão instalados). */
 export const CANDIDATE_NAMES = Object.freeze([
@@ -35,10 +35,15 @@ export const CANDIDATE_NAMES = Object.freeze([
   'firefox.exe', 'crashhelper.exe', 'plugin-container.exe',
   'playwright.exe', 'webkitwebprocess.exe', 'webkitnetworkprocess.exe', 'webkitgpuprocess.exe',
 ])
-/** Processos auxiliares (plano 14.51, item 4): nunca são candidatos por nome; os do próprio controlador são rastreados por PID e data. */
+/** Processos auxiliares (plano 14.51, item 4): nunca são candidatos por nome; os do próprio controlador são identificados por PID, processo pai (o controlador) e nome esperado. */
 export const AUX_NAMES = Object.freeze(['powershell.exe', 'taskkill.exe', 'conhost.exe', 'cmd.exe'])
 const CANDIDATES = new Set(CANDIDATE_NAMES)
 
+/** Nome esperado do executável de um auxiliar (`taskkill` → `taskkill.exe`), em minúsculas. */
+const exeName = (command) => {
+  const b = basename(String(command)).toLowerCase()
+  return b.includes('.') ? b : `${b}.exe`
+}
 const msg = (e) => String(e?.message ?? e)
 const trunc = (s, n = 300) => (typeof s === 'string' ? s.slice(0, n) : '')
 
@@ -80,7 +85,6 @@ export function runAux(spec, spawnFn = spawn) {
       resolve(rec)
     }
     let child
-    const wallBefore = Date.now()
     try {
       child = spawnFn(command, args, { shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
     } catch (e) {
@@ -89,7 +93,7 @@ export function runAux(spec, spawnFn = spawn) {
       return
     }
     rec.auxPid = Number.isInteger(child?.pid) ? child.pid : null
-    if (registry && rec.auxPid !== null) registry.push({ kind, pid: rec.auxPid, wallBefore, wallAfter: Date.now() })
+    if (registry && rec.auxPid !== null) registry.push({ kind, pid: rec.auxPid, nome: exeName(command) })
     let bytes = 0
     const collect = (key) => (d) => {
       if (bytes >= maxOutput) {
@@ -164,6 +168,22 @@ export function createTerminator({ limitMs = CLEANUP_LIMITS.exit, run = runAux, 
 
 // ------------------------------------------------------------------------------------------------ C: a consulta de processos
 
+/**
+ * Resultado comum de um auxiliar que devolve uma saída a interpretar (a consulta e a captura da identidade): o estouro do limite, a
+ * falha ao iniciar, o sinal, o código de saída diferente de 0 e a saída acima do teto são estados próprios e nunca viram saída lida.
+ * `falha` é nulo quando a saída pode ser interpretada; `aux` leva sempre o registro do auxiliar (PID, código, tempo e o encerramento).
+ */
+function auxOutcome(r) {
+  const aux = { auxPid: r.auxPid ?? null, codigo: r.code ?? null, sinal: r.signal ?? null, ms: r.ms ?? null, encerramentoDoAuxiliar: r.encerramentoDoAuxiliar ?? { enviado: false, saidaObservada: false } }
+  let falha = null
+  if (r.status === 'timeout') falha = { status: 'timeout', ...aux }
+  else if (r.status === 'spawn-error') falha = { status: 'erro', motivo: 'falha-ao-iniciar', erro: r.erro ?? null, ...aux }
+  else if (r.status === 'signal') falha = { status: 'erro', motivo: 'encerrada-por-sinal', ...aux }
+  else if (r.code !== 0) falha = { status: 'erro', motivo: 'codigo-de-saida', evidencia: { stderr: trunc(r.stderr) }, ...aux }
+  else if (r.truncado) falha = { status: 'erro', motivo: 'saida-excedida', ...aux }
+  return { falha, aux }
+}
+
 /** Script da consulta (Windows PowerShell 5.1): lista TODOS os processos; quem filtra é o JavaScript, em função pura. O diretório do
  *  perfil não aparece no script nem na linha de comando, para a consulta não se encontrar. */
 export const SNAPSHOT_SCRIPT = String.raw`$ErrorActionPreference = 'Stop'
@@ -222,25 +242,25 @@ export function matchesProfile(cmd, profileNorm) {
 
 /**
  * Avalia o retrato dos processos (função pura). Remanescente: (1) a linha de comando contém o diretório do perfil exclusivo; ou
- * (2) parentesco: a cadeia de `ParentProcessId` chega ao worker, validada pela DATA DE CRIAÇÃO (o filho é criado depois do pai; o
- * worker é o PID criado na janela do relógio de parede registrada, o que afasta PID reutilizado). Um candidato a worker ou motor sem
- * linha de comando é INDETERMINADO: a verificação fica incompleta. Os auxiliares do próprio controlador, o controlador e a consulta
- * são excluídos pela identidade (PID e data de criação), nunca só pelo nome.
+ * (2) parentesco: a cadeia de `ParentProcessId` chega ao worker, validada pela DATA DE CRIAÇÃO (o filho é criado depois ou junto do
+ * pai; o worker é o PID com a MESMA data de criação capturada do Windows, sem tolerância, o que afasta PID reutilizado). Sem a
+ * identidade do worker (`worker: null`) o parentesco fica desligado. Um candidato a worker ou motor sem linha de comando é
+ * INDETERMINADO: a verificação fica incompleta. O controlador e a consulta são excluídos pelo PID; os auxiliares do próprio
+ * controlador, por PID, processo pai (o controlador) e nome esperado, e o `conhost` de um auxiliar pela relação com ele: nunca só pelo nome.
  */
 export function evaluateSnapshot(snapshot, ctx) {
-  const { profileDir, worker = null, registry = [], controllerPid = process.pid, tolerance = WALL_TOLERANCE_MS, now = Date.now() } = ctx
+  const { profileDir, worker = null, registry = [], controllerPid = process.pid, now = Date.now() } = ctx
   const prof = normalizePath(profileDir)
   const rows = snapshot.processos
   const byPid = new Map(rows.map((r) => [r.pid, r]))
-  const within = (t, lo, hi) => t !== null && t >= lo && t <= hi
   const own = new Set([snapshot.consultaPid])
-  for (const a of registry) for (const r of rows) if (r.pid === a.pid && within(r.created, a.wallBefore - tolerance, a.wallAfter + tolerance)) own.add(r.pid)
+  for (const a of registry) for (const r of rows) if (r.pid === a.pid && r.ppid === controllerPid && r.name.toLowerCase() === a.nome) own.add(r.pid) // auxiliar do controlador: PID, pai e nome
   for (const r of rows) {
     const p = byPid.get(r.ppid)
-    if (p && own.has(p.pid) && r.created !== null && p.created !== null && r.created >= p.created) own.add(r.pid) // o conhost de um auxiliar
+    if (r.name.toLowerCase() === 'conhost.exe' && p && own.has(p.pid) && r.created !== null && p.created !== null && r.created >= p.created) own.add(r.pid) // o conhost de um auxiliar
   }
-  const isWorker = (r) => worker !== null && r.pid === worker.pid && within(r.created, worker.wallBefore - tolerance, worker.wallAfter + tolerance)
-  const underOrphanRule = (r) => worker !== null && r.ppid === worker.pid && within(r.created, worker.wallBefore - tolerance, (worker.exitWall ?? now) + tolerance)
+  const isWorker = (r) => worker !== null && r.pid === worker.pid && r.created !== null && r.created === worker.created
+  const underOrphanRule = (r) => worker !== null && r.ppid === worker.pid && r.created !== null && r.created >= worker.created && r.created <= (worker.exitWall ?? now)
   const descends = (r) => {
     let cur = r
     for (let depth = 0; depth < 64; depth++) {
@@ -285,12 +305,8 @@ export async function verifyCleanup({ profileDir, worker = null, registry = [], 
   } catch (e) {
     return { status: 'erro', motivo: 'falha-ao-executar', erro: { name: e?.name ?? null, message: msg(e) } }
   }
-  const aux = { auxPid: r.auxPid ?? null, codigo: r.code ?? null, sinal: r.signal ?? null, ms: r.ms ?? null, encerramentoDoAuxiliar: r.encerramentoDoAuxiliar ?? { enviado: false, saidaObservada: false } }
-  if (r.status === 'timeout') return { status: 'timeout', ...aux }
-  if (r.status === 'spawn-error') return { status: 'erro', motivo: 'falha-ao-iniciar', erro: r.erro ?? null, ...aux }
-  if (r.status === 'signal') return { status: 'erro', motivo: 'encerrada-por-sinal', ...aux }
-  if (r.code !== 0) return { status: 'erro', motivo: 'codigo-de-saida', evidencia: { stderr: trunc(r.stderr) }, ...aux }
-  if (r.truncado) return { status: 'erro', motivo: 'saida-excedida', ...aux }
+  const { falha, aux } = auxOutcome(r)
+  if (falha) return falha
   const parsed = parseSnapshot(r.stdout)
   if (!parsed.ok) return { status: 'erro', motivo: parsed.motivo, ...aux }
   let ev
@@ -300,6 +316,82 @@ export async function verifyCleanup({ profileDir, worker = null, registry = [], 
     return { status: 'erro', motivo: 'falha-na-avaliacao', erro: { name: e?.name ?? null, message: msg(e) }, ...aux }
   }
   return { ...ev, ...aux }
+}
+
+// ------------------------------------------------------------------------------------------------ a identidade do worker
+
+/** Script da captura da identidade (Windows PowerShell 5.1): UM PID, lido do Windows. O PID é um inteiro já validado. */
+export const identityScript = (pid) => String.raw`$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+try {
+  $p = Get-CimInstance Win32_Process -Filter 'ProcessId = ${pid}'
+  $row = $null
+  if ($p) {
+    $c = $null
+    try { if ($p.CreationDate) { $c = ([DateTimeOffset]$p.CreationDate).ToUnixTimeMilliseconds() } } catch { $c = $null }
+    $row = [pscustomobject]@{ pid = [int]$p.ProcessId; ppid = [int]$p.ParentProcessId; name = [string]$p.Name; cmd = $p.CommandLine; created = $c }
+  }
+  $out = [pscustomobject]@{ versao = 1; completo = $true; consultaPid = [int]$PID; processo = $row }
+  [Console]::Out.Write(($out | ConvertTo-Json -Compress -Depth 4))
+  exit 0
+} catch {
+  [Console]::Error.Write([string]$_.Exception.Message)
+  exit 2
+}`
+
+export const identityArgs = (pid) => ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(identityScript(pid), 'utf16le').toString('base64')]
+
+/**
+ * Interpreta a captura. A identidade só vale se TODOS os critérios forem satisfeitos: PID, processo pai (o controlador), nome
+ * `node.exe`, caminho do `worker.mjs` na linha de comando e data de criação presente. Devolve as falhas, uma a uma.
+ */
+export function parseIdentity(text, { pid, controllerPid, workerPath }) {
+  if (typeof text !== 'string' || text.trim() === '') return { ok: false, motivo: 'saida-vazia', falhas: [] }
+  let o
+  try {
+    o = JSON.parse(text)
+  } catch {
+    return { ok: false, motivo: 'json-invalido', falhas: [] }
+  }
+  if (o === null || typeof o !== 'object' || o.versao !== 1) return { ok: false, motivo: 'versao-desconhecida', falhas: [] }
+  if (o.completo !== true) return { ok: false, motivo: 'incompleto', falhas: [] }
+  const r = o.processo
+  if (r === null || r === undefined) return { ok: false, motivo: 'processo-ausente', falhas: ['processo-ausente'] }
+  if (!validRow(r)) return { ok: false, motivo: 'processo-invalido', falhas: ['processo-invalido'] }
+  const falhas = []
+  if (r.pid !== pid) falhas.push('pid')
+  if (r.ppid !== controllerPid) falhas.push('processo-pai')
+  if (r.name.toLowerCase() !== 'node.exe') falhas.push('nome')
+  if (typeof r.cmd !== 'string' || r.cmd === '' || !matchesProfile(r.cmd, normalizePath(workerPath))) falhas.push('caminho-do-worker')
+  if (r.created === null) falhas.push('data-de-criacao')
+  if (falhas.length > 0) return { ok: false, motivo: 'criterios-nao-satisfeitos', falhas, identidade: { pid: r.pid, ppid: r.ppid, name: r.name, created: r.created } }
+  return { ok: true, falhas: [], identidade: { pid: r.pid, ppid: r.ppid, name: r.name, created: r.created } }
+}
+
+/**
+ * Captura a identidade do worker (PID e data de criação reais, lidas do Windows). Limite próprio de 10 000 ms; ao estourar, o
+ * auxiliar é encerrado pelo PID, sem espera adicional (`runAux`). Estados: `capturada`, `timeout`, `erro`, `invalida`, `recusada`.
+ * @param {{pid: number, controllerPid?: number, workerPath: string, registry?: object[], limitMs?: number, run?: Function, powershell?: string}} o
+ */
+export async function captureWorkerIdentity({ pid, controllerPid = process.pid, workerPath, registry = [], limitMs = CLEANUP_LIMITS.identidade, run = runAux, powershell = 'powershell.exe' }) {
+  if (!Number.isInteger(pid) || pid <= 0) return { status: 'recusada', motivo: 'pid-invalido' }
+  if (typeof workerPath !== 'string' || workerPath === '') return { status: 'recusada', motivo: 'caminho-do-worker-invalido' }
+  let r
+  try {
+    r = await run({ kind: 'identidade', command: powershell, args: identityArgs(pid), limitMs, registry, pid })
+  } catch (e) {
+    return { status: 'erro', motivo: 'falha-ao-executar', erro: { name: e?.name ?? null, message: msg(e) } }
+  }
+  const { falha, aux } = auxOutcome(r)
+  if (falha) return falha
+  let p
+  try {
+    p = parseIdentity(r.stdout, { pid, controllerPid, workerPath })
+  } catch (e) {
+    return { status: 'erro', motivo: 'falha-na-avaliacao', erro: { name: e?.name ?? null, message: msg(e) }, ...aux }
+  }
+  if (!p.ok) return { status: 'invalida', motivo: p.motivo, falhas: p.falhas, ...(p.identidade ? { identidade: p.identidade } : {}), ...aux }
+  return { status: 'capturada', identidade: p.identidade, ...aux }
 }
 
 // ------------------------------------------------------------------------------------------------ A: o `exit` do worker
@@ -347,9 +439,9 @@ async function collectTaskkill(exec, limitMs) {
 /**
  * Veredito da limpeza (função pura). `confirmada` só se: (a) o worker saiu na janela da A (ou antes da emissão, G1); (b) o
  * `taskkill`, se foi chamado, terminou com código 0 (qualquer outro código é erro, inclusive o 128: G2); (c) a consulta terminou
- * com `sem-remanescentes`. Qualquer outra situação é `nao-confirmada`, com os motivos atômicos (Dec-153: não é erro do teste).
+ * com `sem-remanescentes`; (d) se o `launch` foi emitido, a identidade do worker foi comprovada. Qualquer outra situação é `nao-confirmada`, com os motivos atômicos (Dec-153: não é erro do teste).
  */
-export function cleanupVerdict({ a, b, c }) {
+export function cleanupVerdict({ a, b, c, identidade }) {
   const motivos = []
   if (a?.exited !== true) motivos.push('worker-nao-saiu')
   switch (b?.status) {
@@ -387,6 +479,7 @@ export function cleanupVerdict({ a, b, c }) {
       motivos.push('consulta-erro')
   }
   if ((c?.indeterminados?.length ?? 0) > 0) motivos.push('linha-de-comando-indisponivel')
+  if (identidade?.penaliza === true) motivos.push('identidade-do-worker-indisponivel') // `launch` emitido e a identidade não comprovada
   return { situacao: motivos.length === 0 ? 'confirmada' : 'nao-confirmada', motivos }
 }
 
@@ -394,12 +487,22 @@ export function cleanupVerdict({ a, b, c }) {
 
 /**
  * Um conjunto de limpeza POR EXECUÇÃO: o `terminate` que o `Execution` recebe e o `finalize`, chamado no fim da execução (Dec-154).
- * `finalize` completa a janela da A (se preciso), recolhe o resultado da B, e só então executa a C; devolve dados puros:
- * `{ worker: A, taskkill: B, verificacao: C, veredito }`.
+ * `captureIdentity` roda depois do handshake e ANTES do `launch` (fora das janelas A, B e C). `finalize` completa a janela da A (se
+ * preciso), recolhe o resultado da B, e só então executa a C; devolve dados puros: `{ identidade, worker: A, taskkill: B, verificacao: C, veredito }`.
  */
 export function createCleanup({ run = runAux, limits = CLEANUP_LIMITS, command = 'taskkill', powershell = 'powershell.exe' } = {}) {
   const registry = []
   const { terminate } = createTerminator({ limitMs: limits.exit, run, registry, command })
+  let captured = null
+  async function captureIdentity({ exec }) {
+    if (exec.pid === null || exec.pid === undefined) return (captured = { status: 'nao-aplicavel' })
+    try {
+      captured = await captureWorkerIdentity({ pid: exec.pid, workerPath: exec.workerPath, registry, limitMs: limits.identidade ?? CLEANUP_LIMITS.identidade, run, powershell })
+    } catch (e) {
+      captured = { status: 'erro', motivo: 'falha-ao-executar', erro: { name: e?.name ?? null, message: msg(e) } }
+    }
+    return captured
+  }
   async function finalize({ exec, profileDir }) {
     const call = exec.terminateCalls?.[0] ?? null
     if (call !== null && (exec.exit ?? null) === null) {
@@ -408,9 +511,14 @@ export function createCleanup({ run = runAux, limits = CLEANUP_LIMITS, command =
     }
     const a = observeWorkerExit(exec, limits.exit)
     const b = await collectTaskkill(exec, limits.exit)
-    const worker = exec.pid ? { pid: exec.pid, wallBefore: exec.spawnWall?.before ?? 0, wallAfter: exec.spawnWall?.after ?? 0, exitWall: exec.exit?.wall ?? null } : null
+    const hasWorker = exec.pid !== null && exec.pid !== undefined
+    const proven = captured?.status === 'capturada'
+    const launchEmitido = (exec.log ?? []).some((e) => e.op === 'launch')
+    // sem a identidade comprovada o parentesco fica desligado; só há penalidade se algum motor pode ter sido iniciado (`launch` emitido)
+    const identidade = { ...(captured ?? { status: 'nao-capturada' }), launchEmitido, penaliza: hasWorker && launchEmitido && !proven }
+    const worker = hasWorker && proven ? { pid: exec.pid, created: captured.identidade.created, exitWall: exec.exit?.wall ?? null } : null
     const c = await verifyCleanup({ profileDir, worker, registry, limitMs: limits.verificacao, run, powershell })
-    return { worker: a, taskkill: b, verificacao: c, veredito: cleanupVerdict({ a, b, c }) }
+    return { identidade, worker: a, taskkill: b, verificacao: c, veredito: cleanupVerdict({ a, b, c, identidade }) }
   }
-  return { terminate, finalize, registry }
+  return { terminate, captureIdentity, finalize, registry }
 }

@@ -1,7 +1,7 @@
 // 5.1b, etapa 8: TESTE REAL do encerramento e da verificação da limpeza, no Windows (plano, seção 14.51).
 // FORA dos mutantes e fora da suíte de unidade: roda com `node --test tests/progress/real/r27-encerramento-real.test.mjs`, uma vez
-// em cada Node (22.23.5 e 24.20.0). Usa EXCLUSIVAMENTE processos criados por este próprio teste (uma árvore de três níveis, um
-// órfão e processos auxiliares que travam), todos com um marcador único (o diretório de um perfil temporário, fora do OneDrive) na
+// em cada Node (22.23.5 e 24.20.0). Usa EXCLUSIVAMENTE processos criados por este próprio teste (uma árvore de três níveis, órfãos
+// e processos auxiliares que travam), todos com um marcador único (o diretório de um perfil temporário, fora do OneDrive) na
 // linha de comando, e NUNCA tem como alvo um processo externo ou de outra aplicação.
 //
 // PROTEÇÃO DE LIMPEZA PRÓPRIA (para não deixar órfãos se o teste falhar): todo PID criado é registrado; `after()` e o gancho de
@@ -55,12 +55,14 @@ function newProfile() {
 const TREE = join(tmp ?? '.', 'arvore.mjs')
 if (WINDOWS) {
   writeFileSync(TREE, `import { spawn } from 'node:child_process'
-const [, , perfil, nivel] = process.argv
+const [, , perfil, nivel, modo] = process.argv
 const n = Number(nivel)
 setTimeout(() => process.exit(0), 120000) // autodestruidor: nada fica vivo para sempre
 console.log('PID ' + process.pid + ' ' + n)
 if (n < 3) {
-  const c = spawn(process.execPath, [process.argv[1], perfil, String(n + 1)], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true })
+  // o Node no Windows põe os filhos comuns num job que morre com o pai: só o desanexado sobrevive
+const detached = (modo === 'detach' && n === 1) || (modo === 'detach-neto' && n === 2)
+  const c = spawn(process.execPath, [process.argv[1], perfil, String(n + 1), String(modo ?? 'normal')], { stdio: detached ? ['ignore', 'pipe', 'ignore'] : ['ignore', 'pipe', 'inherit'], windowsHide: true, detached })
   c.stdout.pipe(process.stdout)
 }
 setInterval(() => {}, 1000)
@@ -70,37 +72,35 @@ function track(pid, marker) {
   tracked.set(pid, marker)
   return pid
 }
-/** Cria a árvore de três níveis (pai, filho, neto) e espera os três PIDs. */
-async function startTree(perfil) {
-  const wallBefore = Date.now()
-  const child = spawn(process.execPath, [TREE, perfil, '1'], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true })
-  const wallAfter = Date.now()
-  track(child.pid, perfil)
-  const pids = []
+/** Cria a árvore de três níveis (pai, filho, neto) e espera os três PIDs, na ordem dos níveis. `marcador` é só um texto na linha de comando. */
+async function startTree(marcador, modo = 'normal') {
+  const child = spawn(process.execPath, [TREE, marcador, '1', modo], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true })
+  track(child.pid, marcador)
+  const byLevel = {}
   let buf = ''
   child.stdout.on('data', (d) => {
     buf += d
-    for (const m of buf.matchAll(/PID (\d+) (\d)/g)) if (!pids.includes(Number(m[1]))) pids.push(Number(m[1]))
+    for (const m of buf.matchAll(/PID (\d+) (\d)/g)) byLevel[m[2]] = Number(m[1])
   })
-  for (let i = 0; i < 200 && pids.length < 3; i++) await sleep(50)
-  for (const p of pids) track(p, perfil)
+  for (let i = 0; i < 200 && Object.keys(byLevel).length < 3; i++) await sleep(50)
+  const pids = [byLevel[1], byLevel[2], byLevel[3]].filter((p) => p !== undefined)
+  for (const p of pids) track(p, marcador)
   assert.equal(pids.length, 3, 'a árvore de três níveis subiu')
-  return { child, pids, wallBefore, wallAfter }
+  return { child, pids }
 }
 /** Um processo que termina logo: o "worker" que já morreu. */
 async function deadWorker(perfil) {
-  const wallBefore = Date.now()
   const child = spawn(process.execPath, ['-e', '0', perfil], { stdio: 'ignore', windowsHide: true })
-  const wallAfter = Date.now()
   track(child.pid, perfil)
   await new Promise((r) => child.once('exit', r))
-  return { child, wallBefore, wallAfter }
+  return { child }
 }
 /** Faz de um processo criado pelo teste o "worker" de uma execução, com a forma que a limpeza consome. */
-function execOf({ child, wallBefore, wallAfter }) {
+function execOf({ child }) {
   const e = {
     pid: child.pid,
-    spawnWall: { before: wallBefore, after: wallAfter },
+    workerPath: TREE, // o "worker" destes testes é o script da árvore (o caminho entra na validação da identidade)
+    log: [],
     exit: null,
     terminateCalls: [],
     terminating: null,
@@ -129,26 +129,35 @@ const waitDead = async (pids, ms = 5000) => {
 }
 const skip = WINDOWS ? false : 'teste real só no Windows'
 
-test('R27 etapa 8, real: controle positivo, PID correto, árvore de três níveis encerrada, sem remanescentes e limpeza confirmada', { skip }, async () => {
+test('R27 etapa 8, real: controle positivo, identidade real do worker, PID correto, árvore de três níveis encerrada, sem remanescentes e limpeza confirmada', { skip }, async () => {
   const perfil = newProfile()
   const tree = await startTree(perfil)
   assert.equal(new Set(tree.pids).size, 3)
   assert.equal(tree.pids[0], tree.child.pid, 'o pai é o PID criado pelo teste')
   assert.equal(tree.pids.includes(process.pid), false)
+  // a identidade REAL do worker, lida do Windows: PID, pai (este controlador), nome, caminho do script e data de criação
+  const specs = []
+  const cleanup = createCleanup({ run: (spec) => (specs.push(spec), runAux(spec)) })
+  const exec = execOf(tree)
+  const cap = await cleanup.captureIdentity({ exec })
+  assert.equal(cap.status, 'capturada', JSON.stringify(cap))
+  assert.deepEqual([cap.identidade.pid, cap.identidade.ppid, cap.identidade.name.toLowerCase()], [tree.child.pid, process.pid, 'node.exe'])
+  assert.ok(Number.isFinite(cap.identidade.created) && Math.abs(cap.identidade.created - Date.now()) < 120000, 'a data de criação é recente')
+  assert.ok(cap.ms < 10000)
   // controle positivo: antes do encerramento a consulta REAL tem de achar os três (prova que ela detecta)
-  const worker = { pid: tree.child.pid, wallBefore: tree.wallBefore, wallAfter: tree.wallAfter, exitWall: null }
+  const worker = { pid: tree.child.pid, created: cap.identidade.created, exitWall: null }
   const antes = await verifyCleanup({ profileDir: perfil, worker })
   assert.equal(antes.status, 'remanescentes')
   const found = antes.remanescentes.map((r) => r.pid)
   for (const p of tree.pids) assert.ok(found.includes(p), `a consulta achou ${p}`)
+  assert.equal(antes.remanescentes.find((r) => r.pid === tree.child.pid).created, cap.identidade.created, 'a data de criação da consulta C é IGUAL à capturada, sem tolerância')
   assert.equal(found.includes(process.pid), false, 'o controlador nunca é remanescente')
   assert.ok(antes.ms < 10000)
   // encerramento real, com o executor real e o PID registrado
-  const specs = []
-  const cleanup = createCleanup({ run: (spec) => (specs.push(spec), runAux(spec)) })
-  const exec = execOf(tree)
+  exec.log.push({ op: 'launch' }) // o `launch` foi emitido: a identidade comprovada afasta a penalidade
   exec.emit(cleanup.terminate)
   const r = await cleanup.finalize({ exec, profileDir: perfil })
+  assert.deepEqual([r.identidade.status, r.identidade.penaliza], ['capturada', false])
   const kill = specs.find((s) => s.kind === 'taskkill')
   assert.deepEqual(kill.args, ['/PID', String(tree.child.pid), '/T', '/F'], 'o PID correto, e só ele')
   assert.notEqual(Number(kill.args[1]), process.pid)
@@ -189,9 +198,7 @@ test('R27 etapa 8, real (G1): worker que já saiu, sem `taskkill`: A satisfeita,
 test('R27 etapa 8, real: um órfão do próprio teste, fora da árvore do worker, é remanescente pelo perfil; a limpeza não é confirmada e o teste o limpa', { skip }, async () => {
   const perfil = newProfile()
   const dead = await deadWorker(perfil)
-  const wallBefore = Date.now()
   const orphan = spawn(process.execPath, [TREE, perfil, '3'], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true })
-  const wallAfter = Date.now()
   track(orphan.pid, perfil)
   await sleep(500)
   const r = await createCleanup().finalize({ exec: execOf(dead), profileDir: perfil })
@@ -200,7 +207,6 @@ test('R27 etapa 8, real: um órfão do próprio teste, fora da árvore do worker
   assert.ok(o, 'o órfão foi achado')
   assert.deepEqual(o.motivos, ['perfil'], 'achado só pela linha de comando: não é descendente do worker')
   assert.deepEqual(r.veredito, { situacao: 'nao-confirmada', motivos: ['remanescentes'] })
-  assert.ok(wallBefore <= wallAfter)
   // limpeza do próprio teste, pelo PID que ele criou (e o `taskkill` real a confirma)
   const k = await createTerminator().terminate({ pid: orphan.pid })
   assert.equal(k.status, 'ok')
@@ -245,6 +251,87 @@ test('R27 etapa 8, real: o `terminate` recusa o PID do próprio controlador e na
   assert.deepEqual([r.status, r.motivo], ['recusado', 'pid-do-controlador'])
   assert.equal(specs.length, 0)
   assert.equal(aliveNow(process.pid), true)
+})
+
+// ---------------------------------------------------------------- parentesco (ParentProcessId) SEM o perfil na linha de comando
+// O marcador destas árvores é só um texto; o perfil consultado é outro diretório, que não aparece em nenhuma linha de comando.
+const marcador = () => `r27-par-${Math.random().toString(36).slice(2, 10)}`
+const idOf = (cap) => ({ pid: cap.identidade.pid, created: cap.identidade.created })
+
+test('R27 etapa 8, real (parentesco): filho e neto sem o perfil na linha de comando são achados SÓ por ParentProcessId; o controle negativo independente não é', { skip }, async () => {
+  const m = marcador()
+  const perfil = newProfile() // este diretório não aparece em nenhuma linha de comando
+  const tree = await startTree(m)
+  const independente = spawn(process.execPath, [TREE, m, '3'], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true }) // mesmo marcador, sem parentesco
+  track(independente.pid, m)
+  const cleanup = createCleanup()
+  const exec = execOf(tree)
+  const cap = await cleanup.captureIdentity({ exec })
+  assert.equal(cap.status, 'capturada', JSON.stringify(cap))
+  const v = await verifyCleanup({ profileDir: perfil, worker: { ...idOf(cap), exitWall: null } })
+  assert.equal(v.status, 'remanescentes')
+  const by = Object.fromEntries(v.remanescentes.map((r) => [r.pid, r.motivos]))
+  assert.deepEqual(by[tree.pids[0]], ['worker-presente'])
+  assert.deepEqual(by[tree.pids[1]], ['parentesco'], 'o filho, só pelo parentesco')
+  assert.deepEqual(by[tree.pids[2]], ['parentesco'], 'o neto, só pelo parentesco')
+  for (const p of tree.pids) assert.equal(by[p].includes('perfil'), false, 'o perfil não esteve na linha de comando de ninguém')
+  assert.equal(by[independente.pid], undefined, 'controle negativo: o processo independente não é descendente do worker')
+  assert.equal(by[process.pid], undefined)
+  // sem a identidade do worker o parentesco fica desligado: os mesmos processos NÃO são achados
+  const semId = await verifyCleanup({ profileDir: perfil, worker: null })
+  assert.equal(semId.remanescentes.filter((r) => [...tree.pids, independente.pid].includes(r.pid)).length, 0, 'sem a identidade, nada é atribuído ao worker')
+  // limpeza do próprio teste
+  for (const p of [tree.child.pid, independente.pid]) assert.equal((await createTerminator().terminate({ pid: p })).status, 'ok')
+  assert.deepEqual(await waitDead([...tree.pids, independente.pid]), [])
+})
+
+test('R27 etapa 8, real (parentesco): órfão direto de um worker já morto (e o neto dele), sem o perfil na linha de comando, é achado por ParentProcessId', { skip }, async (t) => {
+  const m = marcador()
+  const perfil = newProfile()
+  const tree = await startTree(m, 'detach')
+  const cleanup = createCleanup()
+  const exec = execOf(tree)
+  const cap = await cleanup.captureIdentity({ exec })
+  assert.equal(cap.status, 'capturada', JSON.stringify(cap))
+  process.kill(tree.child.pid) // só o worker, pelo PID: sem `/T`
+  for (let i = 0; i < 100 && exec.exit === null; i++) await sleep(50)
+  assert.ok(exec.exit, 'o worker morreu')
+  await sleep(300)
+  if (!aliveNow(tree.pids[1])) return t.skip('o filho não sobreviveu à morte do pai nesta máquina: a pré-condição do órfão não se cumpre') // verificado ANTES de afirmar
+  const r = await cleanup.finalize({ exec, profileDir: perfil })
+  const by = Object.fromEntries(r.verificacao.remanescentes.map((x) => [x.pid, x.motivos]))
+  assert.deepEqual(by[tree.pids[1]], ['parentesco'], 'o órfão direto, criado durante a vida do worker')
+  assert.deepEqual(by[tree.pids[2]], ['parentesco'], 'o neto, ligado ao órfão')
+  assert.equal(by[tree.pids[0]], undefined, 'o worker já não existe')
+  assert.deepEqual(r.veredito, { situacao: 'nao-confirmada', motivos: ['remanescentes'] })
+  assert.deepEqual([r.worker.exited, r.taskkill.status], [true, 'nao-chamado'])
+  const k = await createTerminator().terminate({ pid: tree.pids[1] })
+  assert.equal(k.status, 'ok')
+  assert.deepEqual(await waitDead(tree.pids), [])
+  assert.equal((await verifyCleanup({ profileDir: perfil, worker: { ...idOf(cap), exitWall: exec.exit.wall } })).remanescentes.filter((x) => tree.pids.includes(x.pid)).length, 0)
+})
+
+test('R27 etapa 8, real (limitação conhecida): o neto cujo elo intermediário já morreu NÃO é achado pelo parentesco (só o seria pela linha de comando)', { skip }, async (t) => {
+  const m = newProfile() // o marcador é um diretório de perfil, mas a primeira consulta usa OUTRO perfil
+  const perfil = newProfile()
+  const tree = await startTree(m, 'detach-neto') // o neto é desanexado do filho: sobrevive à morte dele
+  const cleanup = createCleanup()
+  const exec = execOf(tree)
+  const cap = await cleanup.captureIdentity({ exec })
+  assert.equal(cap.status, 'capturada', JSON.stringify(cap))
+  process.kill(tree.pids[1]) // mata só o filho (o elo intermediário), pelo PID
+  await sleep(500)
+  if (!aliveNow(tree.pids[2])) return t.skip('o neto não sobreviveu à morte do filho nesta máquina: a pré-condição não se cumpre')
+  assert.equal(aliveNow(tree.pids[0]), true)
+  const v = await verifyCleanup({ profileDir: perfil, worker: { ...idOf(cap), exitWall: null } })
+  const by = Object.fromEntries(v.remanescentes.map((x) => [x.pid, x.motivos]))
+  assert.deepEqual(by[tree.pids[0]], ['worker-presente'])
+  assert.equal(by[tree.pids[2]], undefined, 'LIMITAÇÃO CONHECIDA: o pai do neto já não existe e ele não é filho direto do worker')
+  // pela linha de comando, o mesmo neto SERIA achado (aqui o marcador é um caminho de perfil)
+  const sob = await verifyCleanup({ profileDir: m, worker: { ...idOf(cap), exitWall: null } })
+  assert.equal(sob.remanescentes.find((x) => x.pid === tree.pids[2])?.motivos.includes('perfil'), true)
+  for (const p of [tree.pids[0], tree.pids[2]]) assert.equal((await createTerminator().terminate({ pid: p })).status, 'ok')
+  assert.deepEqual(await waitDead(tree.pids), [])
 })
 
 test('R27 etapa 8, real: a proteção de limpeza encerra o que o teste registrou com o marcador e nunca um processo sem ele', { skip }, async () => {

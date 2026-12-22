@@ -39,6 +39,8 @@ export function limitFor(op, limits = LIFE_LIMITS) {
 /**
  * Limites da limpeza (etapa 8): item (5) do protocolo, Dec-154 e Dec-168. Contagens (esclarecimentos operacionais, plano 14.51):
  *  - `exit`: espera pelo `exit` do worker, da EMISSÃO do comando de encerramento; o `taskkill` corre dentro desta mesma janela;
- *  - `verificacao`: janela própria da consulta de processos, da emissão da consulta, e só depois de a espera pelo `exit` terminar.
+ *  - `verificacao`: janela própria da consulta de processos, da emissão da consulta, e só depois de a espera pelo `exit` terminar;
+ *  - `identidade`: janela própria da captura da identidade do worker (PID e data de criação), depois do handshake e antes do `launch`,
+ *    fora das janelas `exit` e `verificacao` (que não mudam).
  */
-export const CLEANUP_LIMITS = Object.freeze({ exit: 10000, verificacao: 10000 })
+export const CLEANUP_LIMITS = Object.freeze({ exit: 10000, verificacao: 10000, identidade: 10000 })
