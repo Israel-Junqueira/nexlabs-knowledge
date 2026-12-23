@@ -3,10 +3,33 @@
 // "persistência dos registros" (Dec-194 (6)), o campo `apresentarAoIsrael` (Dec-196 (7)) e as limitações declaradas.
 // Função pura, sem E/S. O relatório NUNCA se apresenta como aprovação; "completa" exige a persistência confirmada.
 import { buildReport } from './relatorio.mjs'
+import { computeBlocks } from './resultados.mjs'
 import { toMedicao } from './orquestrador.mjs'
 import { sha256Hex } from './persistencia.mjs'
 
 export const RELATORIO_FINAL_VERSAO = 1
+
+/**
+ * Os bloqueios que as execuções NÃO PERSISTIDAS acionariam (Dec-194 (4)): apresentados expressamente como "não persistidos", sem descarte e
+ * sem entrar nas contagens de confirmados. Cada execução é calculada à parte pelo B3 (`computeBlocks`, NÃO alterado), sem a consolidação do
+ * motor; só as ocorrências da própria execução (BLQ-6 e o BLQ-5 do motor dependem do conjunto confirmado e ficam fora).
+ */
+export function bloqueiosNaoPersistidos(naoPersistidas) {
+  const porId = new Map()
+  const lacunas = []
+  for (const n of naoPersistidas ?? []) {
+    const medicao = { motores: [{ motor: n.motor, unidades: [{ texto: n.texto, tamanho: n.tamanho, execucoes: [{ numero: n.numero, eventos: n.eventos }] }] }] }
+    const b = computeBlocks(medicao, [])
+    for (const bl of b.bloqueios) {
+      for (const o of bl.ocorrencias ?? []) {
+        if (!porId.has(bl.id)) porId.set(bl.id, [])
+        porId.get(bl.id).push({ ...o, persistencia: 'nao-persistido' })
+      }
+    }
+    for (const l of b.lacunas) lacunas.push({ ...l, persistencia: 'nao-persistido' })
+  }
+  return { bloqueios: [...porId.entries()].sort(([a], [c]) => a.localeCompare(c)).map(([id, ocorrencias]) => ({ id, acionado: true, persistencia: 'nao-persistido', ocorrencias })), lacunas }
+}
 
 export const LIMITES_DECLARADOS = Object.freeze([
   'a confirmação de uma linha não garante durabilidade física (queda de energia, cache do dispositivo, antivírus) nem a criação durável do diretório (Dec-194 (2), Dec-189)',
@@ -30,10 +53,11 @@ export function buildFinalReport({ resultado, persistencia, identificacao = {}, 
   const persistida = persistencia?.estado === 'confirmada'
   const completa = persistida && resultado.estado === 'concluida' && motores.motoresMedidosComSucesso.length === medicao.motores.length && medicao.motores.length > 0
   const bloqueiosDeEnsaio = b3.bloqueios.filter((b) => b.acionado === true)
+  const naoPersistidos = bloqueiosNaoPersistidos(f.naoPersistidas)
 
   // BLQ-5 de nível da medição: um da incompletude (com a causa) e, à parte, o da limpeza não confirmada (Dec-180); a persistência vai na incompletude
   const blq5 = []
-  const incompleta = resultado.estado !== 'concluida' || motores.motoresIncompletos.length > 0 || motores.motoresNaoMedidosComSucesso.length > 0 || motores.motoresIndeterminados.length > 0
+  const incompleta = f.falhaDePersistencia !== null || resultado.estado !== 'concluida' || motores.motoresIncompletos.length > 0 || motores.motoresNaoMedidosComSucesso.length > 0 || motores.motoresIndeterminados.length > 0
   const causasDaIncompletude = []
   if (resultado.estado === 'nao-iniciada') causasDaIncompletude.push(resultado.causa)
   if (resultado.estado === 'interrompida') causasDaIncompletude.push(resultado.causa)
@@ -44,7 +68,7 @@ export function buildFinalReport({ resultado, persistencia, identificacao = {}, 
   if (limpezaNaoConfirmada) blq5.push({ id: 'BLQ-5', causa: 'limpeza-nao-confirmada', encerramentoExigeAvaliacaoExplicitaDoIsrael: true })
   if (resultado.estado === 'nao-iniciada' && resultado.causa === 'preparacao') blq5.push({ id: 'BLQ-5', causa: 'medicao-nao-iniciada', detalhe: 'preparacao' })
 
-  const semBloqueio = completa && persistida && bloqueiosDeEnsaio.length === 0 && blq5.length === 0 && f.apresentarAoIsrael.length === 0 && b3.lacunas.length === 0
+  const semBloqueio = completa && persistida && bloqueiosDeEnsaio.length === 0 && blq5.length === 0 && f.apresentarAoIsrael.length === 0 && b3.lacunas.length === 0 && f.naoPersistidas.length === 0
   const estadoGeral = semBloqueio ? 'sem-bloqueio-aberto-aguardando-avaliacao-formal' : 'bloqueada'
 
   // D8: o que precisa ser apresentado ao Israel
@@ -59,6 +83,8 @@ export function buildFinalReport({ resultado, persistencia, identificacao = {}, 
   for (const m of resultado.preparacao?.motores ?? []) if (m.verificacao?.resultado === 'propriedade-ausente') add('propriedade-ausente', { motor: m.motor, falha: m.verificacao.falha })
   for (const l of b3.lacunas) add('lacuna-do-B2', l)
   if (f.falhaDePersistencia) add('falha-de-persistencia', f.falhaDePersistencia)
+  for (const n of f.naoPersistidas) add('registro-nao-persistido', { motor: n.motor, texto: n.texto, tamanho: n.tamanho, numero: n.numero, linhaTipo: n.linhaTipo })
+  if (f.fechamentoDoWriter && f.fechamentoDoWriter.ok === false) add('fechamento-do-arquivo-de-registros-falhou', f.fechamentoDoWriter)
   if (f.erroDoTeste) add('erro-do-proprio-teste', f.erroDoTeste)
 
   const corpo = {
@@ -70,7 +96,16 @@ export function buildFinalReport({ resultado, persistencia, identificacao = {}, 
     estadoGeral,
     completa,
     aprovada: false, // nunca automática (Dec-138)
-    persistenciaDosRegistros: { estado: persistida ? 'confirmada' : 'nao-confirmada', detalhe: persistencia ?? null, manifesto: resultado.manifesto?.ok ? resultado.manifesto.dados : null },
+    persistenciaDosRegistros: {
+      estado: persistida ? 'confirmada' : 'nao-confirmada',
+      detalhe: persistencia ?? null,
+      manifesto: resultado.manifesto?.ok ? resultado.manifesto.dados : null,
+      falha: f.falhaDePersistencia ?? null, // dado puro, com a classificação do Anexo B (classe, regra, causa) e o detalhe do erro (code, errno, syscall)
+      registrosNaoPersistidos: f.naoPersistidas.map((n) => ({ motor: n.motor, texto: n.texto, tamanho: n.tamanho, numero: n.numero, linhaTipo: n.linhaTipo, classe: n.classe, concluida: n.concluida, limpeza: n.limpeza, eventos: n.eventos })),
+      fechamentoDoEscritor: f.fechamentoDoWriter ?? null,
+    },
+    bloqueiosNaoPersistidos: naoPersistidos.bloqueios, // acionariam, mas a execução não foi persistida: fora das contagens de confirmados (Dec-194 (4))
+    lacunasNaoPersistidas: naoPersistidos.lacunas,
     medicao: motores,
     motores: b3.motores,
     bloqueios: b3.bloqueios,

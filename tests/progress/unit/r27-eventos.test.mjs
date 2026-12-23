@@ -374,9 +374,16 @@ test('R27 B1 (Dec-191): função pura — entrada intacta (inclusive congelada),
   const e = base({ L1: leitura({ names: [obs(NOME + 'X')], value: nulo }), engineEnds: [{ signal: 's', during: { op: 'k', seq: 7 }, afterOp: 'goto', beforeVerdict: true }] })
   const antes = structuredClone(e)
   const r = computeEvents(e)
-  r.eventos.find((x) => x.tipo === 'nome-divergente').nomesAlterados[0].nome = 'mudou'
-  r.eventos.find((x) => x.tipo === 'encerramento-inesperado').evidencias[0].durante.op = 'mudou'
-  r.eventos.find((x) => x.tipo === 'leitura' && x.leitura === 'L1').comprimento.valor = 99
+  // a ausência de um evento esperado é falha de asserção, e não um TypeError ao alterar a saída
+  const div = r.eventos.find((x) => x.tipo === 'nome-divergente')
+  const enc = r.eventos.find((x) => x.tipo === 'encerramento-inesperado')
+  const l1 = r.eventos.find((x) => x.tipo === 'leitura' && x.leitura === 'L1')
+  assert.ok(div?.nomesAlterados?.length > 0, 'o nome divergente é um evento da saída')
+  assert.ok(enc?.evidencias?.[0]?.durante, 'o encerramento inesperado traz a evidência')
+  assert.ok(l1?.comprimento, 'a leitura L1 traz o comprimento')
+  div.nomesAlterados[0].nome = 'mudou'
+  enc.evidencias[0].durante.op = 'mudou'
+  l1.comprimento.valor = 99
   assert.deepEqual(e, antes)
 })
 

@@ -11,7 +11,7 @@
 import { promises as fsPromises } from 'node:fs'
 import { join } from 'node:path'
 import { analyzeRecords, measurementState, sha256Hex, canonical } from './persistencia.mjs'
-import { listProfiles } from './perfis.mjs'
+import { listProfiles, profileStateFromEvents } from './perfis.mjs'
 import { matchesProfile, normalizePath } from './encerramento.mjs'
 
 export const INSPECAO_VERSAO = 1
@@ -28,6 +28,7 @@ export async function readMeasurements({ base, fsp = fsPromises, pidAlive = asyn
   }
   for (const id of ids.sort()) {
     const dir = join(base, id)
+    let eventosDeRemocao = []
     const m = { id, dir, estado: null, cabecalho: null, perfisRegistrados: [], temporariosDeRelatorio: [], relatorios: [], erro: null }
     try {
       const entries = await fsp.readdir(dir)
@@ -40,16 +41,59 @@ export async function readMeasurements({ base, fsp = fsPromises, pidAlive = asyn
         const vivo = m.cabecalho?.controlador ? await pidAlive(m.cabecalho.controlador) : false
         m.estado = measurementState(a, { pidVivoComMesmaHora: vivo === true }).estado
         m.perfisRegistrados = a.linhas.filter((l) => (l.tipo === 'inicio-execucao' || l.tipo === 'inicio-verificacao') && l.estado === 'integra' && typeof l.dados?.perfil === 'string').map((l) => l.dados.perfil)
+        // Dec-195 (8): o estado de cada perfil vem dos eventos de remoção já gravados (linhas íntegras de `evento-medicao`)
+        eventosDeRemocao = a.linhas.filter((l) => l.tipo === 'evento-medicao' && typeof l.dados?.subtipo === 'string' && l.dados.subtipo.startsWith('perfil-remocao-')).map((l) => l.dados)
         m.linhas = { total: a.linhas.length, integras: a.integras, cadeiaIntegra: a.cadeiaIntegra, temManifesto: a.temManifesto }
       } else m.estado = 'nao-iniciada'
       const lp = await listProfiles({ fsp, base })
-      m.perfisNoDisco = lp.ok ? lp.perfis.filter((p) => p.id === id) : []
+      m.perfisNoDisco = lp.ok ? lp.perfis.filter((p) => p.id === id).map((p) => perfilComEstado(p, eventosDeRemocao)) : []
+      m.incoerenciasDePerfil = lp.ok ? incoerencias(m.perfisNoDisco, eventosDeRemocao) : []
     } catch (e) {
       m.erro = String(e?.message ?? e)
     }
     out.push(m)
   }
   return { ok: true, medicoes: out }
+}
+
+/**
+ * O perfil existente no disco com o estado do último evento de remoção (Dec-195 (8)): nenhum evento, `preservado`; `iniciada` sem resultado,
+ * `indeterminada`; senão o resultado (`confirmada`, `falha`, `expirada` ou `indeterminada`). Só leitura.
+ */
+export function perfilComEstado(perfil, eventos) {
+  const st = profileStateFromEvents(eventos, perfil.nome)
+  return { ...perfil, existe: true, estadoDaRemocao: st.estado, ...(st.motivo ? { motivoDoEstado: st.motivo } : {}) }
+}
+
+/** As incoerências entre os eventos de remoção e o disco (Dec-195 (8)); a existência vem da leitura do diretório. */
+export function incoerencias(perfisNoDisco, eventos) {
+  const out = []
+  for (const p of perfisNoDisco) {
+    if (p.estadoDaRemocao === 'confirmada') out.push({ nome: p.nome, caminho: p.caminho, tipo: 'remocao-confirmada-mas-o-diretorio-existe' })
+    else if (p.removendo && p.estadoDaRemocao === 'preservado') out.push({ nome: p.nome, caminho: p.caminho, tipo: 'diretorio-removendo-sem-evento-de-remocao' })
+  }
+  const noDisco = new Set(perfisNoDisco.map((p) => p.nome))
+  const nomes = [...new Set(eventos.map((e) => e.execucao).filter((n) => typeof n === 'string'))]
+  for (const nome of nomes) {
+    if (noDisco.has(nome)) continue
+    const st = profileStateFromEvents(eventos, nome)
+    if (st.estado === 'indeterminada') out.push({ nome, caminho: eventos.find((e) => e.execucao === nome)?.caminho ?? null, tipo: 'remocao-iniciada-sem-resultado-e-o-diretorio-nao-existe' })
+    else if (st.estado === 'falha' || st.estado === 'expirada') out.push({ nome, caminho: eventos.find((e) => e.execucao === nome)?.caminho ?? null, tipo: `remocao-${st.estado}-e-o-diretorio-nao-existe` })
+  }
+  return out
+}
+
+/**
+ * O que a inspeção apresenta ao Israel sobre os perfis (Dec-196 (7)): perfis preservados, indeterminados, com falha ou expirados e as
+ * incoerências. NÃO entra no SHA-256 da inspeção e NÃO impede o início: perfil preservado, isoladamente, não é candidato (Dec-195 (10)).
+ */
+export function perfisParaApresentar(medicoes) {
+  const out = []
+  for (const m of medicoes) {
+    for (const p of m.perfisNoDisco ?? []) if (['preservado', 'indeterminada', 'falha', 'expirada'].includes(p.estadoDaRemocao)) out.push({ tipo: 'perfil-' + p.estadoDaRemocao, medicao: m.id, nome: p.nome, caminho: p.caminho, removendo: p.removendo === true })
+    for (const i of m.incoerenciasDePerfil ?? []) out.push({ ...i, incoerencia: i.tipo, tipo: 'incoerencia-de-perfil', medicao: m.id })
+  }
+  return out
 }
 
 /**
@@ -117,8 +161,9 @@ export async function inspect({ base, ports, fsp = fsPromises, excluidos = [], p
   return {
     ok: true,
     versao: INSPECAO_VERSAO,
-    medicoes: lida.medicoes.map((m) => ({ id: m.id, autorizacaoDoCabecalho: m.cabecalho?.autorizacao ?? null, estado: m.estado, linhas: m.linhas ?? null, temporariosDeRelatorio: m.temporariosDeRelatorio, relatorios: m.relatorios, perfisRegistrados: m.perfisRegistrados.length, perfisNoDisco: m.perfisNoDisco ?? [], erro: m.erro })),
+    medicoes: lida.medicoes.map((m) => ({ id: m.id, autorizacaoDoCabecalho: m.cabecalho?.autorizacao ?? null, estado: m.estado, linhas: m.linhas ?? null, temporariosDeRelatorio: m.temporariosDeRelatorio, relatorios: m.relatorios, perfisRegistrados: m.perfisRegistrados.length, perfisNoDisco: m.perfisNoDisco ?? [], incoerenciasDePerfil: m.incoerenciasDePerfil ?? [], erro: m.erro })),
     candidatos,
+    apresentarAoIsrael: perfisParaApresentar(lida.medicoes),
     sha256: inspectionSha256(candidatos),
     vazio: candidatos.length === 0,
     impedeInicio: candidatos.length > 0,

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { CATEGORIAS, categorizeProcesses, checkAuthorization, checkReinspection, inspect, inspectionSha256, readMeasurements } from '../r27/inspecao.mjs'
+import { CATEGORIAS, categorizeProcesses, perfilComEstado, incoerencias, perfisParaApresentar, checkAuthorization, checkReinspection, inspect, inspectionSha256, readMeasurements } from '../r27/inspecao.mjs'
 import { createWriter } from '../r27/persistencia.mjs'
 import { parseArgs, realInspectionPorts, runInspectMode } from '../r27/entrada.mjs'
 
@@ -127,4 +127,83 @@ test('modo `inspecionar` com dublê imprime e não cria arquivos; a entrada exig
   assert.match(parseArgs(['--x']).erro, /desconhecido/)
   assert.match(parseArgs(['--modo', 'z', '--base', 'C:\\x']).erro, /modo/)
   assert.deepEqual(parseArgs(['--base', 'C:\\x', '--motores', 'a,b']).engines, ['a', 'b'])
+})
+
+
+// ================================================================ correção da etapa 8c, P4: o estado dos perfis a partir dos eventos de remoção (Dec-195 (8), Dec-196 (7))
+async function medicaoComPerfis(base, id, perfis, eventos) {
+  const dir = join(base, id)
+  mkdirSync(dir, { recursive: true })
+  for (const p of perfis) mkdirSync(join(dir, 'perfis', p), { recursive: true })
+  const w = createWriter({ path: join(dir, 'registros.jsonl') })
+  await w.open()
+  await w.append('cabecalho', { id, iniciadoEmMs: 1000 })
+  for (const e of eventos) await w.append('evento-medicao', e)
+  await w.close()
+}
+const ev = (subtipo, execucao, extra = {}) => ({ subtipo, execucao, caminho: `X\\${execucao}`, ...extra })
+
+test('R27 8c P4: cada perfil no disco traz o estado do último evento de remoção; só leitura; fora do SHA-256 e sem impedir o início (Dec-195 (10))', async () => {
+  await com(async (base) => {
+    await medicaoComPerfis(base, 'm1', ['semEvento', 'iniciado', 'falhou', 'expirou', 'indet'], [
+      ev('perfil-remocao-iniciada', 'iniciado'),
+      ev('perfil-remocao-iniciada', 'falhou'), ev('perfil-remocao-resultado', 'falhou', { resultado: 'falha' }),
+      ev('perfil-remocao-iniciada', 'expirou'), ev('perfil-remocao-resultado', 'expirou', { resultado: 'expirada' }),
+      ev('perfil-remocao-iniciada', 'indet'), ev('perfil-remocao-resultado', 'indet', { resultado: 'indeterminada' }),
+    ])
+    const antes = JSON.stringify(readdirSync(join(base, 'm1'))) + JSON.stringify(readdirSync(join(base, 'm1', 'perfis')))
+    const a = await inspect({ base, ports: { listProcesses: async () => [] } })
+    assert.equal(JSON.stringify(readdirSync(join(base, 'm1'))) + JSON.stringify(readdirSync(join(base, 'm1', 'perfis'))), antes, 'só leitura')
+    const est = Object.fromEntries(a.medicoes[0].perfisNoDisco.map((p) => [p.nome, p.estadoDaRemocao]))
+    assert.deepEqual(est, { semEvento: 'preservado', iniciado: 'indeterminada', falhou: 'falha', expirou: 'expirada', indet: 'indeterminada' })
+    assert.equal(a.medicoes[0].perfisNoDisco.find((p) => p.nome === 'iniciado').motivoDoEstado, 'iniciada-sem-resultado')
+    const ap = Object.fromEntries(a.apresentarAoIsrael.filter((x) => x.tipo.startsWith('perfil-')).map((x) => [x.nome, x.tipo]))
+    assert.deepEqual(ap, { semEvento: 'perfil-preservado', iniciado: 'perfil-indeterminada', falhou: 'perfil-falha', expirou: 'perfil-expirada', indet: 'perfil-indeterminada' })
+    // perfis preservados, isoladamente, não impedem o início e não alteram o SHA-256
+    assert.equal(a.impedeInicio, false)
+    assert.equal(a.vazio, true)
+    assert.equal(a.sha256, inspectionSha256([]))
+    assert.deepEqual(checkAuthorization({ atual: a }), { ok: true, motivo: 'sem-candidatos' })
+  })
+})
+
+test('R27 8c P4: incoerências entre os eventos e o disco são apresentadas (remoção confirmada com o diretório existente; iniciada sem resultado e sem diretório; diretório .removendo sem evento)', async () => {
+  await com(async (base) => {
+    await medicaoComPerfis(base, 'm1', ['confirmadoMasExiste'], [
+      ev('perfil-remocao-iniciada', 'confirmadoMasExiste'), ev('perfil-remocao-resultado', 'confirmadoMasExiste', { resultado: 'confirmada' }),
+      ev('perfil-remocao-iniciada', 'sumiu'),
+      ev('perfil-remocao-iniciada', 'falhouESumiu'), ev('perfil-remocao-resultado', 'falhouESumiu', { resultado: 'falha' }),
+      ev('perfil-remocao-iniciada', 'ok'), ev('perfil-remocao-resultado', 'ok', { resultado: 'confirmada' }),
+    ])
+    mkdirSync(join(base, 'm1', 'perfis', 'orfao.removendo'))
+    const a = await inspect({ base, ports: { listProcesses: async () => [] } })
+    const inc = a.medicoes[0].incoerenciasDePerfil.map((i) => `${i.nome}:${i.tipo}`).sort()
+    assert.deepEqual(inc, [
+      'confirmadoMasExiste:remocao-confirmada-mas-o-diretorio-existe',
+      'falhouESumiu:remocao-falha-e-o-diretorio-nao-existe',
+      'orfao:diretorio-removendo-sem-evento-de-remocao',
+      'sumiu:remocao-iniciada-sem-resultado-e-o-diretorio-nao-existe',
+    ])
+    assert.equal(a.apresentarAoIsrael.filter((x) => x.tipo === 'incoerencia-de-perfil').length, 4)
+    assert.ok(!inc.some((x) => x.startsWith('ok:')), 'remoção confirmada e diretório ausente é coerente')
+  })
+})
+
+test('R27 8c P4: funções puras: estado do perfil, incoerências e apresentação; linhas não íntegras não contam como evento', async () => {
+  assert.deepEqual(perfilComEstado({ nome: 'a', caminho: 'c' }, []), { nome: 'a', caminho: 'c', existe: true, estadoDaRemocao: 'preservado' })
+  assert.equal(perfilComEstado({ nome: 'a' }, [ev('perfil-remocao-iniciada', 'a')]).estadoDaRemocao, 'indeterminada')
+  assert.deepEqual(incoerencias([], []), [])
+  assert.deepEqual(perfisParaApresentar([{ id: 'm', perfisNoDisco: [{ nome: 'a', caminho: 'c', estadoDaRemocao: 'confirmada' }, { nome: 'b', caminho: 'd', estadoDaRemocao: 'preservado', removendo: false }], incoerenciasDePerfil: [] }]), [{ tipo: 'perfil-preservado', medicao: 'm', nome: 'b', caminho: 'd', removendo: false }])
+  await com(async (base) => {
+    const dir = join(base, 'm1')
+    mkdirSync(join(dir, 'perfis', 'p'), { recursive: true })
+    const w = createWriter({ path: join(dir, 'registros.jsonl') })
+    await w.open(); await w.append('cabecalho', { id: 'm1', iniciadoEmMs: 1000 }); await w.append('evento-medicao', ev('perfil-remocao-resultado', 'p', { resultado: 'confirmada' })); await w.close()
+    // corrompe a última linha: ela deixa de ser evento confiável e o perfil volta a "preservado"
+    const t = readFileSync(join(dir, 'registros.jsonl'), 'utf8').split('\n')
+    t[1] = t[1].replace(/^./, (c) => (c === 'a' ? 'b' : 'a'))
+    writeFileSync(join(dir, 'registros.jsonl'), t.join('\n'))
+    const a = await inspect({ base, ports: { listProcesses: async () => [] } })
+    assert.equal(a.medicoes[0].perfisNoDisco[0].estadoDaRemocao, 'preservado')
+  })
 })

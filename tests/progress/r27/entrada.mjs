@@ -55,6 +55,7 @@ async function main() {
   const nonce = randomBytes(16).toString('hex')
   const carregado = await loadMeasurement({ importMain: () => import('./medicao.mjs'), checkPlaywright: async () => {} })
   let codigo
+  let ocorrenciasPosteriores = []
   if (!carregado.ok) {
     if (carregado.bootstrapFalhou) {
       process.stderr.write(`BOOTSTRAP_FALHA ${carregado.erro}\n`)
@@ -78,7 +79,9 @@ async function main() {
       r = { codigoEfetivo: 50 } // exceção no código do teste: erro do próprio teste (Dec-192/193 (1); Anexo B, A14)
     }
     codigo = r.codigoEfetivo
+    ocorrenciasPosteriores = Array.isArray(r.stderr) ? r.stderr : []
   }
+  for (const linha of ocorrenciasPosteriores) process.stderr.write(linha) // Dec-194 (6m): síncrona, depois do fechamento; nada é reaberto
   process.stderr.write(controllerSummary({ codigoInformado: codigo, ackConfirmado: null }))
   const fim = await sendCodeAndAwaitAck({ send: (m, cb) => process.send(m, cb), onMessage: (h) => process.on('message', h), offMessage: (h) => process.off('message', h), nonce, codigoEfetivo: codigo })
   process.exit(fim.saida)

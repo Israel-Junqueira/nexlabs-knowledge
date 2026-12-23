@@ -2,13 +2,14 @@
 // o manifesto, o relatório em arquivo e a inspeção com dublê. NADA aqui é a medição oficial.
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, readFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs'
+import { writeFileSync, mkdtempSync, rmSync, readFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { executeMeasurement } from '../r27/medicao.mjs'
 import { analyzeRecords, measurementState, defaultFs } from '../r27/persistencia.mjs'
 import { inspect } from '../r27/inspecao.mjs'
+import { decideExitCode } from '../r27/codigos.mjs'
 import { runExecution } from '../r27/execucao.mjs'
 import { Execution } from '../r27/controlador.mjs'
 import { createCleanup } from '../r27/encerramento.mjs'
@@ -89,7 +90,7 @@ test('código 10: medição interrompida por motivo da própria medição (limpe
 
 test('código 20: falha de persistência no meio da medição (sem manifesto); registros anteriores preservados', async () => {
   let n = 0
-  const writerFs = { ...defaultFs, write: (fh, b, o, l) => { if (++n === 12) { const e = new Error('x'); e.code = 'ENOSPC'; throw e } return defaultFs.write(fh, b, o, l) } }
+  const writerFs = { ...defaultFs, write: (fh, b, o, l) => { if (++n === 12) { const e = new Error('ENOSPC: no space left on device, write'); e.code = 'ENOSPC'; e.errno = -4055; e.syscall = 'write'; throw e } return defaultFs.write(fh, b, o, l) } }
   const m = await rodar({ injection: { writerFs, runExec: async () => structuredClone(tpl.ok), makeExecution: dummyExec, makeCleanup: dummyCleanup } })
   try {
     assert.equal(m.r.codigoEfetivo, 20, JSON.stringify(m.r.condicoes))
@@ -229,4 +230,202 @@ test('guardas: base sob pasta sincronizada ou sem espaço não inicia e não cri
     assert.equal(b.detalhe?.[0]?.requisito, 'fora-de-pasta-sincronizada')
     assert.deepEqual(readdirSync(base), [])
   } finally { rmSync(base, { recursive: true, force: true }) }
+})
+
+
+test('R27 8c P1: a falha na criação do diretório da medição passa pela classificação (fase N): causa externa é "não iniciada" (40) e o detalhe é dado puro', async () => {
+  const base = mkdtempSync(join(tmpdir(), 'r27m-'))
+  try {
+    writeFileSync(join(base, 'fixo-1'), 'x') // um ARQUIVO com o nome do identificador: o `mkdir` sem `recursive` falha com EEXIST (A3)
+    const m = await rodar({ base, ports: portas({ id: 'fixo-1' }) })
+    assert.equal(m.r.estado, 'nao-iniciada')
+    assert.equal(m.r.codigoEfetivo, 40)
+    assert.equal(m.r.causa, 'criacao-do-diretorio')
+    assert.deepEqual([m.r.classificacao?.classe, m.r.classificacao?.regra, m.r.classificacao?.indeterminada], ['N', 'A4', true], 'EEXIST sem diagnóstico: fase N, indeterminada')
+    assert.equal(m.r.falha.error.code, 'EEXIST', 'o código do erro fica como dado')
+    assert.deepEqual(JSON.parse(JSON.stringify(m.r.falha)), m.r.falha)
+  } finally { rmSync(base, { recursive: true, force: true }) }
+})
+
+test('R27 8c P1: falha de persistência de classe E (exceção do próprio teste) dá 50; classe P dá 20; relatório e código de saída concordam', async () => {
+  const falhar = (mk) => { let n = 0; return { ...defaultFs, write: (fh, b, o, l) => { if (++n === 12) throw mk(); return defaultFs.write(fh, b, o, l) } } }
+  const e = await rodar({ injection: { writerFs: falhar(() => new Error('defeito do teste')), runExec: async () => structuredClone(tpl.ok), makeExecution: dummyExec, makeCleanup: dummyCleanup } })
+  try {
+    assert.equal(e.r.codigoEfetivo, 50)
+    assert.equal(e.r.resultado.fatos.falhaDePersistencia.classificacao.classe, 'E')
+  } finally { e.limpar() }
+  const p = await rodar({ injection: { writerFs: falhar(() => Object.assign(new Error('EIO'), { code: 'EIO', syscall: 'write' })), runExec: async () => structuredClone(tpl.ok), makeExecution: dummyExec, makeCleanup: dummyCleanup } })
+  try {
+    assert.equal(p.r.codigoEfetivo, 20)
+    assert.equal(p.r.resultado.fatos.falhaDePersistencia.classificacao.classe, 'P')
+  } finally { p.limpar() }
+})
+
+test('R27 8c P1: exceção do próprio teste na criação do diretório (classe E, A14) dá 50, e não 40', async () => {
+  const m = await rodar({ injection: { mkdirFn: async () => { throw new Error('defeito do teste') }, runExec: async () => structuredClone(tpl.ok), makeExecution: dummyExec, makeCleanup: dummyCleanup } })
+  try {
+    assert.equal(m.r.estado, 'nao-iniciada')
+    assert.deepEqual([m.r.classificacao?.classe, m.r.classificacao?.regra], ['E', 'A14'])
+    assert.equal(m.r.codigoEfetivo, 50)
+  } finally { m.limpar() }
+})
+
+
+// ================================================================ D1 e D2 (decisões finais)
+const comCircular = () => { // a 2ª leitura da propriedade (a do relatório) é circular: o `structuredClone` aceita e o `JSON.stringify` lança
+  let n = 0
+  const header = { ...HEADER }
+  Object.defineProperty(header, 'x', { enumerable: true, get() { if (++n === 1) return 1; const c = {}; c.self = c; return c } })
+  return header
+}
+const medirSemLancar = (header, injection) => {
+  const base = mkdtempSync(join(tmpdir(), 'r27m-'))
+  return executeMeasurement({ base, header, ports: portas(), driverPath: DRIVER, engines: ['e1', 'e2', 'e3'], autorizacao: null, repoRoots: [], env: {}, injection })
+    .then((r) => ({ r, base, limpar: () => rmSync(base, { recursive: true, force: true }) }))
+    .catch((e) => { rmSync(base, { recursive: true, force: true }); assert.fail(`a medição lançou exceção: ${String(e?.message).split('\n')[0]}`) })
+}
+const injBase = () => ({ runExec: async () => structuredClone(tpl.ok), makeExecution: dummyExec, makeCleanup: dummyCleanup })
+const fsFalha = (alvoTipo, erro) => ({ ...defaultFs, write: (fh, b, o, l) => { if (alvoTipo(b)) throw erro(); return defaultFs.write(fh, b, o, l) } })
+const tipoDaLinha = (b) => { try { return JSON.parse(b.toString('utf8').split(' ').slice(1).join(' ')).tipo } catch { return null } }
+
+test('R27 D1: exceção inesperada no código do teste durante a medição: 50, manifesto e relatório produzidos, erro original preservado', async () => {
+  for (const [nome, inj] of [['makeCleanup', { makeCleanup: () => { throw new Error('makeCleanup quebrou') } }], ['removeFn', { removeFn: async () => { throw new Error('removeFn quebrou') } }]]) {
+    const m = await rodar({ injection: { ...injBase(), ...inj } })
+    try {
+      assert.equal(m.r.codigoEfetivo, 50, nome)
+      assert.equal(m.r.resultado.fatos.erroDoTeste?.erro?.message, `${nome} quebrou`)
+      const a = analyzeRecords(readFileSync(join(m.base, m.r.id, 'registros.jsonl'), 'utf8'))
+      assert.equal(a.temManifesto, true)
+      assert.equal(existsSync(join(m.base, m.r.id, `relatorio.${m.r.id}.json`)), true, 'o relatório é produzido')
+      const rel = JSON.parse(readFileSync(join(m.base, m.r.id, `relatorio.${m.r.id}.json`), 'utf8'))
+      assert.equal(rel.estadoGeral, 'bloqueada')
+    } finally { m.limpar() }
+  }
+})
+
+test('R27 D1: exceção em buildFinalReport: relatório de emergência, 50, o erro original preservado e a exceção secundária não o substitui', async () => {
+  let n = 0
+  const header = { ...HEADER }
+  Object.defineProperty(header, 'x', { enumerable: true, get() { return ++n === 1 ? 1 : () => {} } }) // a 2ª leitura (a do relatório) traz uma função: o `structuredClone` lança
+  const { r, base, limpar } = await medirSemLancar(header, injBase())
+  try {
+    assert.equal(r.codigoEfetivo, 50)
+    assert.equal(r.resultado.fatos.erroDoTeste?.fase, 'relatorio-final')
+    assert.equal(r.relatorio?.emergencia, true)
+    assert.equal(r.relatorio?.erroDoProprioTeste?.fase, 'relatorio-final')
+    assert.equal(r.relatorio?.aprovada, false)
+    assert.equal(existsSync(join(base, r.id, `relatorio.${r.id}.json`)), true, 'o arquivo de emergência é gravado')
+    assert.equal(analyzeRecords(readFileSync(join(base, r.id, 'registros.jsonl'), 'utf8')).temManifesto, true, 'o manifesto já estava confirmado')
+  } finally { limpar() }
+})
+
+test('R27 D1: um erro do teste anterior não é substituído por uma exceção posterior; o erro anterior continua o principal e a posterior fica ao lado', async () => {
+  // classe E na linha de execução (erro do teste já registrado) e, depois, a serialização do relatório lança
+  const { r, limpar } = await medirSemLancar(comCircular(), { ...injBase(), writerFs: fsFalha((b) => tipoDaLinha(b) === 'execucao', () => new Error('defeito do teste')) })
+  try {
+    assert.equal(r.resultado.fatos.falhaDePersistencia?.classificacao?.classe, 'E')
+    assert.equal(r.resultado.fatos.erroDoTeste?.fase, 'persistencia', 'o primeiro erro continua o principal')
+    assert.deepEqual(r.excecoesInesperadas.map((x) => x.fase), ['finalizacao-do-relatorio'], 'a posterior fica ao lado, sem substituir')
+    assert.equal(r.codigoEfetivo, 50)
+  } finally { limpar() }
+})
+
+test('R27 D2: fechamento do escritor bem-sucedido: código 0 (completa) e sem falha de fechamento', async () => {
+  const m = await rodar({ injection: injBase() })
+  try {
+    assert.equal(m.r.resultado.fatos.fechamentoDoWriter.ok, true)
+    assert.equal(m.r.codigoEfetivo, 0)
+    assert.equal(m.r.relatorio.persistenciaDosRegistros.fechamentoDoEscritor?.ok, true)
+  } finally { m.limpar() }
+})
+
+test('R27 D2: falha no fechamento do escritor: código 20, manifesto preservado, falha apresentada e fechamento nunca declarado confirmado', async () => {
+  const fsClose = { ...defaultFs, close: () => Promise.reject(Object.assign(new Error('EIO: i/o error, close'), { code: 'EIO', errno: -4070, syscall: 'close' })) }
+  const m = await rodar({ injection: { ...injBase(), writerFs: fsClose } })
+  try {
+    assert.equal(m.r.codigoEfetivo, 20)
+    assert.ok(m.r.condicoes.includes('persistencia-nao-confirmada'))
+    assert.equal(m.r.resultado.fatos.fechamentoDoWriter.ok, false)
+    assert.equal(m.r.resultado.fatos.fechamentoDoWriter.falha.error.syscall, 'close')
+    const a = analyzeRecords(readFileSync(join(m.base, m.r.id, 'registros.jsonl'), 'utf8'))
+    assert.equal(a.temManifesto, true, 'o manifesto confirmado antes é preservado')
+    assert.equal(a.cadeiaIntegra, true)
+    assert.equal(m.r.relatorio.persistenciaDosRegistros.fechamentoDoEscritor?.ok, false)
+    assert.ok(m.r.relatorio.apresentarAoIsrael.some((x) => x.tipo === 'fechamento-do-arquivo-de-registros-falhou'))
+    assert.notEqual(m.r.relatorio.persistenciaDosRegistros.fechamentoDoEscritor?.ok, true)
+  } finally { m.limpar() }
+})
+
+test('R27 D2: a falha de fechamento não substitui um código mais importante: 50, 40 e 30 prevalecem; 10 e 0 cedem ao 20', async () => {
+  const fsClose = { ...defaultFs, close: () => Promise.reject(Object.assign(new Error('EIO'), { code: 'EIO', errno: -4070, syscall: 'close' })) }
+  // 50: erro do próprio teste
+  const e = await rodar({ injection: { ...injBase(), writerFs: fsClose, removeFn: async () => { throw new Error('removeFn quebrou') } } })
+  try { assert.equal(e.r.codigoEfetivo, 50); assert.equal(e.r.resultado.fatos.fechamentoDoWriter.ok, false) } finally { e.limpar() }
+  // 40: não iniciada (preparação reprovada)
+  const n = await rodar({ ports: portas({ verifier: { async verify(m) { return { motor: m, etapas: {}, pids: {}, perfil: null, resultado: 'falha', limpeza: 'confirmada' } } } }), injection: { ...injBase(), writerFs: fsClose } })
+  try { assert.equal(n.r.codigoEfetivo, 40) } finally { n.limpar() }
+  // 30 e 10: a precedência do Anexo D com a persistência não confirmada pelo fechamento (persistenciaConfirmada: false)
+  const f = { erroDoTeste: false, naoIniciada: false, relatorio: 'gravado-e-verificado', persistenciaConfirmada: false, completa: true }
+  assert.equal(decideExitCode(f).codigoEfetivo, 20, 'completa, mas o fechamento falhou: 20 e não 0')
+  assert.equal(decideExitCode({ ...f, completa: false }).codigoEfetivo, 20, 'concluída-ou-interrompida: 20 e não 10')
+  assert.equal(decideExitCode({ ...f, relatorio: 'nao-verificado' }).codigoEfetivo, 30, 'o relatório não verificado prevalece sobre o 20')
+})
+
+test('R27 D2: falha de fechamento coexistindo com uma falha de persistência anterior: ambas visíveis, código 20 e a falha anterior não é ocultada', async () => {
+  let n = 0
+  const fsAmbas = { ...defaultFs, write: (fh, b, o, l) => { if (++n === 12) throw Object.assign(new Error('EIO'), { code: 'EIO', errno: -4070, syscall: 'write' }); return defaultFs.write(fh, b, o, l) }, close: () => Promise.reject(Object.assign(new Error('EIO'), { code: 'EIO', errno: -4070, syscall: 'close' })) }
+  const m = await rodar({ injection: { ...injBase(), writerFs: fsAmbas } })
+  try {
+    assert.equal(m.r.codigoEfetivo, 20)
+    assert.equal(m.r.resultado.fatos.falhaDePersistencia.classificacao.classe, 'P')
+    assert.ok(m.r.resultado.fatos.fechamentoDoWriter, 'o fechamento também consta')
+    const tipos = m.r.relatorio.apresentarAoIsrael.map((x) => x.tipo)
+    assert.ok(tipos.includes('falha-de-persistencia'))
+  } finally { m.limpar() }
+})
+
+test('R27 D1: exceção na serialização do relatório: 50 com o erro original; a medição não lança e o arquivo não é declarado gravado', async () => {
+  const { r, base, limpar } = await medirSemLancar(comCircular(), injBase())
+  try {
+    assert.equal(r.codigoEfetivo, 50)
+    assert.equal(r.resultado.fatos.erroDoTeste?.fase, 'finalizacao-do-relatorio')
+    assert.match(r.resultado.fatos.erroDoTeste?.erro?.message ?? '', /circular/i)
+    assert.notEqual(r.arquivo.estado, 'gravado-e-verificado')
+    assert.ok(r.condicoes.includes('erro-do-proprio-teste'))
+    assert.equal(analyzeRecords(readFileSync(join(base, r.id, 'registros.jsonl'), 'utf8')).temManifesto, true, 'o manifesto já estava confirmado')
+  } finally { limpar() }
+})
+
+
+test('R27 final: exceção do próprio teste antes de qualquer criação (autorização e guardas): 50, "não iniciada", sem arquivos', async () => {
+  for (const [nome, ports] of [['inspecao-previa', portas({ cabecalhosDeOutrasMedicoes: async () => { throw new Error('cabecalhos quebrou') } })], ['guardas', portas({ guardas: { isDirectory: async () => { throw new Error('guardas quebrou') }, fileSystemOf: async () => 'NTFS', freeBytes: async () => 5 * 1024 ** 3 } })]]) {
+    const base = mkdtempSync(join(tmpdir(), 'r27m-'))
+    try {
+      const r = await executeMeasurement({ base, header: HEADER, ports, driverPath: DRIVER, engines: ['e1', 'e2', 'e3'], autorizacao: null, repoRoots: [], env: {}, injection: injBase() }).catch((e) => assert.fail(`a medição lançou exceção (${nome}): ${String(e?.message).split('\n')[0]}`))
+      assert.deepEqual([r.estado, r.codigoEfetivo, r.causa], ['nao-iniciada', 50, 'excecao-inesperada'], nome)
+      assert.equal(r.falha?.fase, nome)
+      assert.equal(readdirSync(base).length, 0, 'nada foi criado')
+    } finally { rmSync(base, { recursive: true, force: true }) }
+  }
+})
+
+test('R27 final: exceção na verificação da persistência: nunca "confirmada", 50, manifesto e relatório produzidos', async () => {
+  const m = await rodar({ injection: { ...injBase(), verifyFn: () => { throw new Error('verifyFn quebrou') } } })
+  try {
+    assert.equal(m.r.codigoEfetivo, 50)
+    assert.equal(m.r.persistencia.estado, 'nao-confirmada')
+    assert.deepEqual(m.r.persistencia.motivos, ['excecao-inesperada'])
+    assert.equal(m.r.resultado.fatos.erroDoTeste?.fase, 'verificacao-da-persistencia')
+    assert.equal(existsSync(join(m.base, m.r.id, `relatorio.${m.r.id}.json`)), true)
+    assert.equal(m.r.relatorio.persistenciaDosRegistros.estado, 'nao-confirmada')
+  } finally { m.limpar() }
+})
+
+test('R27 final: exceção ao decidir o código: 50 (o de maior precedência), com o erro preservado', async () => {
+  const m = await rodar({ injection: { ...injBase(), decideFn: () => { throw new Error('decideFn quebrou') } } })
+  try {
+    assert.equal(m.r.codigoEfetivo, 50)
+    assert.equal(m.r.condicaoDecisiva, 'excecao-ao-decidir-o-codigo')
+    assert.equal(m.r.resultado.fatos.erroDoTeste?.erro?.message, 'decideFn quebrou')
+  } finally { m.limpar() }
 })

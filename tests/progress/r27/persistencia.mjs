@@ -193,6 +193,30 @@ export function createWriter({ path, fsApi = defaultFs, limitMs = LINE_LIMIT_MS 
   }
 }
 
+// ------------------------------------------------------------------------------------------------ falha como dado puro
+/**
+ * Um erro como DADO PURO (Dec-183): `structuredClone` e `JSON.stringify` descartam `code`, `errno` e `syscall` de um `Error`, e a causa
+ * externa precisa chegar ao relatório. Só o que o erro traz: nome, mensagem e, se houver, `code`, `errno`, `syscall`, `path`, `dest`, `pedido`.
+ */
+export function errorToData(e) {
+  if (e === null || typeof e !== 'object') return { valor: String(e) }
+  const d = { name: String(e.name ?? 'Error'), message: String(e.message ?? '') }
+  for (const k of ['code', 'errno', 'syscall', 'path', 'dest', 'pedido']) if (e[k] !== undefined) d[k] = typeof e[k] === 'bigint' ? e[k].toString() : e[k]
+  return d
+}
+
+/** A falha de uma operação do escritor (`{ tipo, operacao, error, anterior, ... }`) como dado puro; o erro e `anterior` são convertidos. */
+export function failureToData(falha) {
+  if (falha === null || falha === undefined) return null
+  const out = {}
+  for (const [k, v] of Object.entries(falha)) {
+    if (k === 'error') out.error = errorToData(v)
+    else if (k === 'anterior') out.anterior = failureToData(v)
+    else out[k] = typeof v === 'bigint' ? v.toString() : v
+  }
+  return out
+}
+
 // ------------------------------------------------------------------------------------------------ classificação (Anexo B, parte A)
 /**
  * Classifica a falha de uma operação sobre o arquivo de registros (Anexo B, A1 a A14). O código de erro, sozinho, nunca classifica

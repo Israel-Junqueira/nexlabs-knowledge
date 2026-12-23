@@ -3260,6 +3260,41 @@ As contagens superam as da seção 14.52 (351 testes e 378 mutantes) porque a 8b
 
 **Preservação.** As Dec-1 a Dec-194 não foram alteradas: as 234 linhas de decisão de 1 a 194 (`| Dec-N |`) têm resumo SHA-256 `6651daf15fd19af9ed73a72bb5e3a9e11c6cd02e67690d8baeaf6688cb020fe8`, idêntico ao anterior a este registro.
 
+### 14.55 Registro da aprovação formal, com ressalvas, da etapa 8c da 5.1b (2026-12-23)
+
+**Natureza.** Registro de estado e de aprovação de uma etapa de implementação. **Não é rodada de decisões e não cria decisão**: nenhuma Dec foi acrescentada, alterada ou reaberta, e a numeração das rodadas não foi tocada. Nenhum texto anterior foi reescrito: o que vale hoje, quanto ao estado da etapa 8c, é este registro.
+
+**Aprovação.** O Israel aprovou formalmente a etapa 8c da A3.5.1b em **2026-12-23**, **com ressalvas e com as transferências de escopo registradas abaixo**, depois dos ajustes finais do resumo de `stderr` (Dec-194 (6m), Anexo A, passo 17) e da preservação do perfil quando a linha de remoção não persiste (Dec-195 (3)). A etapa 8c (persistência dos registros, perfis exclusivos e remoção, orquestrador, preparação e verificação dos motores, relatório em arquivo, lançador, `bootstrap`, protocolo de código e `ack`, códigos de saída; Dec-194, Dec-195, Dec-196 e Anexos A a D) está **encerrada e aprovada com as ressalvas abaixo**. A aprovação **não** altera as Dec-1 a Dec-196, **não** fecha a 5.1b (que continua aberta), **não** autoriza a etapa 9 nem a 10 e **não** autoriza merge na `main`.
+
+**Evidências que sustentam a aprovação** (branch `impl/a3-5-1b-etapas-1-2`; checkpoint anterior `968d158a5ac8213294e18dc553fab59854e71f98`):
+- Suíte unitária: 618 de 618 testes nos Node 24.20.0 e 22.23.5; testes reais Windows: 20 de 20 nos dois Node.
+- Mutantes direcionados dos ajustes finais: 75 de 75 detectados em cada Node, sem `PASSOU`, `INDIRETO` nem `ERRO`.
+- TypeScript sem erro; `dist/index.html` com o hash do baseline `e39cace5852239377c8510d86c8c6cb1a862eb908c33b0b7d76953bc587b55b1`; `openspec validate --all --strict` (2 de 2); catálogo válido; `git diff --check` limpo.
+- Módulos congelados (`eventos`, `classes`, `resultados`, `relatorio`, `encerramento`, `worker`, `driver-playwright`, `comparar`, `carga`, `execucao`, `limites`, `textos` e `controlador`) sem diferença contra `968d158`; Dec-1 a Dec-196 sem diferença.
+- Auditorias independentes, somente de leitura, sem bloqueante: duas anteriores aos ajustes (COM RESSALVAS), uma da etapa 8c depois da correção das exceções (COM RESSALVAS) e uma dos dois ajustes finais (APROVÁVEL).
+- Relatórios e logs preservados (pasta local `tests/output/evidencias-etapa8c/`, ignorada pelo Git, **não** versionada): logs das suítes e dos mutantes por Node, e `matriz-cv8.md`.
+
+**Validação proporcional de mutantes.** A bateria completa (788 mutantes, cada um nos dois Node) foi executada antes dos ajustes finais, para a implementação da 8c, e **não foi repetida**. Nas correções posteriores foram executados só os mutantes dos comportamentos alterados, nos dois Node e em série; os módulos e comportamentos não alterados valem pelos resultados da bateria anterior. A contagem global não foi renovada.
+
+**Ressalvas aceitas.**
+- A matriz CV-8 (`matriz-cv8.md`, 170 linhas: 97 validadas, 49 testadas, 12 implementadas, 8 pendentes, 4 não aplicáveis) foi gerada **antes** dos dois últimos ajustes e **não foi regenerada**. Depois deles, o `stderr` (194-6m) e a preservação do perfil na falha de persistência da remoção passam a ter implementação, teste e mutante; a matriz não reflete isso. Não há missão adicional de testes para atualizá-la.
+- Doze itens implementados sem teste dedicado e a parte A do Anexo B sem mutante por regra (exceto A7): cobertos por construção ou por testes indiretos, sem violação de decisão.
+- O retorno de `createProfileFn` por exceção não preserva diretório eventualmente criado (o caso é detectável pela inspeção, Dec-195 (8)). Não há teste de ponta a ponta do código de saída depois de falha de remoção (a garantia é estrutural, Dec-195 (7)). A plataforma é verificada antes do cabeçalho (Anexo A, passo 8), interpretação a confirmar.
+- Os testes de `entrada.mjs` não existem como unidade; o processo real e o `ack` ficam para a etapa 9.
+
+**Pendências transferidas (não implementadas nesta etapa; a registrar para a etapa 9 ou planejamento posterior).**
+1. Inspeção real de processos (Dec-194 (10), Dec-196 (5)).
+2. Validação com navegadores reais (Chromium, Firefox e WebKit; instalação e verificação, Anexo C).
+3. Comprimento real dos caminhos internos dos perfis (Dec-195 (2)).
+4. Entrada real: `commit` e `criadoEm` do cabeçalho, `checkPlaywright` e `repoRoots` reais.
+5. Relatório regenerado (Dec-194 (8)).
+6. Classificação individual das regras B1 a B21 (Anexo B, parte B), se for considerada necessária depois; hoje o relatório em arquivo produz os estados e o código 30, e qualquer exceção do próprio código vira o código 50.
+7. Reavaliação do escopo geral da 5.1b (opções A, B e C), que foi interrompida e não foi concluída.
+
+**Fora desta aprovação (não autorizado).** A etapa 9, a etapa 10, a criação de `C:\nexlabs-medicoes`, a instalação de motores, a medição oficial e o merge na `main`. O commit e o push desta etapa na branch `impl/a3-5-1b-etapas-1-2` foram autorizados pelo Israel em 2026-12-23, **sem merge**.
+
+**Preservação.** As Dec-1 a Dec-196 não foram alteradas: as linhas `| Dec-N |` do plano têm o mesmo resumo SHA-256 antes e depois deste registro (`66fcf0c9ee06905cabf33ed4b411f81692725d50060624e59109d339711d9047`).
+
 ## 15. Subtarefas OpenSpec
 
 A 5.1 continua como tarefa-mãe e só fecha depois da 5.1-av.

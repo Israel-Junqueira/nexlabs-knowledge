@@ -154,9 +154,15 @@ test('R27 B3 (Dec-191): função pura — entrada intacta e congelada, saída se
   const e2 = medicao()
   const antes = structuredClone(e2)
   const r2 = buildReport(e2)
-  linha(r2, 'chromium', 'T02').nomesDivergentes[0].leitura = 'mudou'
-  linha(r2, 'chromium', 'T01').leituras.L1.valor.estado = 'mudou'
-  linha(r2, 'chromium', 'T01').limpeza.estado = 'mudou'
+  // a ausência do dado esperado é falha de asserção, e não um TypeError ao alterar a saída
+  const t2 = linha(r2, 'chromium', 'T02')
+  const t1 = linha(r2, 'chromium', 'T01')
+  assert.ok(t2?.nomesDivergentes?.length > 0, 'o nome divergente consta da linha da execução')
+  assert.ok(t1?.leituras?.L1?.valor && t1?.limpeza, 'a linha traz L1 e a limpeza')
+  assert.ok(r2.bloqueios?.[0]?.ocorrencias, 'o primeiro bloqueio traz as ocorrências')
+  t2.nomesDivergentes[0].leitura = 'mudou'
+  t1.leituras.L1.valor.estado = 'mudou'
+  t1.limpeza.estado = 'mudou'
   r2.bloqueios[0].ocorrencias.length = 0
   assert.deepEqual(e2, antes)
 })
