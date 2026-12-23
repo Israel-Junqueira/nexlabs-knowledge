@@ -258,6 +258,28 @@ export class Execution {
     for (const w of this._exitWaiters.splice(0)) w()
   }
 
+  /**
+   * Contabilização posterior (Dec-194 (2); etapa 8c; método ADITIVO, sem alterar nenhum outro). Num bloco SÍNCRONO, sem espera: remove os
+   * ouvintes de mensagens do worker, copia os contadores de descarte já existentes e fecha o canal IPC; nada espera um processo
+   * sobrevivente. Idempotente. As mensagens em trânsito no instante do fechamento ou posteriores a ele podem não ser observáveis nem
+   * contabilizadas. Devolve a cópia dos descartes; nunca lança exceção.
+   */
+  closeAndAccount() {
+    if (this._closedAccount) return this._closedAccount
+    const copia = { descartes: this.discarded(), tardias: this.late.length, deOutraExecucao: this.foreign.length, malformadas: this.invalid.length, canal: 'nao-aberto', erroAoFechar: null }
+    try {
+      if (this.child) {
+        this.child.removeAllListeners('message')
+        copia.canal = this.child.connected ? 'fechado-por-disconnect' : 'ja-fechado'
+        if (this.child.connected) this.child.disconnect()
+      }
+    } catch (e) {
+      copia.erroAoFechar = String(e?.message ?? e)
+    }
+    this._closedAccount = copia
+    return copia
+  }
+
   /** Espera pelo `exit` do worker por até `ms` (a etapa 8 completa a janela da espera A, contada da emissão do encerramento). */
   waitForExit(ms) {
     return this._waitExit(ms)
