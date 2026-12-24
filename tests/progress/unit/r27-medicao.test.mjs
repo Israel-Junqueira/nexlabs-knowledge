@@ -8,7 +8,8 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { executeMeasurement } from '../r27/medicao.mjs'
 import { analyzeRecords, measurementState, defaultFs } from '../r27/persistencia.mjs'
-import { inspect } from '../r27/inspecao.mjs'
+import { inspect, measurementAuthorizationValue } from '../r27/inspecao.mjs'
+import { ENGINES } from '../r27/preparacao.mjs'
 import { decideExitCode } from '../r27/codigos.mjs'
 import { runExecution } from '../r27/execucao.mjs'
 import { Execution } from '../r27/controlador.mjs'
@@ -34,6 +35,7 @@ before(async () => {
 })
 test.after(() => rmSync(root, { recursive: true, force: true }))
 
+const COMMIT = 'a'.repeat(40)
 const guardasOk = { isDirectory: async () => true, fileSystemOf: async () => 'NTFS', freeBytes: async () => 5 * 1024 ** 3 }
 const OKI = { resultado: 'instalado', encerramentoConfirmado: true, codigo: 0 }
 const portas = (o = {}) => ({
@@ -41,17 +43,30 @@ const portas = (o = {}) => ({
   inspecao: { listProcesses: async () => [], pidAlive: async () => false },
   installer: { async install(m) { return { motor: m, ...OKI } } },
   verifier: { async verify(m) { return { motor: m, etapas: {}, pids: {}, perfil: null, resultado: 'sucesso', limpeza: 'confirmada' } } },
+  repositorio: async () => ({ commit: COMMIT, limpa: true, alteracoes: [] }), // Dec-197: o repositório conferido ao vivo
   ...o,
 })
 const dummyExec = () => ({ pid: null, finish: async () => {}, closeAndAccount: () => ({ descartes: { total: 0, byReason: {} }, tardias: 0, deOutraExecucao: 0, malformadas: 0, canal: 'ja-fechado', erroAoFechar: null }) })
 const dummyCleanup = () => ({ terminate: async () => ({ status: 'ok' }), captureIdentity: async () => ({}), registry: [], finalize: async () => ({ veredito: { situacao: 'confirmada', motivos: [] } }) })
 const FAST = { runExec: async () => structuredClone(tpl.ok), makeExecution: dummyExec, makeCleanup: dummyCleanup }
-const HEADER = { commit: 'abc', versaoDoTeste: 1, plataforma: 'win32', controlador: { pid: process.pid, criadoEm: 1 }, iniciadoEmMs: 1 }
+const HEADER = { commit: COMMIT, arvoreLimpa: true, versaoDoTeste: 1, plataforma: 'win32', controlador: { pid: process.pid, criadoEm: 1 }, iniciadoEmMs: 1 }
+
+/**
+ * Dec-197: toda medição exige a autorização de medição. Nos testes de integração ela é calculada com as MESMAS portas (a inspeção é só leitura) e passada
+ * ao `executeMeasurement`, para que o fluxo siga como antes; se o cálculo não for possível (guarda da base falha, por exemplo), vai um valor bem formado
+ * qualquer, para que a recusa testada continue sendo a de antes. Os testes da própria autorização (Dec-197) chamam `executeMeasurement` diretamente.
+ */
+async function medir(o) {
+  if (o.autorizacaoDeMedicao !== undefined) return executeMeasurement(o)
+  const insp = await inspect({ base: o.base, ports: o.ports.inspecao, excluidos: [process.pid, process.ppid, o.header.controlador?.pid].filter(Boolean), playwrightBrowsersDir: o.ports.playwrightBrowsersDir ?? null })
+  const v = insp.ok ? measurementAuthorizationValue({ base: o.base, commit: o.header.commit, arvoreLimpa: true, versaoDoTeste: o.header.versaoDoTeste, motores: o.engines ?? ENGINES, inspecaoSha256: insp.sha256, medicoesExistentes: (insp.medicoes ?? []).map((m) => m.id) }) : { ok: false }
+  return executeMeasurement({ ...o, injection: { ...o.injection, motoresConhecidos: o.engines ?? ENGINES }, autorizacaoDeMedicao: { sha256: v.ok ? v.sha256 : '0'.repeat(64) } })
+}
 
 async function rodar({ ports = portas(), injection = {}, engines = ['e1', 'e2', 'e3'], base: baseIn, autorizacao = null, real = false } = {}) {
   const base = baseIn ?? mkdtempSync(join(tmpdir(), 'r27m-'))
   const inj = real ? injection : { runExec: async () => structuredClone(tpl.ok), makeExecution: dummyExec, makeCleanup: dummyCleanup, ...injection }
-  const r = await executeMeasurement({ base, header: HEADER, ports, driverPath: DRIVER, engines, autorizacao, repoRoots: [], env: {}, injection: inj })
+  const r = await medir({ base, header: HEADER, ports, driverPath: DRIVER, engines, autorizacao, repoRoots: [], env: {}, injection: inj })
   return { r, base, limpar: () => rmSync(base, { recursive: true, force: true }) }
 }
 
@@ -117,14 +132,14 @@ test('código 30: relatório sem gravação verificada (o `link` falha), com per
 test('código 40: não iniciada: guarda da base, inspeção com candidato sem autorização, preparação reprovada; nada é criado nos dois primeiros', async () => {
   const sem = mkdtempSync(join(tmpdir(), 'r27m-'))
   try {
-    const g = await executeMeasurement({ base: sem, header: HEADER, ports: portas({ guardas: { ...guardasOk, fileSystemOf: async () => 'FAT32' } }), driverPath: DRIVER, engines: ['e1'], env: {}, injection: FAST })
+    const g = await medir({ base: sem, header: HEADER, ports: portas({ guardas: { ...guardasOk, fileSystemOf: async () => 'FAT32' } }), driverPath: DRIVER, engines: ['e1'], env: {}, injection: FAST })
     assert.deepEqual([g.codigoEfetivo, g.causa, g.semArquivos], [40, 'guarda-da-base', true])
     assert.deepEqual(readdirSync(sem), [])
     const cand = { listProcesses: async () => [{ pid: 4242, ppid: 1, name: 'x.exe', exe: 'x.exe', cmd: `x.exe --a ${sem}\\antiga\\perfis\\p1`, created: 5 }] }
-    const c = await executeMeasurement({ base: sem, header: HEADER, ports: portas({ inspecao: cand }), driverPath: DRIVER, engines: ['e1'], env: {}, injection: FAST })
+    const c = await medir({ base: sem, header: HEADER, ports: portas({ inspecao: cand }), driverPath: DRIVER, engines: ['e1'], env: {}, injection: FAST })
     assert.deepEqual([c.codigoEfetivo, c.causa, c.detalhe], [40, 'inspecao-previa', 'candidatos-sem-autorizacao'])
     assert.deepEqual(readdirSync(sem), [])
-    const falha = await executeMeasurement({ base: sem, header: HEADER, ports: portas({ inspecao: { listProcesses: async () => { throw new Error('consulta expirou') } } }), driverPath: DRIVER, engines: ['e1'], env: {}, injection: FAST })
+    const falha = await medir({ base: sem, header: HEADER, ports: portas({ inspecao: { listProcesses: async () => { throw new Error('consulta expirou') } } }), driverPath: DRIVER, engines: ['e1'], env: {}, injection: FAST })
     assert.equal(falha.codigoEfetivo, 40)
     assert.deepEqual(readdirSync(sem), [])
   } finally { rmSync(sem, { recursive: true, force: true }) }
@@ -139,11 +154,11 @@ test('código 40: não iniciada: guarda da base, inspeção com candidato sem au
 })
 
 test('código 40: a reinspeção imediatamente antes da primeira execução exige conjunto vazio', async () => {
-  let k = 0
+  let k = -1 // a primeira consulta é a do auxiliar `medir` (calcula a autorização de medição, Dec-197); a segunda é a inspeção inicial; a terceira, a reinspeção
   const base = mkdtempSync(join(tmpdir(), 'r27m-'))
   try {
     const i2 = { listProcesses: async () => (++k >= 2 ? [{ pid: 4242, ppid: 1, name: 'x.exe', exe: 'x.exe', cmd: `x.exe ${base}\\m\\perfis\\p`, created: 5 }] : []) }
-    const r = await executeMeasurement({ base, header: HEADER, ports: portas({ inspecao: i2 }), driverPath: DRIVER, engines: ['e1'], env: {}, injection: { runExec: async () => structuredClone(tpl.ok), makeExecution: dummyExec, makeCleanup: dummyCleanup } })
+    const r = await medir({ base, header: HEADER, ports: portas({ inspecao: i2 }), driverPath: DRIVER, engines: ['e1'], env: {}, injection: { runExec: async () => structuredClone(tpl.ok), makeExecution: dummyExec, makeCleanup: dummyCleanup } })
     assert.deepEqual([r.codigoEfetivo, r.estado, r.causa], [40, 'nao-iniciada', 'preparacao'])
     assert.ok(r.relatorio.apresentarAoIsrael.some((a) => String(a.detalhe).includes('reinspecao')))
   } finally { rmSync(base, { recursive: true, force: true }) }
@@ -192,7 +207,7 @@ test('a autorização que já consta do cabeçalho de outra medição não vale 
     await wr.append('cabecalho', { id: 'm-antiga', iniciadoEmMs: 1, autorizacao: { sha256: ins.sha256 } })
     await wr.close()
     const atual = await inspect({ base, ports: cand(base) })
-    const r = await executeMeasurement({ base, header: HEADER, ports: portas({ inspecao: cand(base) }), driverPath: DRIVER, engines: ['e1'], env: {}, autorizacao: { sha256: atual.sha256 }, injection: FAST })
+    const r = await medir({ base, header: HEADER, ports: portas({ inspecao: cand(base) }), driverPath: DRIVER, engines: ['e1'], env: {}, autorizacao: { sha256: atual.sha256 }, injection: FAST })
     assert.deepEqual([r.codigoEfetivo, r.causa], [40, 'inspecao-previa'])
     assert.equal(atual.sha256, ins.sha256, 'a autorização é válida para a inspeção atual')
     assert.equal(r.detalhe, 'autorizacao-ja-usada-por-outra-medicao')
@@ -202,11 +217,11 @@ test('a autorização que já consta do cabeçalho de outra medição não vale 
 test('código 40: plataforma que não é Windows e prefixo de perfil acima de 120 caracteres não iniciam e não criam nada', async () => {
   const sem = mkdtempSync(join(tmpdir(), 'r27m-'))
   try {
-    const p = await executeMeasurement({ base: sem, header: { ...HEADER, plataforma: 'linux' }, ports: portas(), driverPath: DRIVER, engines: ['e1'], env: {}, injection: FAST })
+    const p = await medir({ base: sem, header: { ...HEADER, plataforma: 'linux' }, ports: portas(), driverPath: DRIVER, engines: ['e1'], env: {}, injection: FAST })
     assert.deepEqual([p.codigoEfetivo, p.causa], [40, 'plataforma-nao-suportada'])
     const longa = join(sem, 'a'.repeat(60))
     mkdirSync(longa)
-    const q = await executeMeasurement({ base: longa, header: HEADER, ports: portas(), driverPath: DRIVER, engines: ['e1'], env: {}, injection: FAST })
+    const q = await medir({ base: longa, header: HEADER, ports: portas(), driverPath: DRIVER, engines: ['e1'], env: {}, injection: FAST })
     assert.deepEqual([q.codigoEfetivo, q.causa], [40, 'prefixo-do-perfil'])
     assert.deepEqual(readdirSync(longa), [])
   } finally { rmSync(sem, { recursive: true, force: true }) }
@@ -216,7 +231,7 @@ test('a inspeção exclui o lançador (pai do controlador): o processo dele, que
   const sem = mkdtempSync(join(tmpdir(), 'r27m-'))
   try {
     const cand = { listProcesses: async () => [{ pid: process.ppid, ppid: 1, name: 'node.exe', exe: 'node.exe', cmd: `node.exe lancador --base ${sem}`, created: 5 }] }
-    const r = await executeMeasurement({ base: sem, header: HEADER, ports: portas({ inspecao: cand }), driverPath: DRIVER, engines: ['e1'], env: {}, injection: FAST })
+    const r = await medir({ base: sem, header: HEADER, ports: portas({ inspecao: cand }), driverPath: DRIVER, engines: ['e1'], env: {}, injection: FAST })
     assert.notEqual(r.causa, 'inspecao-previa', JSON.stringify(r.detalhe))
   } finally { rmSync(sem, { recursive: true, force: true }) }
 })
@@ -224,9 +239,9 @@ test('a inspeção exclui o lançador (pai do controlador): o processo dele, que
 test('guardas: base sob pasta sincronizada ou sem espaço não inicia e não cria nada', async () => {
   const base = mkdtempSync(join(tmpdir(), 'r27m-'))
   try {
-    const a = await executeMeasurement({ base, header: HEADER, ports: portas({ guardas: { ...guardasOk, freeBytes: async () => 1024 } }), driverPath: DRIVER, engines: ['e1'], env: {}, injection: FAST })
+    const a = await medir({ base, header: HEADER, ports: portas({ guardas: { ...guardasOk, freeBytes: async () => 1024 } }), driverPath: DRIVER, engines: ['e1'], env: {}, injection: FAST })
     assert.deepEqual([a.codigoEfetivo, a.detalhe?.[0]?.requisito], [40, 'espaco-livre'])
-    const b = await executeMeasurement({ base, header: HEADER, ports: portas(), driverPath: DRIVER, engines: ['e1'], env: { OneDrive: dirname(base) }, injection: FAST })
+    const b = await medir({ base, header: HEADER, ports: portas(), driverPath: DRIVER, engines: ['e1'], env: { OneDrive: dirname(base) }, injection: FAST })
     assert.equal(b.detalhe?.[0]?.requisito, 'fora-de-pasta-sincronizada')
     assert.deepEqual(readdirSync(base), [])
   } finally { rmSync(base, { recursive: true, force: true }) }
@@ -280,7 +295,7 @@ const comCircular = () => { // a 2ª leitura da propriedade (a do relatório) é
 }
 const medirSemLancar = (header, injection) => {
   const base = mkdtempSync(join(tmpdir(), 'r27m-'))
-  return executeMeasurement({ base, header, ports: portas(), driverPath: DRIVER, engines: ['e1', 'e2', 'e3'], autorizacao: null, repoRoots: [], env: {}, injection })
+  return medir({ base, header, ports: portas(), driverPath: DRIVER, engines: ['e1', 'e2', 'e3'], autorizacao: null, repoRoots: [], env: {}, injection })
     .then((r) => ({ r, base, limpar: () => rmSync(base, { recursive: true, force: true }) }))
     .catch((e) => { rmSync(base, { recursive: true, force: true }); assert.fail(`a medição lançou exceção: ${String(e?.message).split('\n')[0]}`) })
 }
@@ -401,7 +416,7 @@ test('R27 final: exceção do próprio teste antes de qualquer criação (autori
   for (const [nome, ports] of [['inspecao-previa', portas({ cabecalhosDeOutrasMedicoes: async () => { throw new Error('cabecalhos quebrou') } })], ['guardas', portas({ guardas: { isDirectory: async () => { throw new Error('guardas quebrou') }, fileSystemOf: async () => 'NTFS', freeBytes: async () => 5 * 1024 ** 3 } })]]) {
     const base = mkdtempSync(join(tmpdir(), 'r27m-'))
     try {
-      const r = await executeMeasurement({ base, header: HEADER, ports, driverPath: DRIVER, engines: ['e1', 'e2', 'e3'], autorizacao: null, repoRoots: [], env: {}, injection: injBase() }).catch((e) => assert.fail(`a medição lançou exceção (${nome}): ${String(e?.message).split('\n')[0]}`))
+      const r = await medir({ base, header: HEADER, ports, driverPath: DRIVER, engines: ['e1', 'e2', 'e3'], autorizacao: null, repoRoots: [], env: {}, injection: injBase() }).catch((e) => assert.fail(`a medição lançou exceção (${nome}): ${String(e?.message).split('\n')[0]}`))
       assert.deepEqual([r.estado, r.codigoEfetivo, r.causa], ['nao-iniciada', 50, 'excecao-inesperada'], nome)
       assert.equal(r.falha?.fase, nome)
       assert.equal(readdirSync(base).length, 0, 'nada foi criado')

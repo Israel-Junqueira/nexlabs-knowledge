@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ENGINES, INSTALL_LIMIT_MS, INSTALL_EXIT_WAIT_MS, createInstaller, createVerifier, evaluateIb, runPreparation } from '../r27/preparacao.mjs'
+import { ENGINES, INSTALL_LIMIT_MS, INSTALL_EXIT_WAIT_MS, createInstaller, createVerifier, evaluateIb, resolvePlaywrightCli, runPreparation } from '../r27/preparacao.mjs'
 import { profilePaths } from '../r27/perfis.mjs'
 
 const R27 = join(dirname(fileURLToPath(import.meta.url)), '..', 'r27')
@@ -332,4 +332,23 @@ test('verificador: limpeza não confirmada na verificação dá "indeterminado" 
   } finally {
     rmSync(base, { recursive: true, force: true })
   }
+})
+
+test('resolvePlaywrightCli (etapa 9): resolve o cli.js REAL do Playwright do projeto, que o `exports` não exporta; sem o bin declarado, lança', async () => {
+  const { existsSync } = await import('node:fs')
+  const { basename } = await import('node:path')
+  await assert.doesNotReject(() => resolvePlaywrightCli(), 'o Playwright do projeto é resolvido')
+  const cli = await resolvePlaywrightCli()
+  assert.equal(basename(cli), 'cli.js')
+  assert.equal(existsSync(cli), true)
+  await assert.rejects(() => resolvePlaywrightCli('playwright-que-nao-existe/package.json'))
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const d = mkdtempSync(join(tmpdir(), 'r27p-'))
+  try {
+    mkdirSync(join(d, 'p'))
+    writeFileSync(join(d, 'p', 'package.json'), '{"name":"p"}')
+    await assert.rejects(() => resolvePlaywrightCli(join(d, 'p', 'package.json')), /bin "playwright"/)
+  } finally { rmSync(d, { recursive: true, force: true }) }
 })

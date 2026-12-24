@@ -8,7 +8,8 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { executeMeasurement } from '../r27/medicao.mjs'
 import { analyzeRecords, measurementState, defaultFs } from '../r27/persistencia.mjs'
-import { inspect } from '../r27/inspecao.mjs'
+import { inspect, measurementAuthorizationValue } from '../r27/inspecao.mjs'
+import { ENGINES } from '../r27/preparacao.mjs'
 import { decideExitCode } from '../r27/codigos.mjs'
 import { runExecution } from '../r27/execucao.mjs'
 import { Execution } from '../r27/controlador.mjs'
@@ -34,6 +35,7 @@ before(async () => {
 })
 test.after(() => rmSync(root, { recursive: true, force: true }))
 
+const COMMIT = 'a'.repeat(40)
 const guardasOk = { isDirectory: async () => true, fileSystemOf: async () => 'NTFS', freeBytes: async () => 5 * 1024 ** 3 }
 const OKI = { resultado: 'instalado', encerramentoConfirmado: true, codigo: 0 }
 const portas = (o = {}) => ({
@@ -41,17 +43,30 @@ const portas = (o = {}) => ({
   inspecao: { listProcesses: async () => [], pidAlive: async () => false },
   installer: { async install(m) { return { motor: m, ...OKI } } },
   verifier: { async verify(m) { return { motor: m, etapas: {}, pids: {}, perfil: null, resultado: 'sucesso', limpeza: 'confirmada' } } },
+  repositorio: async () => ({ commit: COMMIT, limpa: true, alteracoes: [] }), // Dec-197: o repositório conferido ao vivo
   ...o,
 })
 const dummyExec = () => ({ pid: null, finish: async () => {}, closeAndAccount: () => ({ descartes: { total: 0, byReason: {} }, tardias: 0, deOutraExecucao: 0, malformadas: 0, canal: 'ja-fechado', erroAoFechar: null }) })
 const dummyCleanup = () => ({ terminate: async () => ({ status: 'ok' }), captureIdentity: async () => ({}), registry: [], finalize: async () => ({ veredito: { situacao: 'confirmada', motivos: [] } }) })
 const FAST = { runExec: async () => structuredClone(tpl.ok), makeExecution: dummyExec, makeCleanup: dummyCleanup }
-const HEADER = { commit: 'abc', versaoDoTeste: 1, plataforma: 'win32', controlador: { pid: process.pid, criadoEm: 1 }, iniciadoEmMs: 1 }
+const HEADER = { commit: COMMIT, arvoreLimpa: true, versaoDoTeste: 1, plataforma: 'win32', controlador: { pid: process.pid, criadoEm: 1 }, iniciadoEmMs: 1 }
+
+/**
+ * Dec-197: toda medição exige a autorização de medição. Nos testes de integração ela é calculada com as MESMAS portas (a inspeção é só leitura) e passada
+ * ao `executeMeasurement`, para que o fluxo siga como antes; se o cálculo não for possível (guarda da base falha, por exemplo), vai um valor bem formado
+ * qualquer, para que a recusa testada continue sendo a de antes. Os testes da própria autorização (Dec-197) chamam `executeMeasurement` diretamente.
+ */
+async function medir(o) {
+  if (o.autorizacaoDeMedicao !== undefined) return executeMeasurement(o)
+  const insp = await inspect({ base: o.base, ports: o.ports.inspecao, excluidos: [process.pid, process.ppid, o.header.controlador?.pid].filter(Boolean), playwrightBrowsersDir: o.ports.playwrightBrowsersDir ?? null })
+  const v = insp.ok ? measurementAuthorizationValue({ base: o.base, commit: o.header.commit, arvoreLimpa: true, versaoDoTeste: o.header.versaoDoTeste, motores: o.engines ?? ENGINES, inspecaoSha256: insp.sha256, medicoesExistentes: (insp.medicoes ?? []).map((m) => m.id) }) : { ok: false }
+  return executeMeasurement({ ...o, injection: { ...o.injection, motoresConhecidos: o.engines ?? ENGINES }, autorizacaoDeMedicao: { sha256: v.ok ? v.sha256 : '0'.repeat(64) } })
+}
 
 async function rodar({ ports = portas(), injection = {}, engines = ['e1', 'e2', 'e3'], base: baseIn, autorizacao = null, real = false } = {}) {
   const base = baseIn ?? mkdtempSync(join(tmpdir(), 'r27m-'))
   const inj = real ? injection : { runExec: async () => structuredClone(tpl.ok), makeExecution: dummyExec, makeCleanup: dummyCleanup, ...injection }
-  const r = await executeMeasurement({ base, header: HEADER, ports, driverPath: DRIVER, engines, autorizacao, repoRoots: [], env: {}, injection: inj })
+  const r = await medir({ base, header: HEADER, ports, driverPath: DRIVER, engines, autorizacao, repoRoots: [], env: {}, injection: inj })
   return { r, base, limpar: () => rmSync(base, { recursive: true, force: true }) }
 }
 

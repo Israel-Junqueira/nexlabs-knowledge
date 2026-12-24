@@ -1,12 +1,13 @@
 // 5.1b, etapa 8c, bloco (g): inspeção SÓ LEITURA, com dublê da porta de processos (a inspeção real é da etapa 9).
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { CATEGORIAS, categorizeProcesses, perfilComEstado, incoerencias, perfisParaApresentar, checkAuthorization, checkReinspection, inspect, inspectionSha256, readMeasurements } from '../r27/inspecao.mjs'
 import { createWriter } from '../r27/persistencia.mjs'
-import { parseArgs, realInspectionPorts, runInspectMode } from '../r27/entrada.mjs'
+import { buildRunConfig, inspectionArgs, listProcessesReal, parseArgs, pidAliveReal, readCommit, runInspectMode } from '../r27/entrada.mjs'
 
 async function medicaoAnterior(base, id, { perfil, controlador = null, manifesto = false } = {}) {
   const dir = join(base, id)
@@ -93,8 +94,85 @@ test('falha ou expiração da própria inspeção impede o início (Dec-153); di
     assert.equal(l.ok, false)
     const x = await inspect({ base: join(base, 'nao-existe'), ports: { listProcesses: async () => [] } })
     assert.deepEqual([x.ok, x.motivo], [false, 'diretorio-base-ilegivel'])
-    assert.equal((await inspect({ base, ports: realInspectionPorts })).ok, false, 'a porta real não existe na 8c: a inspeção falha e impede o início')
   })
+})
+
+const consultaOk = (processos, extra = {}) => async () => ({ status: 'exit', code: 0, stdout: JSON.stringify({ versao: 1, completo: true, consultaPid: 99, processos, ...extra }) })
+const P = (o) => ({ pid: 1, ppid: 0, name: 'a.exe', exe: 'C:\\a.exe', cmd: 'a.exe', created: 5, ...o })
+
+test('porta real (etapa 9), com a consulta injetada: devolve os campos que a inspeção usa, sem o processo da própria consulta, e falha fechada em qualquer saída não íntegra', async () => {
+  const l = await listProcessesReal({ run: consultaOk([P({ pid: 7, exe: null, cmd: null, created: null }), P({ pid: 99, name: 'powershell.exe' }), P({ pid: 8 })]) })
+  assert.deepEqual(l.map((p) => p.pid), [7, 8], 'o PID da própria consulta é excluído')
+  assert.deepEqual(Object.keys(l[0]).sort(), ['cmd', 'created', 'exe', 'name', 'pid', 'ppid'])
+  assert.deepEqual([l[0].exe, l[0].cmd, l[0].created], [null, null, null], 'campos ausentes viram null, nunca texto inventado')
+  const valido = JSON.stringify({ versao: 1, completo: true, consultaPid: 99, processos: [P()] })
+  for (const [run, padrao] of [
+    [async () => ({ status: 'timeout', code: null, stdout: valido }), /sem saída íntegra: timeout/],
+    [async () => ({ status: 'exit', code: 2, stdout: valido }), /sem saída íntegra: exit, código 2/],
+    [async () => ({ status: 'exit', code: 0, stdout: 'não é json' }), /inválida: json-invalido/],
+    [consultaOk([P()], { completo: false }), /inválida: incompleto/],
+    [consultaOk([]), /inválida: processos-invalidos/],
+  ]) {
+    await assert.rejects(() => listProcessesReal({ run }), padrao, 'consulta sem saída íntegra e completa lança: a inspeção falha e impede o início (Dec-153)')
+  }
+  const args = inspectionArgs()
+  assert.deepEqual(args.slice(0, 4), ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand'])
+  const script = Buffer.from(args[4], 'base64').toString('utf16le')
+  assert.match(script, /Get-CimInstance Win32_Process/)
+  assert.match(script, /ExecutablePath/)
+  assert.doesNotMatch(script, /Stop-Process|taskkill|Remove-|Set-|New-Item|Out-File/, 'a consulta é só de leitura')
+})
+
+test('pidAlive real: o PID precisa existir com a MESMA hora de criação do cabeçalho; sem a hora, não se afirma', async () => {
+  const list = async () => [P({ pid: 10, created: 1000 })]
+  assert.equal(await pidAliveReal({ pid: 10, criadoEm: 1000 }, list), true)
+  assert.equal(await pidAliveReal({ pid: 10, criadoEm: 999 }, list), false, 'PID reaproveitado')
+  assert.equal(await pidAliveReal({ pid: 11, criadoEm: 1000 }, list), false)
+  assert.equal(await pidAliveReal({ pid: 10, criadoEm: null }, list), false)
+  assert.equal(await pidAliveReal(undefined, list), false)
+})
+
+test('configuração da entrada (etapa 9), sem executar nada da medição: cabeçalho com commit e hora de criação, portas reais, id novo, raízes proibidas e autorização', async () => {
+  const args = parseArgs(['--base', 'C:\\base', '--motores', 'chromium,webkit', '--autorizacao-sha256', 'ab'.repeat(32), '--raizes-proibidas', 'C:\\backup'])
+  const cfg = await buildRunConfig(args, 1234, {
+    list: async () => [P({ pid: 5, created: 1 }), P({ pid: 4321, created: 777 })],
+    repo: () => ({ commit: 'c'.repeat(40), limpa: true, alteracoes: [] }),
+    readDir: async () => ['m20261223T000000Z-aaaaaa'],
+    cliPath: async () => 'C:\\cli.js',
+    pid: 4321,
+    now: () => new Date('2026-12-23T00:00:00Z'),
+  })
+  assert.equal(cfg.base, 'C:\\base')
+  assert.deepEqual([cfg.header.commit, cfg.header.controlador, cfg.header.iniciadoEmMs, cfg.header.plataforma], ['c'.repeat(40), { pid: 4321, criadoEm: 777 }, 1234, process.platform])
+  assert.match(cfg.ports.id, /^m20261223T000000Z-[0-9a-f]{6}$/)
+  assert.notEqual(cfg.ports.id, 'm20261223T000000Z-aaaaaa', 'o identificador não repete um existente')
+  assert.equal(typeof cfg.ports.installer.install, 'function')
+  assert.equal(typeof cfg.ports.verifier.verify, 'function')
+  assert.equal(typeof cfg.ports.inspecao.listProcesses, 'function')
+  assert.equal(typeof cfg.ports.guardas.freeBytes === 'function' || typeof cfg.ports.guardas === 'object', true)
+  assert.ok(cfg.repoRoots.length === 2 && cfg.repoRoots[1] === 'C:\\backup' && cfg.repoRoots[0].toLowerCase() === fileURLToPath(new URL('../../..', import.meta.url)).replace(/[\\/]$/, '').toLowerCase(), JSON.stringify(cfg.repoRoots))
+  assert.equal(cfg.ports.playwrightBrowsersDir, process.env.PLAYWRIGHT_BROWSERS_PATH ?? `${process.env.LOCALAPPDATA ?? ''}\\ms-playwright`, 'a inspeção sabe onde ficam os navegadores do Playwright (processo "não verificável")')
+  assert.deepEqual(cfg.engines, ['chromium', 'webkit'])
+  assert.deepEqual(cfg.autorizacao, { sha256: 'ab'.repeat(32) })
+  assert.match(cfg.driverPath, /driver-playwright\.mjs$/)
+  // sem a hora de criação conhecida, o cabeçalho a deixa nula (e não inventa); sem o diretório legível, o id é gerado do mesmo jeito
+  const sem = await buildRunConfig(parseArgs(['--base', 'C:\\base']), 1, { list: async () => { throw new Error('x') }, repo: () => ({ commit: null, commitErro: 'x', limpa: null, alteracoes: [] }), readDir: async () => { throw new Error('y') }, cliPath: async () => 'C:\\cli.js' })
+  assert.equal(sem.header.controlador.criadoEm, null)
+  assert.equal(sem.header.commit, null)
+  assert.equal(sem.header.arvoreLimpa, false, 'sem verificação não se presume árvore limpa')
+  assert.equal(sem.autorizacao, null)
+  assert.equal(sem.engines, undefined)
+})
+
+test('commit do cabeçalho: lê o HEAD; sem leitura, devolve null com o motivo e nunca lança; --raizes-proibidas entra nos argumentos', () => {
+  const ok = readCommit('.', () => ({ status: 0, stdout: `${'a'.repeat(40)}\n` }))
+  assert.deepEqual(ok, { commit: 'a'.repeat(40) })
+  assert.equal(readCommit('.', () => ({ status: 128, stdout: '' })).commit, null)
+  assert.match(readCommit('.', () => ({ status: 128, stdout: '' })).commitErro, /status 128/)
+  assert.equal(readCommit('.', () => { throw new Error('sem git') }).commit, null)
+  assert.match(readCommit('.', () => ({ status: 0, stdout: 'não é hash' })).commitErro, /status 0/)
+  assert.deepEqual(parseArgs(['--base', 'C:\\b', '--raizes-proibidas', 'C:\\x;D:\\y']).raizes, ['C:\\x', 'D:\\y'])
+  assert.deepEqual(parseArgs(['--base', 'C:\\b']).raizes, [])
 })
 
 test('autorização: sem candidatos dispensa; com candidatos exige o SHA-256 igual, de uso único; a reinspeção exige conjunto vazio', async () => {
@@ -118,7 +196,7 @@ test('autorização: sem candidatos dispensa; com candidatos exige o SHA-256 igu
 test('modo `inspecionar` com dublê imprime e não cria arquivos; a entrada exige o diretório-base e recusa argumentos desconhecidos', async () => {
   await com(async (base) => {
     let saida = ''
-    const r = await runInspectMode({ base, ports: { listProcesses: async () => [] }, out: (s) => (saida += s) })
+    const r = await runInspectMode({ base, ports: { listProcesses: async () => [] }, out: (s) => (saida += s), repo: () => ({ commit: 'c'.repeat(40), limpa: true, alteracoes: [] }) })
     assert.equal(r.ok, true)
     assert.equal(JSON.parse(saida).modo, 'inspecionar')
     assert.deepEqual(readdirSync(base), [])

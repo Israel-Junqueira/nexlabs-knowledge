@@ -200,18 +200,20 @@ test('envio único do código e espera do ack em T1: ack conferido → 0; sem ac
   assert.equal(e2.saida, 97)
 })
 
-test('lançador + entrada REAIS: sem a inspeção real (etapa 9) a medição nunca começa: código 40, nada é criado, e o `ack` é conferido', async () => {
-  const { readdirSync, mkdtempSync: mk } = await import('node:fs')
-  const base = mk(join(tmpdir(), 'r27e-'))
+test('lançador + entrada REAIS: com um diretório-base que não passa nas guardas a medição não começa: código 40, nada é criado, e o `ack` é conferido', async () => {
+  // ATENÇÃO (etapa 9): a porta real de inspeção existe; com uma base válida a entrada INICIARIA a medição oficial. Por isso a base é INEXISTENTE.
+  const { existsSync, mkdtempSync: mk } = await import('node:fs')
+  const pai = mk(join(tmpdir(), 'r27e-'))
+  const base = join(pai, 'nao-existe')
   try {
     const err = sink()
     const entrada = new URL('../r27/entrada.mjs', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
     const r = await runLauncher({ controllerPath: entrada, args: ['--base', base], stderr: err, t2Ms: 8000 })
     assert.equal(r.codigo, 40, err.txt)
     assert.match(err.txt, /RESULTADO_OFICIAL codigo=40 ack=emitido recebimento=confirmado/)
-    assert.deepEqual(readdirSync(base), [])
+    assert.equal(existsSync(base), false, 'nada é criado')
     const sem = sink()
     const r2 = await runLauncher({ controllerPath: entrada, args: [], stderr: sem })
     assert.equal(r2.codigo, 1, 'falha do próprio bootstrap: BOOTSTRAP_FALHA, sem código informado')
-  } finally { rmSync(base, { recursive: true, force: true }) }
+  } finally { rmSync(pai, { recursive: true, force: true }) }
 })

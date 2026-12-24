@@ -12,25 +12,49 @@ import { finalizeReport } from './arquivo-relatorio.mjs'
 import { decideExitCode } from './codigos.mjs'
 import { classifyWriteFailure, errorToData } from './persistencia.mjs'
 import { checkBase, generateIdentifier, realPorts } from './guardas.mjs'
-import { inspect, checkAuthorization, checkReinspection } from './inspecao.mjs'
-import { runPreparation } from './preparacao.mjs'
+import { inspect, canonicalEngineList, checkAuthorization, checkReinspection, checkMeasurementAuthorization, isMeasurementAuthorizationFormat, measurementAuthorizationValue } from './inspecao.mjs'
+import { ENGINES, runPreparation } from './preparacao.mjs'
 import { profilePaths } from './perfis.mjs'
 
 export const MEDICAO_VERSAO = 1
 
 /**
+ * Dec-197: o retorno da porta `repositorio` normalizado. Objeto (não nulo, não arranjo): usado como veio, mesmo incompleto (a conferência o recusa pelos campos).
+ * `null`, `undefined` ou qualquer outro tipo: repositório NÃO VERIFICÁVEL (`null`). A exceção lançada pela porta NÃO é tratada aqui: cada ponto de conferência
+ * mantém a sua classificação (antes de criar: erro do próprio teste, 50; imediatamente antes da primeira execução: recusa "não iniciada", 40).
+ */
+async function lerRepositorio(ports) {
+  if (typeof ports.repositorio !== 'function') return null
+  const r = await ports.repositorio()
+  return r !== null && typeof r === 'object' && !Array.isArray(r) ? r : null
+}
+
+/**
  * @param {object} o
  * @param {string} o.base @param {object} o.header `{ commit, versaoDoTeste, plataforma, controlador: {pid, criadoEm}, iniciadoEmMs }`
  * @param {object} o.ports `{ guardas, inspecao: { listProcesses, pidAlive }, installer, verifier, fsp?, ntfsCheck?, now? }`
- * @param {string} o.driverPath @param {string[]} [o.engines] @param {{sha256: string}|null} [o.autorizacao]
+ * @param {string} o.driverPath @param {string[]} [o.engines] @param {{sha256: string}|null} [o.autorizacao] a autorização dos PROCESSOS (Dec-194 (10))
+ * @param {{sha256: string}|null} [o.autorizacaoDeMedicao] a autorização da MEDIÇÃO (Dec-197): exigida SEMPRE; `ports.repositorio` devolve `{ commit, limpa, alteracoes }` ao vivo
  * @param {object} [o.injection] ganchos de teste: `runExec`, `makeCleanup`, `makeExecution`, `removeFn`, `createProfileFn`, `limits`, `cleanupLimits`, `finalizeOptions`, `writerFs`
  */
-export async function executeMeasurement({ base, header, ports, driverPath, engines, autorizacao = null, repoRoots = [], env = process.env, minFreeBytes, injection = {}, workerPath }) {
+export async function executeMeasurement({ base, header, ports, driverPath, engines, autorizacao = null, autorizacaoDeMedicao = null, repoRoots = [], env = process.env, minFreeBytes, injection = {}, workerPath }) {
   const stderr = []
   const nao = (causa, detalhe, extra = {}) => ({ codigoEfetivo: decideExitCode({ erroDoTeste: extra.erroDoTeste === true || extra.classificacao?.classe === 'E', naoIniciada: true, relatorio: 'nao-tentado', persistenciaConfirmada: false, completa: false }).codigoEfetivo, estado: 'nao-iniciada', causa, detalhe, semArquivos: true, ...extra })
 
   // 0. plataforma (Dec-189 (1)): só Windows; nada é criado
   if (header.plataforma !== 'win32') return nao('plataforma-nao-suportada', String(header.plataforma))
+
+  // 0b. Dec-197 (6): a autorização de MEDIÇÃO é exigida sempre, antes de qualquer operação no sistema de arquivos (presença e formato); a igualdade vem depois da reinspeção
+  const fornecidaDeMedicao = autorizacaoDeMedicao?.sha256 ?? null
+  if (fornecidaDeMedicao === null || fornecidaDeMedicao === '') return nao('sem-autorizacao-de-medicao', 'toda medição exige a autorização expressa do Israel (Dec-197)')
+  if (!isMeasurementAuthorizationFormat(fornecidaDeMedicao)) return nao('autorizacao-de-medicao-malformada', 'o valor deve ter 64 hexadecimais minúsculos (Dec-197)')
+
+  // 0c. Dec-197 (3): a lista de motores é canonicalizada UMA vez, sem E/S, e é ESSA lista que a autorização vincula, que a preparação prepara e verifica, e que a
+  // execução, o cabeçalho e o manifesto usam. Lista ausente (padrão: ENGINES), vazia ou com nome inválido ou desconhecido: "não iniciada" (40), sem arquivos.
+  // `injection.motoresConhecidos` (gancho de teste, nunca informado pela entrada) permite nomes de motores falsos.
+  const listaDeMotores = canonicalEngineList(engines ?? ENGINES, injection.motoresConhecidos ?? ENGINES)
+  if (!listaDeMotores.ok) return nao('motores-invalidos', listaDeMotores.motivo)
+  const motoresCanonicos = listaDeMotores.motores
 
   // 1. guardas (Dec-194 (1), Dec-195 (1)): sem criar nada
   // Uma exceção inesperada do código do teste ANTES de qualquer criação (guardas, inspeção, autorização) é erro do próprio teste (50), "não iniciada",
@@ -56,6 +80,22 @@ export async function executeMeasurement({ base, header, ports, driverPath, engi
     return antes('inspecao-previa', e)
   }
   if (!aut.ok) return nao('inspecao-previa', aut.motivo, { inspecaoSha256: insp.sha256 ?? null })
+
+  // 2b. Dec-197 (6): o ÚNICO ponto de igualdade, depois da reinspeção e antes da criação de qualquer arquivo. O repositório é conferido AO VIVO (commit legível e
+  // árvore limpa, com alterações staged, unstaged e não rastreadas) e deve ser o mesmo commit do cabeçalho; sem a porta, não há como verificar e a medição não começa.
+  let repo, esperadoDeMedicao, autMedicao
+  try {
+    repo = await lerRepositorio(ports)
+    const repoOk = repo !== null && repo.limpa === true && typeof repo.commit === 'string' && repo.commit === header.commit
+    esperadoDeMedicao = repoOk
+      ? measurementAuthorizationValue({ base, commit: repo.commit, arvoreLimpa: true, versaoDoTeste: header.versaoDoTeste, motores: motoresCanonicos, inspecaoSha256: insp.sha256, medicoesExistentes: (insp.medicoes ?? []).map((m) => m.id) })
+      : { ok: false, motivo: repo === null ? 'repositorio-nao-verificavel' : repo.limpa !== true ? 'arvore-de-trabalho-nao-limpa' : 'commit-diferente-do-cabecalho' }
+    const outrasDeMedicao = ports.cabecalhosDeOutrasMedicoes ? await ports.cabecalhosDeOutrasMedicoes() : (insp.medicoes ?? []).map((m) => ({ autorizacaoDeMedicao: m.autorizacaoDeMedicaoDoCabecalho ?? null, id: m.id }))
+    autMedicao = checkMeasurementAuthorization({ esperado: esperadoDeMedicao, fornecido: autorizacaoDeMedicao, outras: outrasDeMedicao })
+  } catch (e) {
+    return antes('autorizacao-de-medicao', e)
+  }
+  if (!autMedicao.ok) return nao('autorizacao-de-medicao', autMedicao.motivo, { inspecaoSha256: insp.sha256 ?? null })
 
   // 3. identificador sem repetição (V4) e criação única do diretório e do arquivo (V3)
   let existentes = new Set()
@@ -86,16 +126,20 @@ export async function executeMeasurement({ base, header, ports, driverPath, engi
   const writer = createWriter({ path: join(dir, 'registros.jsonl'), ...(injection.writerFs ? { fsApi: injection.writerFs } : {}) })
 
   // 4. a medição (cabeçalho, preparação, reinspeção imediatamente antes da primeira execução, execuções, manifesto)
-  const cabecalho = { ...header, autorizacao: autorizacao ? { sha256: autorizacao.sha256 } : null, inspecaoSha256: insp.sha256 }
+  const cabecalho = { ...header, autorizacao: autorizacao ? { sha256: autorizacao.sha256 } : null, autorizacaoDeMedicao: { sha256: fornecidaDeMedicao }, arvoreLimpa: true, inspecaoSha256: insp.sha256 }
   const prepare = async () => {
-    const p = await runPreparation({ installer: ports.installer, verifier: ports.verifier, writer })
+    const p = await runPreparation({ engines: motoresCanonicos, installer: ports.installer, verifier: ports.verifier, writer })
     if (p.status !== 'aprovada') return p
     const re = await inspect({ base, ports: ports.inspecao, excluidos: exclusoes, playwrightBrowsersDir: ports.playwrightBrowsersDir ?? null })
     const rr = checkReinspection(re)
     if (!rr.ok) return { ...p, status: 'reprovada', causa: 'preparacao', reinspecao: rr, apresentarAoIsrael: [...(p.apresentarAoIsrael ?? []), `reinspecao:${rr.motivo}`] }
+    // Dec-197 (1.1 do Israel): o commit e a árvore limpa são conferidos de novo imediatamente antes da primeira execução; a mudança interrompe como "não iniciada"
+    let r2
+    try { r2 = await lerRepositorio(ports) } catch { r2 = null }
+    if (!(r2 !== null && r2.limpa === true && r2.commit === header.commit)) return { ...p, status: 'reprovada', causa: 'preparacao', repositorio: r2 ?? null, apresentarAoIsrael: [...(p.apresentarAoIsrael ?? []), 'repositorio:alterado-depois-da-autorizacao'] }
     return p
   }
-  const resultado = await runMeasurement({ base, id, writer, fsp: ports.fsp ?? (await import('node:fs/promises')), header: cabecalho, prepare, driverPath, workerPath, engines, ...(injection.runExec ? { runExec: injection.runExec } : {}), ...(injection.makeCleanup ? { makeCleanup: injection.makeCleanup } : {}), ...(injection.makeExecution ? { makeExecution: injection.makeExecution } : {}), ...(injection.removeFn ? { removeFn: injection.removeFn } : {}), ...(injection.createProfileFn ? { createProfileFn: injection.createProfileFn } : {}), ...(injection.limits ? { limits: injection.limits } : {}), ...(injection.cleanupLimits ? { cleanupLimits: injection.cleanupLimits } : {}) })
+  const resultado = await runMeasurement({ base, id, writer, fsp: ports.fsp ?? (await import('node:fs/promises')), header: cabecalho, prepare, driverPath, workerPath, engines: motoresCanonicos, ...(injection.runExec ? { runExec: injection.runExec } : {}), ...(injection.makeCleanup ? { makeCleanup: injection.makeCleanup } : {}), ...(injection.makeExecution ? { makeExecution: injection.makeExecution } : {}), ...(injection.removeFn ? { removeFn: injection.removeFn } : {}), ...(injection.createProfileFn ? { createProfileFn: injection.createProfileFn } : {}), ...(injection.limits ? { limits: injection.limits } : {}), ...(injection.cleanupLimits ? { cleanupLimits: injection.cleanupLimits } : {}) })
 
   const excecoes = []
   // Dec-194 (6m), Anexo A passo 17: as ocorrências posteriores ao fechamento dos arquivos de registros vão ao resumo do `stderr`

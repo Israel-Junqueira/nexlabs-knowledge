@@ -161,7 +161,7 @@ export async function inspect({ base, ports, fsp = fsPromises, excluidos = [], p
   return {
     ok: true,
     versao: INSPECAO_VERSAO,
-    medicoes: lida.medicoes.map((m) => ({ id: m.id, autorizacaoDoCabecalho: m.cabecalho?.autorizacao ?? null, estado: m.estado, linhas: m.linhas ?? null, temporariosDeRelatorio: m.temporariosDeRelatorio, relatorios: m.relatorios, perfisRegistrados: m.perfisRegistrados.length, perfisNoDisco: m.perfisNoDisco ?? [], incoerenciasDePerfil: m.incoerenciasDePerfil ?? [], erro: m.erro })),
+    medicoes: lida.medicoes.map((m) => ({ id: m.id, autorizacaoDoCabecalho: m.cabecalho?.autorizacao ?? null, autorizacaoDeMedicaoDoCabecalho: m.cabecalho?.autorizacaoDeMedicao ?? null, estado: m.estado, linhas: m.linhas ?? null, temporariosDeRelatorio: m.temporariosDeRelatorio, relatorios: m.relatorios, perfisRegistrados: m.perfisRegistrados.length, perfisNoDisco: m.perfisNoDisco ?? [], incoerenciasDePerfil: m.incoerenciasDePerfil ?? [], erro: m.erro })),
     candidatos,
     apresentarAoIsrael: perfisParaApresentar(lida.medicoes),
     sha256: inspectionSha256(candidatos),
@@ -182,6 +182,68 @@ export function checkAuthorization({ atual, autorizacao = null, cabecalhosDeOutr
   if (!autorizacao || typeof autorizacao.sha256 !== 'string') return { ok: false, motivo: 'candidatos-sem-autorizacao' }
   if (autorizacao.sha256 !== atual.sha256) return { ok: false, motivo: 'divergencia-entre-a-inspecao-autorizada-e-a-atual' }
   if (cabecalhosDeOutrasMedicoes.some((c) => c?.autorizacao?.sha256 === autorizacao.sha256)) return { ok: false, motivo: 'autorizacao-ja-usada-por-outra-medicao' }
+  return { ok: true, motivo: 'autorizada' }
+}
+
+/**
+ * Dec-197: a AUTORIZAÇÃO DE MEDIÇÃO. Distinta da autorização de processos (Dec-194 (10)); vale para uma única medição e está vinculada à configuração
+ * concreta. O valor é o SHA-256 (hexadecimal minúsculo, 64 caracteres) do UTF-8 da forma canônica (`canonical`: chaves ordenadas, sem espaços) do objeto
+ * `{ arvoreLimpa: true, base, commit, inspecaoSha256, medicoesExistentes, motores, tipo: 'autorizacao-de-medicao', versao: 1, versaoDoTeste }`:
+ *  - `base`: `normalizePath` (caminho resolvido, `/` vira `\\`, minúsculas, sem barra final, exceto a raiz da unidade);
+ *  - `motores`: conjunto sem repetição, ordenado pela ordem padrão de unidades de código UTF-16 (`Array.prototype.sort()` sem comparador);
+ *  - `medicoesExistentes`: os identificadores das medições já presentes na base, sem repetição, na mesma ordem;
+ *  - `commit`: 40 hexadecimais minúsculos; `arvoreLimpa`: só `true` é aceito; `inspecaoSha256`: 64 hexadecimais minúsculos;
+ *  - `versaoDoTeste`: inteiro ou texto não vazio.
+ * Campo ausente, de tipo errado ou fora do formato NÃO é substituído por padrão: o valor não é calculado (`ok: false`, `motivo`). Controle operacional de
+ * confirmação humana, não garantia criptográfica contra quem tem acesso ao ambiente.
+ */
+export const MEDICAO_AUTORIZACAO_VERSAO = 1
+const HEX40 = /^[0-9a-f]{40}$/
+const HEX64 = /^[0-9a-f]{64}$/
+export const isMeasurementAuthorizationFormat = (v) => typeof v === 'string' && HEX64.test(v)
+const unicosOrdenados = (v) => [...new Set(v)].sort()
+/**
+ * Dec-197 (3): a ÚNICA canonicalização da lista de motores. Os MESMOS motores canônicos são os da autorização, da preparação, da execução, do
+ * cabeçalho e do manifesto. Função pura: a lista informada deve ser um arranjo não vazio de textos não vazios; repetidos são eliminados; a ordem é a
+ * ordem padrão de unidades de código UTF-16 (`sort()` sem comparador), que para os motores reais coincide com a ordem padrão (chromium, firefox, webkit).
+ * Com `conhecidos` (arranjo), um nome fora dele é recusado: motor desconhecido nunca é preparado nem executado. Sem `conhecidos`, só a estrutura é conferida.
+ * Nunca lança e não altera a lista recebida.
+ * @returns {{ ok: true, motores: string[] } | { ok: false, motivo: string }}
+ */
+export function canonicalEngineList(lista, conhecidos = null) {
+  if (!Array.isArray(lista) || lista.length === 0) return { ok: false, motivo: 'lista-ausente-ou-vazia' }
+  for (const m of lista) if (typeof m !== 'string' || m === '') return { ok: false, motivo: 'nome-de-motor-invalido' }
+  if (conhecidos !== null) {
+    const desconhecido = lista.find((m) => !conhecidos.includes(m))
+    if (desconhecido !== undefined) return { ok: false, motivo: `motor-desconhecido:${desconhecido}` }
+  }
+  return { ok: true, motores: unicosOrdenados(lista) }
+}
+export function measurementAuthorizationValue({ base, commit, arvoreLimpa, versaoDoTeste, motores, inspecaoSha256, medicoesExistentes } = {}) {
+  const invalida = (campo) => ({ ok: false, motivo: `configuracao-invalida:${campo}` })
+  if (typeof base !== 'string' || base === '') return invalida('base')
+  if (typeof commit !== 'string' || !HEX40.test(commit)) return invalida('commit')
+  if (arvoreLimpa !== true) return invalida('arvoreLimpa')
+  if (!(Number.isInteger(versaoDoTeste) || (typeof versaoDoTeste === 'string' && versaoDoTeste !== ''))) return invalida('versaoDoTeste')
+  const listaDeMotores = canonicalEngineList(motores)
+  if (!listaDeMotores.ok) return invalida('motores')
+  if (typeof inspecaoSha256 !== 'string' || !HEX64.test(inspecaoSha256)) return invalida('inspecaoSha256')
+  if (!Array.isArray(medicoesExistentes) || !medicoesExistentes.every((x) => typeof x === 'string' && x !== '')) return invalida('medicoesExistentes')
+  const configuracao = { arvoreLimpa: true, base: normalizePath(base), commit, inspecaoSha256, medicoesExistentes: unicosOrdenados(medicoesExistentes), motores: listaDeMotores.motores, tipo: 'autorizacao-de-medicao', versao: MEDICAO_AUTORIZACAO_VERSAO, versaoDoTeste }
+  return { ok: true, configuracao, sha256: sha256Hex(Buffer.from(canonical(configuracao), 'utf8')) }
+}
+
+/**
+ * Dec-197 (6): confere o valor fornecido (`{ sha256 }` ou o texto) com o esperado e o uso único (`outras`: cabeçalhos de outras medições com
+ * `autorizacaoDeMedicao`). Ausente, malformada, divergente ou já usada: recusa, sem exceção.
+ */
+export function checkMeasurementAuthorization({ esperado, fornecido = null, outras = [] }) {
+  const f = typeof fornecido === 'string' ? fornecido : fornecido?.sha256
+  if (f === null || f === undefined || f === '') return { ok: false, motivo: 'sem-autorizacao-de-medicao' }
+  if (!isMeasurementAuthorizationFormat(f)) return { ok: false, motivo: 'autorizacao-de-medicao-malformada' }
+  if (!esperado?.ok) return { ok: false, motivo: `autorizacao-de-medicao-indisponivel:${esperado?.motivo ?? 'sem-configuracao'}` }
+  if (outras.some((c) => (c?.autorizacaoDeMedicao?.sha256 ?? c?.autorizacaoDeMedicao) === f)) return { ok: false, motivo: 'autorizacao-de-medicao-ja-usada' }
+  if (f !== esperado.sha256) return { ok: false, motivo: 'autorizacao-de-medicao-divergente' }
   return { ok: true, motivo: 'autorizada' }
 }
 

@@ -95,10 +95,20 @@ export function createInstaller({ cliPath, nodePath = process.execPath, limitMs 
   }
 }
 
-/** O caminho do `cli.js` do Playwright do projeto (sem `npx`). Lança se o Playwright não puder ser resolvido. */
-export async function resolvePlaywrightCli(specifier = 'playwright/cli.js') {
+/**
+ * O caminho do `cli.js` do Playwright do projeto (sem `npx`). Lança se o Playwright não puder ser resolvido.
+ * Etapa 9: o `package.json` do Playwright 1.63.0 NÃO exporta `./cli.js` (`exports`), então `resolve('playwright/cli.js')` lança
+ * `ERR_PACKAGE_PATH_NOT_EXPORTED`; resolve-se o `./package.json` (exportado) e o arquivo do `bin` declarado por ele.
+ */
+export async function resolvePlaywrightCli(specifier = 'playwright/package.json') {
   const { createRequire } = await import('node:module')
-  return createRequire(import.meta.url).resolve(specifier)
+  const { readFileSync } = await import('node:fs')
+  const { dirname, join } = await import('node:path')
+  const pkgPath = createRequire(import.meta.url).resolve(specifier)
+  const bin = JSON.parse(readFileSync(pkgPath, 'utf8')).bin
+  const rel = typeof bin === 'string' ? bin : bin?.playwright
+  if (typeof rel !== 'string') throw new Error('playwright: o package.json não declara o bin "playwright"')
+  return join(dirname(pkgPath), rel)
 }
 
 // ------------------------------------------------------------------------------------------------ verificação de um motor (Anexo C)
