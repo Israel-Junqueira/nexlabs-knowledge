@@ -217,3 +217,32 @@ test('lançador + entrada REAIS: com um diretório-base que não passa nas guard
     assert.equal(r2.codigo, 1, 'falha do próprio bootstrap: BOOTSTRAP_FALHA, sem código informado')
   } finally { rmSync(pai, { recursive: true, force: true }) }
 })
+
+test('lançador + entrada REAIS (S1): as ocorrências posteriores devolvidas pela medição vão ao `stderr` do processo da entrada, e o código é o da medição', async () => {
+  // A medição oficial NÃO é iniciada: a entrada real roda numa cópia temporária de `r27` (em `tests/output/`, não versionado) cujo `medicao.mjs` é um dublê
+  // que só devolve o código e as ocorrências. A base é um diretório temporário vazio (a entrada só o lê; nada é criado nele).
+  const { cpSync, mkdirSync, mkdtempSync: mk, readdirSync } = await import('node:fs')
+  const raiz = new URL('../../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+  mkdirSync(join(raiz, 'tests/output'), { recursive: true })
+  const copia = mk(join(raiz, 'tests/output/r27-entrada-dubles-'))
+  const base = mk(join(tmpdir(), 'r27e-base-'))
+  try {
+    cpSync(new URL('../r27/', import.meta.url), copia, { recursive: true })
+    const ocorrencia = 'OCORRENCIA_POSTERIOR {"origem":"fechamento-do-arquivo-de-registros","detalhe":"EIO: close"}\n'
+    writeFileSync(join(copia, 'medicao.mjs'), `export async function executeMeasurement() { return { codigoEfetivo: 0, stderr: [${JSON.stringify(ocorrencia)}] } }\n`)
+    // o stderr do controlador é herdado pelo lançador; aqui é capturado por um `spawnFn` que só troca esse descritor por um pipe
+    const { spawn } = await import('node:child_process')
+    let doControlador = ''
+    const spawnFn = (n, a, o) => { const c = spawn(n, a, { ...o, stdio: ['inherit', 'inherit', 'pipe', 'ipc'] }); c.stderr.on('data', (d) => { doControlador += d.toString('utf8') }); return c }
+    const err = sink()
+    const r = await runLauncher({ controllerPath: join(copia, 'entrada.mjs'), args: ['--base', base], stderr: err, spawnFn, t2Ms: 8000 })
+    assert.equal(r.codigo, 0, err.txt + doControlador)
+    assert.ok(doControlador.includes(ocorrencia), `a ocorrência posterior deve chegar ao stderr do processo da entrada: ${doControlador}`)
+    assert.ok(doControlador.indexOf(ocorrencia) < doControlador.indexOf('RESUMO'), `a ocorrência vem antes do resumo do controlador: ${doControlador}`)
+    assert.match(err.txt, /RESULTADO_OFICIAL codigo=0 ack=emitido recebimento=confirmado/)
+    assert.deepEqual(readdirSync(base), [], 'a entrada não criou nada na base')
+  } finally {
+    rmSync(copia, { recursive: true, force: true })
+    rmSync(base, { recursive: true, force: true })
+  }
+})

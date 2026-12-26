@@ -68,7 +68,10 @@ export function buildFinalReport({ resultado, persistencia, identificacao = {}, 
   if (limpezaNaoConfirmada) blq5.push({ id: 'BLQ-5', causa: 'limpeza-nao-confirmada', encerramentoExigeAvaliacaoExplicitaDoIsrael: true })
   if (resultado.estado === 'nao-iniciada' && resultado.causa === 'preparacao') blq5.push({ id: 'BLQ-5', causa: 'medicao-nao-iniciada', detalhe: 'preparacao' })
 
-  const semBloqueio = completa && persistida && bloqueiosDeEnsaio.length === 0 && blq5.length === 0 && f.apresentarAoIsrael.length === 0 && b3.lacunas.length === 0 && f.naoPersistidas.length === 0
+  // S1: a falha de fechamento do arquivo de registros é falha operacional independente da persistência (Dec-194 (5)); não altera `persistida` nem `completa`,
+  // mas fica pendente de avaliação e impede o estado geral "sem bloqueio aberto" (Dec-138)
+  const fechamentoFalhou = f.fechamentoDoWriter?.ok === false
+  const semBloqueio = !fechamentoFalhou && completa && persistida && bloqueiosDeEnsaio.length === 0 && blq5.length === 0 && f.apresentarAoIsrael.length === 0 && b3.lacunas.length === 0 && f.naoPersistidas.length === 0
   const estadoGeral = semBloqueio ? 'sem-bloqueio-aberto-aguardando-avaliacao-formal' : 'bloqueada'
 
   // D8: o que precisa ser apresentado ao Israel

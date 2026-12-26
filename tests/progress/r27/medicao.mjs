@@ -143,7 +143,8 @@ export async function executeMeasurement({ base, header, ports, driverPath, engi
 
   const excecoes = []
   // Dec-194 (6m), Anexo A passo 17: as ocorrências posteriores ao fechamento dos arquivos de registros vão ao resumo do `stderr`
-  // (linhas JSON na ordem em que ocorrem; só informam, não alteram o código, que vem do Anexo D)
+  // (linhas JSON na ordem em que ocorrem; só informam, não alteram o código, que vem do Anexo D). A falha de fechamento do arquivo de registros
+  // é uma delas: falha operacional independente da persistência (Dec-194 (5): manifesto, releitura e consolidado), que não produz o 20 sozinha.
   const posterior = (origem, dado) => { stderr.push(`OCORRENCIA_POSTERIOR ${JSON.stringify({ origem, ...dado })}\n`) }
   const inesperada = (fase, e) => {
     const reg = { fase, detalhe: String(e?.message ?? e), erro: errorToData(e) }
@@ -172,7 +173,6 @@ export async function executeMeasurement({ base, header, ports, driverPath, engi
   // serialização, finalização) é erro do próprio teste (50), com o erro original preservado; o relatório de emergência diz o que se sabe e nada
   // mais, e a exceção secundária de uma recuperação nunca substitui a original (D1). Falhas operacionais continuam voltando como dados.
   if (resultado.fatos.fechamentoDoWriter?.ok === false) posterior('fechamento-do-arquivo-de-registros', { detalhe: String(resultado.fatos.fechamentoDoWriter.falha?.message ?? 'falha ao fechar') })
-  const fechamentoFalhou = resultado.fatos.fechamentoDoWriter?.ok === false // D2: o fechamento não confirmado impede o 0 e o 10 (código 20)
   let rel
   try {
     rel = buildFinalReport({ resultado, persistencia, identificacao: { id, ...header } })
@@ -196,7 +196,7 @@ export async function executeMeasurement({ base, header, ports, driverPath, engi
   // 7. o código (Anexo D)
   let cod
   try {
-    cod = (injection.decideFn ?? decideExitCode)({ erroDoTeste: resultado.fatos.erroDoTeste !== null, naoIniciada: resultado.estado === 'nao-iniciada', relatorio: arquivo.estado, persistenciaConfirmada: persistencia.estado === 'confirmada' && !fechamentoFalhou, completa: rel.completa })
+    cod = (injection.decideFn ?? decideExitCode)({ erroDoTeste: resultado.fatos.erroDoTeste !== null, naoIniciada: resultado.estado === 'nao-iniciada', relatorio: arquivo.estado, persistenciaConfirmada: persistencia.estado === 'confirmada', completa: rel.completa })
   } catch (e) {
     inesperada('codigo-de-saida', e) // o 50 é o código de maior precedência: nenhum mais importante é sobrescrito
     cod = { codigoEfetivo: 50, condicoes: ['erro-do-proprio-teste'], condicaoDecisiva: 'excecao-ao-decidir-o-codigo' }

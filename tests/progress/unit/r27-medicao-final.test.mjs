@@ -112,11 +112,11 @@ test('R27 final A: stderr: as ocorrências posteriores ao fechamento (relatório
   } finally { b.limpar() }
 })
 
-test('R27 final A: stderr: falha ao fechar o arquivo de registros é ocorrência posterior e o código é 20 (D2)', async () => {
+test('R27 final A: stderr: falha ao fechar o arquivo de registros é ocorrência posterior e não altera o código do Anexo D (S1: 0, não 20)', async () => {
   const closeFs = { ...defaultFs, close: (fh) => Promise.reject(Object.assign(new Error('EIO: close'), { code: 'EIO', errno: -4070, syscall: 'close' })) }
   const m = await rodar({ injection: { ...injBase(), writerFs: closeFs } })
   try {
-    assert.equal(m.r.codigoEfetivo, 20)
+    assert.equal(m.r.codigoEfetivo, 0, JSON.stringify(m.r.condicoes))
     assert.ok(m.r.stderr.some((l) => l.includes('"origem":"fechamento-do-arquivo-de-registros"')), JSON.stringify(m.r.stderr))
   } finally { m.limpar() }
 })

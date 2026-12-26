@@ -350,16 +350,21 @@ test('R27 D2: fechamento do escritor bem-sucedido: código 0 (completa) e sem fa
   try {
     assert.equal(m.r.resultado.fatos.fechamentoDoWriter.ok, true)
     assert.equal(m.r.codigoEfetivo, 0)
+    assert.equal(m.r.relatorio.estadoGeral, 'sem-bloqueio-aberto-aguardando-avaliacao-formal', 'sem falha de fechamento, o estado geral não é bloqueado por ela')
     assert.equal(m.r.relatorio.persistenciaDosRegistros.fechamentoDoEscritor?.ok, true)
   } finally { m.limpar() }
 })
 
-test('R27 D2: falha no fechamento do escritor: código 20, manifesto preservado, falha apresentada e fechamento nunca declarado confirmado', async () => {
+test('R27 D2 (S1): falha isolada no fechamento do escritor com medição completa: código 0, persistência confirmada, falha visível e sem a condição de persistência não confirmada', async () => {
   const fsClose = { ...defaultFs, close: () => Promise.reject(Object.assign(new Error('EIO: i/o error, close'), { code: 'EIO', errno: -4070, syscall: 'close' })) }
   const m = await rodar({ injection: { ...injBase(), writerFs: fsClose } })
   try {
-    assert.equal(m.r.codigoEfetivo, 20)
-    assert.ok(m.r.condicoes.includes('persistencia-nao-confirmada'))
+    assert.equal(m.r.codigoEfetivo, 0, JSON.stringify(m.r.condicoes))
+    assert.ok(!m.r.condicoes.includes('persistencia-nao-confirmada'), 'o fechamento sozinho não é persistência não confirmada')
+    assert.equal(m.r.persistencia.estado, 'confirmada')
+    assert.equal(m.r.relatorio.persistenciaDosRegistros.estado, 'confirmada')
+    assert.equal(m.r.relatorio.completa, true)
+    assert.equal(m.r.relatorio.estadoGeral, 'bloqueada', 'o item de fechamento impede o estado sem bloqueio aberto (Dec-138)')
     assert.equal(m.r.resultado.fatos.fechamentoDoWriter.ok, false)
     assert.equal(m.r.resultado.fatos.fechamentoDoWriter.falha.error.syscall, 'close')
     const a = analyzeRecords(readFileSync(join(m.base, m.r.id, 'registros.jsonl'), 'utf8'))
@@ -368,10 +373,28 @@ test('R27 D2: falha no fechamento do escritor: código 20, manifesto preservado,
     assert.equal(m.r.relatorio.persistenciaDosRegistros.fechamentoDoEscritor?.ok, false)
     assert.ok(m.r.relatorio.apresentarAoIsrael.some((x) => x.tipo === 'fechamento-do-arquivo-de-registros-falhou'))
     assert.notEqual(m.r.relatorio.persistenciaDosRegistros.fechamentoDoEscritor?.ok, true)
+    assert.ok(m.r.stderr.some((l) => l.startsWith('OCORRENCIA_POSTERIOR') && l.includes('"origem":"fechamento-do-arquivo-de-registros"')), 'a ocorrência posterior continua no resumo do stderr')
   } finally { m.limpar() }
 })
 
-test('R27 D2: a falha de fechamento não substitui um código mais importante: 50, 40 e 30 prevalecem; 10 e 0 cedem ao 20', async () => {
+test('R27 D2 (S1): falha isolada no fechamento do escritor com medição não completa: código 10, persistência confirmada e sem a condição de persistência não confirmada', async () => {
+  const fsClose = { ...defaultFs, close: () => Promise.reject(Object.assign(new Error('EIO: i/o error, close'), { code: 'EIO', errno: -4070, syscall: 'close' })) }
+  const naoConfirmada = { veredito: { situacao: 'nao-confirmada', motivos: ['remanescentes'] } }
+  const m = await rodar({ injection: { ...injBase(), writerFs: fsClose, makeCleanup: () => ({ ...dummyCleanup(), finalize: async () => naoConfirmada }), runExec: async () => { const r = structuredClone(tpl.ok); r.limpeza = naoConfirmada; return r } } })
+  try {
+    assert.equal(m.r.estado, 'interrompida')
+    assert.equal(m.r.codigoEfetivo, 10, JSON.stringify(m.r.condicoes))
+    assert.ok(!m.r.condicoes.includes('persistencia-nao-confirmada'))
+    assert.equal(m.r.persistencia.estado, 'confirmada')
+    assert.equal(m.r.relatorio.persistenciaDosRegistros.estado, 'confirmada')
+    assert.equal(m.r.relatorio.completa, false)
+    assert.equal(m.r.relatorio.estadoGeral, 'bloqueada')
+    assert.equal(m.r.resultado.fatos.fechamentoDoWriter.ok, false)
+    assert.ok(m.r.relatorio.apresentarAoIsrael.some((x) => x.tipo === 'fechamento-do-arquivo-de-registros-falhou'))
+  } finally { m.limpar() }
+})
+
+test('R27 D2 (S1): a falha de fechamento não substitui um código mais importante: 50 e 40 prevalecem com o fechamento falho (integrado), e 30 e 20 seguem a precedência do Anexo D (função pura)', async () => {
   const fsClose = { ...defaultFs, close: () => Promise.reject(Object.assign(new Error('EIO'), { code: 'EIO', errno: -4070, syscall: 'close' })) }
   // 50: erro do próprio teste
   const e = await rodar({ injection: { ...injBase(), writerFs: fsClose, removeFn: async () => { throw new Error('removeFn quebrou') } } })
@@ -379,19 +402,21 @@ test('R27 D2: a falha de fechamento não substitui um código mais importante: 5
   // 40: não iniciada (preparação reprovada)
   const n = await rodar({ ports: portas({ verifier: { async verify(m) { return { motor: m, etapas: {}, pids: {}, perfil: null, resultado: 'falha', limpeza: 'confirmada' } } } }), injection: { ...injBase(), writerFs: fsClose } })
   try { assert.equal(n.r.codigoEfetivo, 40) } finally { n.limpar() }
-  // 30 e 10: a precedência do Anexo D com a persistência não confirmada pelo fechamento (persistenciaConfirmada: false)
+  // 30 e 20: a precedência do Anexo D, que independe do fechamento (a persistência não confirmada de verdade continua 20)
   const f = { erroDoTeste: false, naoIniciada: false, relatorio: 'gravado-e-verificado', persistenciaConfirmada: false, completa: true }
-  assert.equal(decideExitCode(f).codigoEfetivo, 20, 'completa, mas o fechamento falhou: 20 e não 0')
-  assert.equal(decideExitCode({ ...f, completa: false }).codigoEfetivo, 20, 'concluída-ou-interrompida: 20 e não 10')
+  assert.equal(decideExitCode(f).codigoEfetivo, 20, 'persistência não confirmada de verdade: 20 e não 0')
+  assert.equal(decideExitCode({ ...f, completa: false }).codigoEfetivo, 20, 'persistência não confirmada de verdade: 20 e não 10')
   assert.equal(decideExitCode({ ...f, relatorio: 'nao-verificado' }).codigoEfetivo, 30, 'o relatório não verificado prevalece sobre o 20')
 })
 
-test('R27 D2: falha de fechamento coexistindo com uma falha de persistência anterior: ambas visíveis, código 20 e a falha anterior não é ocultada', async () => {
+test('R27 D2 (S1): falha de fechamento coexistindo com uma falha de persistência anterior: ambas visíveis, código 20 pela persistência e a falha anterior não é ocultada', async () => {
   let n = 0
   const fsAmbas = { ...defaultFs, write: (fh, b, o, l) => { if (++n === 12) throw Object.assign(new Error('EIO'), { code: 'EIO', errno: -4070, syscall: 'write' }); return defaultFs.write(fh, b, o, l) }, close: () => Promise.reject(Object.assign(new Error('EIO'), { code: 'EIO', errno: -4070, syscall: 'close' })) }
   const m = await rodar({ injection: { ...injBase(), writerFs: fsAmbas } })
   try {
     assert.equal(m.r.codigoEfetivo, 20)
+    assert.ok(m.r.condicoes.includes('persistencia-nao-confirmada'), 'o 20 vem da falha de persistência')
+    assert.equal(m.r.persistencia.estado, 'nao-confirmada')
     assert.equal(m.r.resultado.fatos.falhaDePersistencia.classificacao.classe, 'P')
     assert.ok(m.r.resultado.fatos.fechamentoDoWriter, 'o fechamento também consta')
     const tipos = m.r.relatorio.apresentarAoIsrael.map((x) => x.tipo)
