@@ -3579,6 +3579,69 @@ Os testes reais incluem remoção real de árvore, junção dentro do perfil, ju
 
 **Preservação.** Esta seção não cria decisão numerada nova, não altera as Dec-1 a Dec-202 (o resumo SHA-256 das linhas `| Dec-N |` de N ≤ 197, 237 linhas, continua `170eb71e1b5dc25a9505ad6a9b551998fafa7f44f6b52a5ad48836ef83aa9e65`) e não reescreve as seções 14.58 a 14.65, que continuam como registros datados.
 
+### 14.67 Registro da proposta documental das etapas I1 a I10 da família `held-v1e.` (Missão 96; 2026-12-27)
+
+**Natureza.** Registro documental aditivo, **sem decisão numerada nova**, executado por autorização expressa do Israel na Missão 97, para preservar a reconstrução das etapas I1 a I10 e das suas dependências, para análise e decisão posterior. **Este registro não aprova a família `held-v1e.`, não autoriza a implementação, nenhuma das etapas I1 a I10, nenhum bloco, nenhuma execução de testes, mutantes, navegadores ou medições, não altera riscos, bloqueios nem critérios de aceite e não substitui decisões do Israel.** Não altera as Dec-1 a Dec-202 (em particular a Dec-198, a Dec-201 e a Dec-202), a seção 14.66 nem evidências anteriores.
+
+**A. Rótulos e origem.** **[D]** é conteúdo que consta de registro anterior: decisão do plano ou relatório da Missão 58 (relatório de conversa, **não persistido em arquivo do projeto**; o plano só cita «etapas I1 a I10» por nome, nas seções 14.62 (8), 14.63 (5), 14.64 e 14.65 (6) e na Dec-201 (6)). A própria tabela I1 a I10 da Missão 58 já era uma **proposta não aprovada**; o rótulo [D] indica que ela existe nesse registro, e não que foi aprovada. **[R]** é reconstrução da Missão 96 a partir do código, dos testes e das decisões, conferida só por leitura. **[P]** é proposta nova da Missão 96, sem origem nos registros anteriores. Nada de [R] ou [P] é fato aprovado nem decisão do Israel. Em relatórios da Missão 40, «I1» e «I2» designavam duas interpretações do codificador, e não etapas; não têm relação com as etapas aqui descritas.
+
+**B. Estado verificado do código (fato, `afd14be4868720d6303813c3f9888c243278b014`, só leitura).** `held-v1e` não aparece em nenhum arquivo de `src`, `tests` e `tools`. `PREFIX_HELD` (`'nexlabs.progress.v2.held-v1.'`) está em `src/progress/classify.ts:11` e é exportado por `src/progress/index.ts`; `readHeld` monta o nome em `src/progress/session.ts:185` (`PREFIX_HELD + raw`) e é chamado nas linhas 316 e 506; não há outro uso em `src`. Os módulos congelados de `tests/progress/r27/` não importam nada de `src/`, e `tests/progress/mutants.mjs` não referencia `PREFIX_HELD`. Os testes de produto que citam a família antiga estão em `tests/progress/unit/held.test.mjs` (`HELD='nexlabs.progress.v2.held-v1.'`), `session.test.mjs` (449 a 501), `gaps.test.mjs` (356 a 436), `protocol.test.mjs` (14 e 74) e `tests/progress/browser/avisos.mjs` (28, 88 e 193). O spec normativo (`specs/progresso/spec.md`) descreve só `held-v1.`.
+
+**C. Estado das etapas.** **I1 a I10 não estão autorizadas para execução e não foram iniciadas** (Dec-198 (11); Dec-201 (6): cada etapa exige autorização própria; seção 14.63 pendência (5)).
+
+**D. Quadro geral (proposta; origem do quadro: Missão 58 [D], com a coluna de autorizações [R]).**
+
+| Etapa | Objetivo | Tipo | Depende de | Exige, além do código |
+|---|---|---|---|---|
+| I1 | Codificador puro `encodeHeldName` [D] | código novo | — | verificação de tipos e build |
+| I2 | Testes do codificador [D] | testes | I1 | unidade nos Node 22.23.5 e 24.20.0 |
+| I3 | Novo prefixo no `readHeld`; `PREFIX_HELD` antigo como constante inerte [D] | código | I1 | — |
+| I4 | Testes de sessão adaptados [D] | testes | I3 | unidade nos dois Node |
+| I5 | Regressões `backup-v1`, `corrupt` e valores da Missão 39 [D] | testes | I3 | unidade nos dois Node |
+| I6 | Padrão do navegador de avisos [D] | testes | I3 | execução em navegador (Node 24, Dec-94) |
+| I7 | Mutantes direcionados novos [D] | testes | I1 a I5 | execução de mutantes |
+| I8 | Validação real em Chromium, Firefox e WebKit, fora da R27 [D] | testes | I1, I3 | motores, evidências |
+| I9 | Auditoria independente de leitura [D] | revisão | I1 a I8 | — |
+| I10 | Matriz CV-8 (D4) e relatório final com as evidências [D] | documento | I9 | — |
+
+**E. Detalhamento (proposta).**
+
+**Regras comuns.** [D] Nenhuma etapa altera `tests/progress/r27/`, os testes dos módulos congelados nem o lançador; a R27 histórica continua medindo a família antiga (Dec-198 (8)). [D] Em cada etapa, a verificação inclui o hash das linhas `| Dec-N |` de N ≤ 197 igual a `170eb71e1b5dc25a9505ad6a9b551998fafa7f44f6b52a5ad48836ef83aa9e65` e os 13 módulos congelados idênticos a `968d158`. [P] Evidências por etapa: hash do commit, saída integral dos testes executados com as versões dos Node, resultado da verificação de integridade e `git diff --stat`. [P] Os critérios de aceite abaixo são propostas; o critério para considerar a Dec-80 atendida é do Israel e não está aprovado (Dec-201 (5)).
+
+**I1: codificador puro.** [D] Função pura `encodeHeldName` e, só para teste, um decodificador estrito fora de `src/` (Dec-198 (5)); módulo novo em `src/progress/` e exportação em `index.ts`. [D] Contrato da Dec-198 (4): unidades UTF-16 com `charCodeAt`; 0x20 a 0x7E, exceto `\`, literais; as demais como `\u` mais quatro hexadecimais minúsculos; saída de `n` a `6n`; proibidos `for…of`, `codePointAt`, `normalize` e `TextEncoder`. [R] Sozinha, a I1 não tem teste que a exercite e não é chamada pelo app. [R] Risco: código sem prova; nenhum risco identificado no app, porque a função não é chamada. [P] Aceite: compila, exporta só a função e não usa as APIs proibidas. Fora do escopo: `readHeld`, prefixo, testes, spec.
+
+**I2: testes do codificador.** [D] As 65.536 unidades isoladas, pares válidos e inválidos, `\` e `\uXXXX` literais, vazio, textos grandes, a propriedade `n ≤ saída ≤ 6n`, injetividade e as recusas do decodificador, em arquivo novo de `tests/progress/unit/`. [R] Risco: um teste que repete a lógica do código só prova coerência com ela. [P] Aceite: passam nos dois Node, com o valor esperado de cada unidade calculado por expressão independente do codificador. [P] Fora do escopo: sessão, navegador e mutantes.
+
+**I3: novo prefixo.** [D] `classify.ts`, `session.ts:185` e `index.ts`; novo prefixo `nexlabs.progress.v2.held-v1e.` e `readHeld` com `PREFIX + encodeHeldName(raw)`; `PREFIX_HELD` antigo mantido como constante inerte, para os testes de inércia; a família antiga não é gravada, consultada, interpretada nem apagada, sem migração (Dec-198 (6)). [R] Os comentários das linhas 239 e 496 de `session.ts` citam `held-v1`. [R] **Depois da I3 a suíte atual quebra** (os testes montam nomes com o prefixo antigo); a I3 não fica verde sem a I4. [R] Riscos: ordem da F14 (Dec-86), regra de chave ocupada (Dec-63), chaves antigas presentes em `readNames`, nunca tomadas como cópia. [P] Aceite: suíte de unidade verde nos dois Node, nenhum nome da família antiga gravado, nenhuma gravação na segunda carga. Fora do escopo: spec (L1).
+
+**I4: testes de sessão.** [D] Adaptar à família `held-v1e.` os itens R27 (a) a (i) da parte «Obrigatório na 5.1a» (Dec-198 (8)(e)) em `held.test.mjs`, `session.test.mjs`, `gaps.test.mjs` e `protocol.test.mjs`; acrescentar o caso do nome lido depois da reabertura (`null` na falha), chave antiga presente e ignorada, e zero gravações na segunda carga. [R] Risco: preditores como `k.startsWith(HELD)` e `k.includes('held-v1')` deixam de casar, ou casam com a família errada (`'…held-v1e.x'.includes('held-v1')` é verdadeiro), e o teste pode passar sem injetar a falha; cada um precisa de controle negativo. [P] Aceite: passam nos dois Node.
+
+**I5: regressões.** [D] `backup-v1`, `corrupt` e os valores especiais da Missão 39, em arquivos existentes e um novo. [R] Risco: regressão em fluxos vizinhos. [P] Aceite: passam nos dois Node e a cópia da v1 e a `corrupt` não mudam de comportamento.
+
+**I6: navegador de avisos.** [D] `tests/progress/browser/avisos.mjs` (linhas 28, 88 e 193). [R] Com o padrão antigo (`…held-v1.*`) a falha simulada não dispararia na família nova e o teste poderia passar em silêncio. [R] A execução em navegador exige motores instalados, e o Firefox depende do Visual C++ Redistributable, cuja instalação a seção 14.57 trata como autorização à parte; não foi verificado qual motor o `avisos.mjs` usa. [P] Aceite: passa em Node 24 (Dec-94), com controle negativo.
+
+**I7: mutantes direcionados.** [D] Novos mutantes (por code point, `\` sem escape, hexadecimal maiúsculo, `TextEncoder`, prefixo antigo, comparação por prefixo, decodificador tolerante) no fim da lista de `tests/progress/mutants.mjs`, sem repetir os 855. [R] Risco: o executor falha se o trecho original não existir uma única vez, e as linhas mudam depois da I3. [P] Aceite: todos detectados nos dois Node, sem `PASSOU`, `INDIRETO` nem `ERRO`. [P] Fora do escopo: execução da bateria completa de mutantes.
+
+**I8: validação real.** [D] Chromium, Firefox e WebKit, em série, com perfil exclusivo, fechando e reabrindo o contexto (Dec-201 (3)), evidências em pasta própria, em arquivo(s) novo(s) de `tests/progress/browser/`; **não é a R27**, não usa o lançador em modo `medir` nem a base de medições (Dec-198 (8)(d)). [R] Depende de motores nas versões da seção 14.57 e da decisão sobre o Firefox. [R] Riscos: variação entre motores e atraso de gravação. [P] Fora do escopo: nova medição R27 e alteração de módulos congelados. [P] Aceite: nenhum nome alterado nos três motores depois da reabertura, com evidência íntegra por hash; o critério final é do Israel (Dec-201 (5)).
+
+**I9: auditoria independente.** [D] Leitura. [P] Confere o diff de cada etapa contra as Dec-198 e Dec-201, os módulos congelados, os hashes e os limites das evidências; aceite: veredito sem achado bloqueante.
+
+**I10: matriz CV-8 e relatório.** [D] Seção nova em `docs/a3/a3-5-1b-matriz-cv8.md`, sem alterar as linhas existentes (294 requisitos no commit de referência `a7281a3`), e relatório final com as evidências. [R] O número 42, que constava do relatório da Missão 58, corresponde só aos requisitos «Pendente», e não ao total. [P] A classificação «Validado» só depois de decisão do Israel.
+
+**F. Dependências (proposta).** I1 → I2; I1 → I3 → I4 → I5; I3 → I6; I1 a I5 → I7; I1 e I3 → I8; I1 a I8 → I9 → I10.
+
+**G. Agrupamentos sugeridos (proposta; [P]).** **Os blocos A a E são apenas agrupamentos propostos. Não representam autorização conjunta e não alteram a Dec-201 (6).** Se um bloco conta como uma «etapa» para a Dec-201 (6), ou se cada Ix exige autorização própria, é decisão do Israel, que não foi tomada. **Bloco A:** I1 e I2. **Bloco B:** I3, I4 e I5 (a I3 não pode ficar com a suíte verde sem a I4). **Bloco C:** I6 e I7. **Bloco D:** I8. **Bloco E:** I9 e I10.
+
+**H. Lacunas da proposta original (proposta; [P]).** **L1:** a tabela da Missão 58 não tem etapa para o spec normativo, que descreve só `held-v1.`; a atualização do spec acompanha a implementação, com autorização própria (seção 14.65, pendência (6)), e **ainda depende de definição e de autorização**; sugestão: no bloco B. **L2:** as alterações editoriais de F14, TR36, R4 e das tabelas do plano **continuam pendentes** (seção 14.63, pendência (7)). **L3:** as etapas I1 a I10 não incluem a verificação do commit final contra as CV-1 a CV-11 (a verificação da seção 14.66 foi sobre o commit `710f40a`); **essa verificação final ainda precisa ser definida**; sugestão: na I9 e na I10, ou em etapa própria. **L4:** o tratamento de `design.md` e `tasks.md` **ainda não foi decidido**.
+
+**I. Recomendação (da Missão 96; recomendação, não decisão).** Começar pelo **Bloco A (I1 e I2)**: não muda o comportamento do app (a função não é chamada), não toca testes existentes nem módulos congelados e é totalmente verificável pelos testes da I2. Se o Israel não aceitar o bloco, a I1 sozinha, sabendo que não terá teste próprio. Antes de autorizar qualquer etapa, convém decidir as questões 1, 2, 4 e 5 abaixo.
+
+**J. Questões que dependem do Israel (não decididas).** (1) Se um bloco conta como etapa para a Dec-201 (6) ou se cada Ix exige autorização própria. (2) Se I1 a I10 são aprovadas, com que ajustes, como plano de etapas. (3) Se se incluem uma etapa do spec normativo (L1) e a verificação final (L3). (4) O critério de aceite da V2 e da Dec-80 (Dec-201 (5)). (5) Quais testes e mutantes cada autorização permite executar, nos dois Node. (6) Onde fica o decodificador de teste. (7) Se o oráculo dos testes pode reaproveitar os 31 textos da R27 (leitura de módulo congelado) ou terá lista própria; a Dec-198 (8)(b) diz que a R27 histórica não vira especificação. (8) O Firefox e o Visual C++ Redistributable (dependência da I6 e da I8). (9) Se cada etapa ou bloco tem commit separado.
+
+**K. O que este registro não faz.** Não aprova a `held-v1e.` nem as etapas, não autoriza implementação, execução de testes, mutantes, navegadores ou medições, não resolve as nove questões, não atualiza o spec, o `design.md`, o `tasks.md`, a F14, a TR36, a R4 nem a matriz CV-8, não altera a Dec-80, a Dec-83, a Dec-79, a Dec-81, os BLQ-1 e BLQ-2, os riscos 22 e 23, a CV-3 nem a etapa 10, não altera código, testes, ferramentas nem módulos congelados e não aprova a A3.5.1b nem a 5.1b.
+
+**Preservação.** Esta seção não cria decisão numerada nova, não altera as Dec-1 a Dec-202 (o resumo SHA-256 das linhas `| Dec-N |` de N ≤ 197, 237 linhas, continua `170eb71e1b5dc25a9505ad6a9b551998fafa7f44f6b52a5ad48836ef83aa9e65`) e não reescreve as seções 14.58 a 14.66, que continuam como registros datados.
+
 ## 15. Subtarefas OpenSpec
 
 A 5.1 continua como tarefa-mãe e só fecha depois da 5.1-av.
