@@ -9,6 +9,7 @@ export const KEY_V2 = 'nexlabs.progress.v2'
 export const PREFIX_BACKUP = 'nexlabs.progress.v2.backup-v1.'
 export const PREFIX_CORRUPT = 'nexlabs.progress.v2.corrupt.'
 export const PREFIX_HELD = 'nexlabs.progress.v2.held-v1.'
+export const PREFIX_HELD_V1E = 'nexlabs.progress.v2.held-v1e.'
 
 export function isPlainObject(v: unknown): v is JsonObject {
   return v !== null && typeof v === 'object' && !Array.isArray(v)
