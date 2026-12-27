@@ -27,6 +27,18 @@ test('identificador: valores da seção 3.1 e bytes UTF-8 (P21, N13)', () => {
   assert.match(contentId('x'), /^[0-9a-f]{8}$/)
 })
 
+// I5 (caracterização, sem regra nova do produto): o R13 (c2) cobre acentos e caracteres fora do plano básico; aqui se
+// registra o que o identificador faz com unidade substituta isolada. Os bytes UTF-8 de um texto JS com unidade isolada
+// são os do U+FFFD (EF BF BD), então o identificador coincide com o do texto equivalente com U+FFFD. A referência é a
+// independente por Buffer (fnvRef), não o produto.
+test('identificador: unidade substituta isolada tem o valor de referência por Buffer e coincide com o do U+FFFD (caracterização)', () => {
+  for (const t of ['\ud800', '\udc00', '\udc00\ud800', 'abc\ud800def', 'a\ud83d\ude00b\ud800\udc00c\udbff\udfff']) assert.equal(contentId(t), fnvRef(t), t)
+  assert.deepEqual([...Buffer.from('\ud800', 'utf8')], [0xef, 0xbf, 0xbd])
+  assert.equal(contentId('\ud800'), contentId('\ufffd'))
+  assert.equal(contentId('abc\ud800def'), contentId('abc\ufffddef'))
+  assert.notEqual(contentId('\ud800'), contentId('a\ufffdb')) // controle: textos de tamanhos diferentes não coincidem
+})
+
 test('JSON canônico: mesma identidade em ordens diferentes, sem espaços (R10)', () => {
   const a = canonical({ v1Key: 'k', reason: 'valor-new', value: { b: 1, a: [2, { d: 1, c: 0 }] } })
   const b = canonical({ value: { a: [2, { c: 0, d: 1 }], b: 1 }, reason: 'valor-new', v1Key: 'k' })
