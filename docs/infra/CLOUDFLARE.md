@@ -86,8 +86,8 @@ Nos três casos, `npm run build` gerou um único `dist/index.html`.
 - Os documentos da Missão 134 (`tasks.md`, `ROTEIRO.md` e `registro-observacoes.md` da change do Curator e Researcher) foram commitados e enviados ao GitHub no commit `dd59040`, na branch `feat/skills-curator-researcher`.
 - No worktree da Missão 134.1 (`nexlabs-knowledge-134-1`, branch `feat/multiuniverso-134-1`), as cópias desses três documentos continuam **modificadas localmente e preservadas**. Elas não devem ser commitadas nem alteradas nesta etapa. A cópia de `registro-observacoes.md` é anterior à versão enviada e difere dela; as outras duas têm o mesmo conteúdo de `dd59040`.
 
-- Nada disso está na `main`.
-- A configuração de hospedagem (seção 8) está registrada na branch `infra/hospedagem-cloudflare`. Sua integração à `main` permanece pendente de autorização.
+- O trabalho das Missões 134 e 134.1 descrito acima não está na `main`.
+- A configuração de hospedagem (seção 8) está na `main`, integrada a partir da branch `infra/hospedagem-cloudflare`. Isso não publica o site: a criação do Worker, a conexão com o Workers Builds e o domínio continuam pendentes (seção 10).
 
 ## 4. Informações não verificadas
 
@@ -165,7 +165,7 @@ As decisões da seção 1 estão aprovadas. O que está marcado como **proposto*
 Feita em cópia isolada, com Node 24.22.1 e sem credencial da Cloudflare:
 
 - `npm ci` sem vulnerabilidades apontadas pelo `npm audit`, e `npm run build` sem erros;
-- o `index.html` é idêntico, byte a byte, ao do build da `main` sem estas mudanças;
+- o `index.html` é idêntico, byte a byte, ao do build do commit `6ff8744`, anterior a estas mudanças;
 - `wrangler deploy --dry-run` sem erros;
 - com `wrangler dev`: os cabeçalhos são enviados, `/_headers` responde 404, as 20 verificações do M01 passam e nenhuma violação da Content-Security-Policy ocorre.
 
@@ -186,12 +186,11 @@ Feita em cópia isolada, com Node 24.22.1 e sem credencial da Cloudflare:
 
 Publicação, na ordem. Cada passo que altera a `main` ou a Cloudflare precisa de autorização.
 
-1. Revisar e integrar a branch `infra/hospedagem-cloudflare` na `main`.
-2. Conferir no painel que não existe registro DNS para `conhecimento.nexlabs.com.br`.
-3. Conectar o repositório ao Workers Builds: acesso só a este repositório; branch de produção `main`; build `npm run build`; deploy `npx wrangler deploy`; preview builds desligados; permissões do token revisadas.
-4. Conferir o log do build e a versão listada no painel. Sem `workers.dev` e sem domínio não há endereço para abrir o app, que só pode ser verificado depois do passo 5.
-5. Ativar o domínio, com a rota `custom_domain` em `wrangler.jsonc`.
-6. Conferir o site publicado e confirmar que `nexlabs.com.br` e `api.nexlabs.com.br` seguem iguais.
+1. Conferir no painel que não existe registro DNS para `conhecimento.nexlabs.com.br`.
+2. Conectar o repositório ao Workers Builds: acesso só a este repositório; branch de produção `main`; build `npm run build`; deploy `npx wrangler deploy`; preview builds desligados; permissões do token revisadas.
+3. Conferir o log do build e a versão listada no painel. Sem `workers.dev` e sem domínio não há endereço para abrir o app, que só pode ser verificado depois do passo 4.
+4. Ativar o domínio, com a rota `custom_domain` em `wrangler.jsonc`.
+5. Conferir o site publicado e confirmar que `nexlabs.com.br` e `api.nexlabs.com.br` seguem iguais.
 
 Outras pendências:
 
