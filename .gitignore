@@ -13,3 +13,8 @@ tests/output/
 credentials*
 .aws/
 .DS_Store
+
+# Cloudflare Wrangler: estado local e variáveis
+.wrangler/
+.dev.vars
+.dev.vars.*

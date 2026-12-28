@@ -1,0 +1,9 @@
+# Cabeçalhos de segurança do Workers Static Assets. O Vite copia este arquivo para dist/; ele não é servido.
+# 'unsafe-inline' é necessário porque o build é um único index.html, com script e estilo embutidos.
+# Um recurso externo novo (fonte, imagem, API) precisa ser liberado aqui, ou o navegador o bloqueia.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

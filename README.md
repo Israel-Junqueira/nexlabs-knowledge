@@ -10,6 +10,37 @@ npm run dev      # http://localhost:5173
 npm run build    # gera dist/index.html (arquivo único, abre em qualquer hospedagem estática)
 ```
 
+## Publicação
+
+O site será publicado na Cloudflare como um Worker só de arquivos estáticos, `nexlabs-knowledge` (`wrangler.jsonc`).
+**A publicação ainda não está ativa**: falta conectar o repositório e configurar o domínio. Situação e pendências em
+[docs/infra/CLOUDFLARE.md](docs/infra/CLOUDFLARE.md).
+
+### Build
+
+Node na versão de `.node-version`.
+
+```bash
+npm ci
+npm run build                        # gera dist/index.html e dist/_headers
+npx wrangler dev                     # serve dist/ localmente, com os cabeçalhos de public/_headers
+npx wrangler deploy --dry-run        # valida a configuração sem publicar
+```
+
+### Publicar
+
+Depois de ativada, cada commit que chegar à `main` é publicado automaticamente pelo Workers Builds
+(build `npm run build`, deploy `npx wrangler deploy`). Por isso, o merge na `main` é a decisão de publicar.
+Não use `npx wrangler deploy` a partir de uma máquina local: publica o que estiver nela.
+
+### Reverter
+
+1. Rápido: no painel, **Workers & Pages → nexlabs-knowledge → Deployments**, escolha a versão anterior e **Rollback**.
+2. Definitivo: `git revert` do commit com problema e merge na `main`. Sem isso, o próximo merge publica o problema de novo.
+
+Limites do rollback: não existe na primeira publicação; alcança as 100 versões mais recentes, que a Cloudflare sempre
+mantém; a propagação não é instantânea.
+
 ## Stack
 
 React 19 · TypeScript · Vite · Tailwind CSS 4 · @xyflow/react (React Flow 12) · Framer Motion · Lucide · cmdk (busca no estilo shadcn/ui)

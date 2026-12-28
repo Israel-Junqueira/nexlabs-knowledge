@@ -1,0 +1,13 @@
+// Publicação do NexLabs Knowledge como Worker só de arquivos estáticos (ver docs/infra/CLOUDFLARE.md).
+// O `name` identifica o Worker que será publicado: um nome errado publica por cima de outro Worker da conta.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "nexlabs-knowledge",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./dist"
+  },
+  // Sem endereço *.workers.dev e sem URLs de preview. O domínio é configurado em etapa própria, com autorização.
+  "workers_dev": false,
+  "preview_urls": false
+}
