@@ -13,7 +13,7 @@ npm run build    # gera dist/index.html (arquivo único, abre em qualquer hosped
 ## Publicação
 
 O site será publicado na Cloudflare como um Worker só de arquivos estáticos, `nexlabs-knowledge` (`wrangler.jsonc`).
-**A publicação ainda não está ativa**: falta conectar o repositório e configurar o domínio. Situação e pendências em
+**A publicação ainda não está ativa**: falta configurar o GitHub e a Cloudflare e ligar o domínio. Situação e pendências em
 [docs/infra/CLOUDFLARE.md](docs/infra/CLOUDFLARE.md).
 
 ### Build
@@ -29,16 +29,28 @@ npx wrangler deploy --dry-run        # valida a configuração sem publicar
 
 ### Publicar
 
-Depois de ativada, cada commit que chegar à `main` é publicado automaticamente pelo Workers Builds
-(build `npm run build`, deploy `npx wrangler deploy`). Por isso, o merge na `main` é a decisão de publicar.
-Não use `npx wrangler deploy` a partir de uma máquina local: publica o que estiver nela.
+Depois de ativada, cada push na `main` gera uma **tentativa automática** de publicação pelo GitHub Actions
+(`.github/workflows/deploy.yml`), desde que o build, as validações e as verificações de segurança passem. A publicação
+pode falhar por outros problemas de execução ou infraestrutura. Com uma instrução como `[skip ci]` na mensagem do commit,
+o GitHub nem executa o workflow. Não há aprovação manual:
+**o merge na `main` é a decisão de publicar**. O push na `main` é o único gatilho de publicação: não existe
+`workflow_dispatch`, e pull requests só compilam e validam.
+
+O job de build não recebe credencial. Antes de publicar, `node tools/infra/check-wrangler.mjs` confere o
+`wrangler.jsonc`, o `package-lock.json` e os arquivos da raiz, e recusa o que foge da lista autorizada.
+
+O GitHub ainda permite reexecutar, pela interface, uma execução antiga. Antes de publicar, o job de deploy confere se o
+commit dela ainda é o HEAD da `main`; se foi superado, para sem publicar. Reexecutar a do HEAD atual publica de novo.
+
+Não use `npx wrangler deploy` a partir de uma máquina local: publica o que estiver nela. Não conecte o Workers Builds:
+o mesmo commit seria publicado por dois caminhos.
 
 ### Reverter
 
 1. Rápido: no painel, **Workers & Pages → nexlabs-knowledge → Deployments**, escolha a versão anterior e **Rollback**.
-2. Definitivo: `git revert` do commit com problema e merge na `main`. Sem isso, o próximo merge publica o problema de novo.
+2. Definitivo: `git revert` do commit com problema e merge na `main`, que gera uma nova tentativa de publicação. Sem isso, o próximo merge pode publicar o problema de novo.
 
-Limites do rollback: não existe na primeira publicação; alcança as 100 versões mais recentes, que a Cloudflare sempre
+Limites do rollback: na primeira publicação não há versão anterior do app; alcança as 100 versões mais recentes, que a Cloudflare sempre
 mantém; a propagação não é instantânea.
 
 ## Stack
