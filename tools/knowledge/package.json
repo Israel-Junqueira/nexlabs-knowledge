@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "validate": "node src/cli.mjs ../../knowledge",
-    "test": "node --test test/validator.test.mjs test/m01.test.mjs test/adapter.test.mjs test/catalog.test.mjs test/read-reference.test.mjs",
+    "test": "node --test test/validator.test.mjs test/m01.test.mjs test/adapter.test.mjs test/catalog.test.mjs test/read-reference.test.mjs test/ingest.test.mjs",
     "extract:m01": "node migration/extract-m01.mjs"
   },
   "dependencies": {

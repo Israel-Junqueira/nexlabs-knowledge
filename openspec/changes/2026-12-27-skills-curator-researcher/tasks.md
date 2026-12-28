@@ -8,14 +8,14 @@ Convenção: cada tarefa concluída registra a data de conclusão `(concluída A
 - [ ] 1.2 Avaliação do contrato e das decisões H1 a H6 do `design.md` (responsável: Israel)
 - [ ] 1.3 Commit local desta mudança, após autorização própria (responsável: Claude)
 
-## 2. Missão 132 — Kit determinístico de ingestão (não autorizada)
+## 2. Missão 132 — Kit determinístico de ingestão (implementada sem commit; aguarda avaliação do Israel)
 
-- [ ] 2.1 `tools/knowledge/schema/proposal.schema.json` e a função de JSON canônico e hashes (D3, D4) (responsável: Claude)
-- [ ] 2.2 `catalog-search` e `id-plan`, reutilizando `normalize.mjs` (D7, D8) (responsável: Claude)
-- [ ] 2.3 `proposal-validate` com os invariantes D5 e a árvore candidata em memória (responsável: Claude)
-- [ ] 2.4 `proposal-approve` e `proposal-apply` transacional, com restauração (D6, D9) e `.kb/` no `.gitignore` (responsável: Claude)
-- [ ] 2.5 Testes sobre a fixture fictícia: um caso de recusa por requisito da D6 e por classe da D8; falha no meio da aplicação com restauração comprovada; `knowledge/` real e M01 sem diferença (responsável: Claude)
-- [ ] 2.6 Delta de spec `specs/ingestao-conhecimento/spec.md` (H6) (responsável: Claude)
+- [x] 2.1 `tools/knowledge/schema/proposal.schema.json` e a função de JSON canônico e hashes (D3, D4) (responsável: Claude) (concluída 2026-12-27)
+- [x] 2.2 `catalog-search` e `id-plan`, reutilizando `normalize.mjs` (D7, D8) (responsável: Claude) (concluída 2026-12-27)
+- [x] 2.3 `proposal-validate` com os invariantes D5 e a árvore candidata em memória (responsável: Claude) (concluída 2026-12-27)
+- [x] 2.4 `proposal-approve` e `proposal-apply` transacional, com restauração (D6, D9) e `.kb/` no `.gitignore` (responsável: Claude) (concluída 2026-12-27)
+- [x] 2.5 Testes sobre a fixture fictícia: um caso de recusa por requisito da D6 e por classe da D8; falha no meio da aplicação com restauração comprovada; `knowledge/` real e M01 sem diferença (responsável: Claude) (concluída 2026-12-27)
+- [x] 2.6 Delta de spec `specs/ingestao-conhecimento/spec.md` (H6) (responsável: Claude) (concluída 2026-12-27)
 - [ ] 2.7 Aceite: `npm test` verde; proposta fictícia aprovada gera catálogo com saída 0 do validador (responsável: Israel avalia)
 
 ## 3. Missão 133 — Skills e ensaio fictício (não autorizada)
