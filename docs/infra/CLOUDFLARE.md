@@ -72,11 +72,11 @@ Nos dois casos, `npm run build` gerou um único `dist/index.html`.
 | Código | Como foi verificado |
 |---|---|
 | commit `3cedd54` (`impl/a3-5-1b-etapas-1-2`) | cópia limpa por `git archive`, `npm ci` e `npm run build` |
-| `feat/multiuniverso-134-1` | `npm run build` no worktree antes do commit `86fc4d0`; depois disso só mudou documentação |
+| `feat/multiuniverso-134-1` | `npm run build` no worktree antes do commit, hoje publicado como `3eb5559`; depois do build só mudou documentação |
 
 ### Situação do trabalho no Git
 
-- `feat/multiuniverso-134-1` (navegação multiuniverso) existe **somente localmente**; não foi enviada ao GitHub. Ela parte de `impl/a3-5-1b-etapas-1-2`. A A3.5.1b permanece incompleta: I1–I5 foram autorizadas e implementadas; I6–I10 e o fechamento de BLQ-1 e BLQ-2 continuam pendentes.
+- `feat/multiuniverso-134-1` (navegação multiuniverso) foi publicada no GitHub no commit `3eb5559`. Ela parte de `impl/a3-5-1b-etapas-1-2`. A A3.5.1b permanece incompleta: I1–I5 foram autorizadas e implementadas; I6–I10 e o fechamento de BLQ-1 e BLQ-2 continuam pendentes.
 - Os documentos da Missão 134 (`tasks.md`, `ROTEIRO.md` e `registro-observacoes.md` da change do Curator e Researcher) foram commitados e enviados ao GitHub no commit `dd59040`, na branch `feat/skills-curator-researcher`.
 - No worktree da Missão 134.1 (`nexlabs-knowledge-134-1`, branch `feat/multiuniverso-134-1`), as cópias desses três documentos continuam **modificadas localmente e preservadas**. Elas não devem ser commitadas nem alteradas nesta etapa. A cópia de `registro-observacoes.md` é anterior à versão enviada e difere dela; as outras duas têm o mesmo conteúdo de `dd59040`.
 
@@ -149,6 +149,5 @@ Uma alternativa, que muda se a escolha for Pages:
 - Decidir se o acesso à plataforma será público ou restrito.
 - Validar o build e a configuração de publicação da `main`.
 - Conferir no painel os registros DNS e as configurações de build dos Workers atuais.
-- Preservar no GitHub o trabalho local (seção 3).
 - Decidir quando e como integrar a navegação multiuniverso.
 - Executar T6–T11 da verificação H2.
