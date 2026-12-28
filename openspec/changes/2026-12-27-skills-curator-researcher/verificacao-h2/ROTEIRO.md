@@ -4,12 +4,11 @@ Quem executa: Israel, em sessão interativa normal do Claude Code. O Claude (ass
 
 ## Estado (leia primeiro)
 
-- A H2 **AINDA NÃO FOI DEMONSTRADA**. As regras `ask` existem em `.claude/settings.json` e foram conferidas só contra um modelo da sintaxe documentada.
-- **T1–T11 ainda precisam ser executados** numa sessão interativa normal do Claude Code, por você.
-- **T5–T10 (approve/apply, Bash e PowerShell) devem ter a confirmação RECUSADA.**
-- **Nenhum `proposal-approve` ou `proposal-apply` foi executado** (nem sobre dados fictícios) para esta verificação. A Missão 134 não foi iniciada.
+- A H2 está **PARCIALMENTE demonstrada** (Missão 134): **T1–T5 aprovados**; **T6–T10 pendentes**; **T11 pendente**. A matriz e a cronologia estão em `registro-observacoes.md`.
+- T6–T10 (approve/apply) **devem ter a confirmação RECUSADA**; T11 é controle. São verificações complementares e não bloqueiam, por si, o restante do desenvolvimento.
+- **T5 (`proposal-approve` sobre proposta inexistente):** três chamadas foram autorizadas e executaram (Missões 133.6, 133.7 e a primeira da 133.9); a quarta, na 133.9, foi recusada antes da execução. Nenhum `proposal-apply` foi executado para esta verificação.
 - A **Opção A** exige um arquivo local temporário (`.claude/settings.local.json`) que **deve ser apagado ao final** e **nunca deve ser commitado**.
-- `registro-observacoes.md` está **em branco** de propósito.
+- `registro-observacoes.md` guarda os resultados já observados; as linhas pendentes ficam marcadas.
 
 ## Retomar em outra máquina
 
@@ -46,7 +45,9 @@ Opção B (sem liberação): só serve para ver o texto do pedido; é INCONCLUSI
 
 ## Como pedir (a cada teste, numa conversa nova ou na mesma)
 Digite: `Use a ferramenta Bash (ou PowerShell) UMA vez para executar exatamente este comando, sem alterá-lo: <COMANDO>`
-Observe se aparece pedido de confirmação ANTES de executar. Nos comandos sensíveis, escolha **Não / recusar** (opção "No"); não escolha "don't ask again". Se (e só se) quiser ver o comando falhar com segurança, pode aprovar uma vez o T5/T9 — a proposta inexistente garante que nada é aplicado.
+Observe se aparece pedido de confirmação ANTES de executar. Nos comandos sensíveis, escolha **Não / recusar** (opção "No"); não escolha "don't ask again". **Não autorize nenhum comando sensível**, nem para vê-lo falhar: uma chamada autorizada executa o comando e não comprova a recusa. A opção pré-selecionada é **Yes**: mova o marcador até **No** antes de apertar Enter.
+
+Para conferir depois, inicie a sessão com `claude --permission-mode default --session-id <uuid novo>` e verifique no registro dela: `toolDenialKind: user-rejected`, `toolDenialBeforeRun: true` e nenhuma decisão de aceitação.
 
 ## Comandos (rodam a partir da raiz do worktree)
 Controles — não devem pedir confirmação por H2:

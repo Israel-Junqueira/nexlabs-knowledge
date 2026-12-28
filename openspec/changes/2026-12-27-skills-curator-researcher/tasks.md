@@ -21,7 +21,7 @@ Convenção: cada tarefa concluída registra a data de conclusão `(concluída A
 ## 3. Missão 133 — Skills e ensaio fictício (não autorizada)
 
 - [x] 3.1 `.claude/skills/nexlabs-curator/` e `.claude/skills/nexlabs-researcher/` (`SKILL.md` e `references/` que apontam para os schemas e para o `design.md`) (responsável: Claude) (concluída 2026-12-27)
-- [ ] 3.2 Regra de permissão para `proposal-approve` e `proposal-apply`, se o Israel decidir H2 (responsável: Claude, após decisão) — regras `ask` criadas em `.claude/settings.json` (H2, decidida na Missão 132); correspondência conferida só contra o modelo da sintaxe documentada; confirmação ao vivo NÃO demonstrada, pendente (Missão 133); roteiro portátil de verificação em `verificacao-h2/ROTEIRO.md` (Missão 133.1)
+- [ ] 3.2 Regra de permissão para `proposal-approve` e `proposal-apply`, se o Israel decidir H2 (responsável: Claude, após decisão) — regras `ask` criadas em `.claude/settings.json` (H2, decidida na Missão 132); correspondência conferida só contra o modelo da sintaxe documentada; roteiro portátil de verificação em `verificacao-h2/ROTEIRO.md` (Missão 133.1); **confirmação ao vivo parcialmente demonstrada: T1–T5 aprovados, T6–T10 e T11 pendentes** (`verificacao-h2/registro-observacoes.md`); pendências complementares, sem bloqueio automático das demais frentes
 - [x] 3.3 Ensaio completo sobre cópia da fixture, documentado; as Skills param no hash; nada gravado no `knowledge/` real (responsável: Claude) — `tools/knowledge/test/ensaio.test.mjs` (concluída 2026-12-27)
 - [ ] 3.4 Aceite do ensaio (responsável: Israel)
 
