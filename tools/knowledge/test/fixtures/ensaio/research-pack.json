@@ -1,0 +1,19 @@
+{
+  "sources": [
+    { "id": "src:demo-receita-bolo", "title": "FIXTURE — Receita de bolo (fictícia)", "kind": "study-material", "reference": "fixture de teste" }
+  ],
+  "claims": [
+    {
+      "id": "claim:demo-bolo-assado",
+      "subject": { "kind": "entity", "ref": "demo:bolo" },
+      "text": "O bolo é assado no forno (dado de teste).",
+      "validation": "proposed",
+      "evidence": [
+        { "source": "src:demo-receita-bolo", "locator": "passo 3", "quality": "secondary", "stance": "supports", "accessedOn": "2026-12-28", "note": "FIXTURE: não é evidência real." }
+      ]
+    }
+  ],
+  "gaps": [
+    { "topic": "temperatura de assar o bolo", "note": "FIXTURE: a fonte de teste não informa a temperatura; nenhuma afirmação foi criada." }
+  ]
+}
