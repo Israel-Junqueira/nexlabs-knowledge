@@ -34,7 +34,7 @@ export const mutations = [
     name: 'segundo módulo com a mesma chave',
     expect: 'MODULE_KEY_DUPLICATE',
     ops: [
-      { op: 'addFile', file: 'modules/d01-outro/module.json', value: { id: 'nx:module/d01-outro', key: 'd01', universe: 'nx:universe/demo-cozinha', title: 'Outro', tagline: 'Outro', root: 'd01/raiz2', structure: [{ id: 'd01/raiz2', kind: 'root', label: 'R', icon: 'info', summary: 'R', order: 0 }] } },
+      { op: 'addFile', file: 'modules/d01-outro/module.json', value: { id: 'nx:module/d01-outro', key: 'd01', universe: 'nx:universe/demo-cozinha', title: 'Outro', tagline: 'Outro', root: 'd01/raiz2', area: { id: 'demo', label: 'D', icon: 'info' }, structure: [{ id: 'd01/raiz2', kind: 'root', label: 'R', icon: 'info', summary: 'R', order: 0 }] } },
     ],
   },
   { name: 'id local reutilizado depois de aposentado', expect: 'ID_RETIRED_REUSED', ops: [{ op: 'push', file: LEDGER, path: ['retired'], value: { id: 'd01/dica-preaquecer', type: 'local', retiredOn: D, reason: 'teste' } }] },
@@ -62,15 +62,15 @@ export const mutations = [
   // Referências
   { name: 'universo inexistente', expect: 'REF_MISSING', ops: [{ op: 'set', file: FORNO, path: ['primaryUniverse'], value: 'nx:universe/inexistente' }] },
   { name: 'fonte inexistente numa evidência', expect: 'REF_MISSING', ops: [{ op: 'set', file: CLAIMS, path: [...claim('claim:demo-forno-temperatura'), 'evidence', 0, 'source'], value: 'src:sumiu' }] },
-  { name: 'aparição de entidade que não existe', expect: 'REF_MISSING', ops: [{ op: 'push', file: `${M}/appearances.json`, path: ['appearances'], value: { entity: 'demo:batedeira', role: 'support', parent: 'demo:forno', order: 9 } }] },
+  { name: 'aparição de entidade que não existe', expect: 'REF_MISSING', ops: [{ op: 'push', file: `${M}/appearances.json`, path: ['appearances'], value: { entity: 'demo:batedeira', role: 'support', parent: 'demo:forno', order: 9, display: { nodeKind: 'detail' } } }] },
 
   // Estrutura do módulo
   {
     name: 'tópico de outro módulo apontando para id local do d01',
     expect: 'LOCAL_REF_FOREIGN',
     ops: [
-      { op: 'addFile', file: 'modules/d02-teste/module.json', value: { id: 'nx:module/d02-teste', key: 'd02', universe: 'nx:universe/demo-cozinha', title: 'D02', tagline: 'D02', root: 'd02/root', structure: [{ id: 'd02/root', kind: 'root', label: 'R', icon: 'info', summary: 'R', order: 0 }] } },
-      { op: 'addFile', file: 'modules/d02-teste/topics.json', value: { module: 'd02', topics: [{ id: 'd02/emprestado', parent: 'd01/dica-preaquecer', label: 'X', summary: 'X', icon: 'info', order: 1 }] } },
+      { op: 'addFile', file: 'modules/d02-teste/module.json', value: { id: 'nx:module/d02-teste', key: 'd02', universe: 'nx:universe/demo-cozinha', title: 'D02', tagline: 'D02', root: 'd02/root', area: { id: 'demo', label: 'D', icon: 'info' }, structure: [{ id: 'd02/root', kind: 'root', label: 'R', icon: 'info', summary: 'R', order: 0 }] } },
+      { op: 'addFile', file: 'modules/d02-teste/topics.json', value: { module: 'd02', topics: [{ id: 'd02/emprestado', parent: 'd01/dica-preaquecer', label: 'X', summary: 'X', icon: 'info', order: 1, nodeKind: 'detail' }] } },
       issue('nx:module/d02-teste', 'module'), issue('d02', 'module-key'), issue('d02/root', 'local'), issue('d02/emprestado', 'local'),
     ],
   },
@@ -79,7 +79,7 @@ export const mutations = [
   { name: 'pai que não está no módulo', expect: 'PARENT_MISSING', ops: [{ op: 'set', file: `${M}/topics.json`, path: ['topics', 0, 'parent'], value: 'demo:ponto-de-fumaca' }] },
   { name: 'irmãos com a mesma ordem', expect: 'ORDER_DUPLICATE', ops: [{ op: 'set', file: `${M}/appearances.json`, path: ['appearances', { entity: 'demo:forno-eletrico' }, 'order'], value: 1 }] },
   { name: 'grupo que não é grupo', expect: 'GROUP_INVALID', ops: [{ op: 'set', file: `${M}/appearances.json`, path: ['appearances', { entity: 'demo:forno' }, 'group'], value: 'd01/root' }] },
-  { name: 'entidade aparecendo duas vezes no módulo', expect: 'APPEARANCE_DUPLICATE', ops: [{ op: 'push', file: `${M}/appearances.json`, path: ['appearances'], value: { entity: 'demo:forno', role: 'support', parent: 'd01/g-tecnicas', order: 7 } }] },
+  { name: 'entidade aparecendo duas vezes no módulo', expect: 'APPEARANCE_DUPLICATE', ops: [{ op: 'push', file: `${M}/appearances.json`, path: ['appearances'], value: { entity: 'demo:forno', role: 'support', parent: 'd01/g-tecnicas', order: 7, display: { nodeKind: 'detail' } } }] },
   { name: 'arquivo do módulo com outra chave', expect: 'MODULE_MISMATCH', ops: [{ op: 'set', file: `${M}/topics.json`, path: ['module'], value: 'd09' }] },
   { name: 'arquivo de módulo sem module.json', expect: 'MODULE_MISSING', ops: [{ op: 'addFile', file: 'modules/d03-orfao/topics.json', value: { module: 'd03', topics: [] } }] },
   { name: 'pasta do módulo diferente do id', expect: 'MODULE_LOCATION', ops: [{ op: 'set', file: `${M}/module.json`, path: ['id'], value: 'nx:module/d01-outra-pasta' }, issue('nx:module/d01-outra-pasta', 'module'), { op: 'push', file: LEDGER, path: ['retired'], value: { id: 'nx:module/d01-cozinha-teste', type: 'module', retiredOn: D, reason: 'teste' } }] },
@@ -141,10 +141,15 @@ export const mutations = [
   { name: 'linhagem em afirmação que não é sobre evolved-from', expect: 'LINEAGE_ON_NON_EVOLVED', ops: [{ op: 'set', file: CLAIMS, path: [...claim('claim:demo-forno-temperatura'), 'lineage'], value: { descendant: 'demo:forno', ancestor: 'demo:forno-a-lenha' } }] },
 
   // E1: tipo visual do nó e id legado do módulo
+  // Contrato do adaptador (Missão 134.1): nodeKind em toda aparição e tópico, e area em todo módulo
+  { name: 'aparição sem nodeKind', expect: 'SCHEMA', ops: [{ op: 'delete', file: `${M}/appearances.json`, path: ['appearances', { entity: 'demo:forno' }, 'display', 'nodeKind'] }] },
+  { name: 'aparição sem display', expect: 'SCHEMA', ops: [{ op: 'delete', file: `${M}/appearances.json`, path: ['appearances', { entity: 'demo:forno' }, 'display'] }] },
+  { name: 'tópico sem nodeKind', expect: 'SCHEMA', ops: [{ op: 'delete', file: `${M}/topics.json`, path: ['topics', 0, 'nodeKind'] }] },
+  { name: 'módulo sem area', expect: 'SCHEMA', ops: [{ op: 'delete', file: `${M}/module.json`, path: ['area'] }] },
   { name: 'nodeKind com valor de estrutura (root)', expect: 'SCHEMA', ops: [{ op: 'set', file: `${M}/appearances.json`, path: ['appearances', { entity: 'demo:forno' }, 'display', 'nodeKind'], value: 'root' }] },
   { name: 'nodeKind com valor de estrutura (group) em tópico', expect: 'SCHEMA', ops: [{ op: 'set', file: `${M}/topics.json`, path: ['topics', 0, 'nodeKind'], value: 'group' }] },
-  { name: 'módulo com legacyId e aparição sem nodeKind', expect: 'LEGACY_NODEKIND_MISSING', ops: [{ op: 'set', file: `${M}/module.json`, path: ['legacyId'], value: 'cozinha-antiga' }, { op: 'delete', file: `${M}/appearances.json`, path: ['appearances', { entity: 'demo:forno' }, 'display'] }] },
-  { name: 'módulo com legacyId e tópico sem nodeKind', expect: 'LEGACY_NODEKIND_MISSING', ops: [{ op: 'set', file: `${M}/module.json`, path: ['legacyId'], value: 'cozinha-antiga' }, { op: 'delete', file: `${M}/topics.json`, path: ['topics', 0, 'nodeKind'] }] },
+  { name: 'módulo com legacyId e aparição sem nodeKind', expect: 'SCHEMA', ops: [{ op: 'set', file: `${M}/module.json`, path: ['legacyId'], value: 'cozinha-antiga' }, { op: 'delete', file: `${M}/appearances.json`, path: ['appearances', { entity: 'demo:forno' }, 'display'] }] },
+  { name: 'módulo com legacyId e tópico sem nodeKind', expect: 'SCHEMA', ops: [{ op: 'set', file: `${M}/module.json`, path: ['legacyId'], value: 'cozinha-antiga' }, { op: 'delete', file: `${M}/topics.json`, path: ['topics', 0, 'nodeKind'] }] },
   { name: 'legacyId fora do formato', expect: 'SCHEMA', ops: [{ op: 'set', file: `${M}/module.json`, path: ['legacyId'], value: 'Cozinha Antiga' }] },
 
   // E9a: arestas exibidas pelo módulo

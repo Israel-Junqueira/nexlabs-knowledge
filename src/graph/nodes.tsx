@@ -5,6 +5,7 @@ import { memo, type CSSProperties, type MouseEvent } from 'react'
 import type { KNode } from '../domain/types'
 import { KIcon, isTile } from '../icons'
 import { useDispatch, type Mastery } from '../state/store'
+import { useModule } from '../state/module'
 
 export type Emphasis = 'focus' | 'related' | 'normal' | 'soft' | 'dim'
 
@@ -112,6 +113,8 @@ const pop = {
 
 export const RootNode = memo(({ data }: NodeProps) => {
   const d = data as KNodeData
+  const { activeModule, entry } = useModule()
+  const number = entry.key.replace(/^\D+/, '').padStart(2, '0')
   return (
     <motion.div {...pop} className={`root-node ${d.selected ? 'is-selected' : ''}`} style={emphasisStyle(d.emphasis)}>
       <CenterHandles />
@@ -119,10 +122,10 @@ export const RootNode = memo(({ data }: NodeProps) => {
       <div className="root-orbit o2" />
       <div className="root-core">
         <div className="root-logo">
-          <KIcon icon="aws-cloud" size={44} />
+          <KIcon icon={activeModule.area.icon} size={44} />
         </div>
         <div className="root-title">{d.k.label}</div>
-        <div className="root-cap">AWS Cloud · Módulo 01</div>
+        <div className="root-cap">{`${activeModule.area.label} · Módulo ${number}`}</div>
       </div>
       <Tooltip d={d} />
     </motion.div>

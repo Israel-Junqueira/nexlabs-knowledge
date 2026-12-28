@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexlabs.knowledge/schema/proposal.schema.json",
+  "title": "proposals/<id>/proposal.json — proposta de conhecimento (contrato do kit de ingestão). Cada seção de `changes` tem a forma do arquivo do catálogo que vai gerar; os schemas de knowledge/schema/ são reaproveitados por $ref.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["proposalVersion", "id", "title", "createdOn", "preparedBy", "material", "base", "target", "duplication", "vocabularyRequests", "changes", "idsToIssue"],
+  "$defs": {
+    "text": { "$ref": "common.schema.json#/$defs/text" },
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "idType": { "enum": ["universe", "module", "module-key", "entity", "source", "claim", "local"] }
+  },
+  "properties": {
+    "proposalVersion": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "title": { "$ref": "#/$defs/text" },
+    "createdOn": { "$ref": "common.schema.json#/$defs/date" },
+    "preparedBy": { "$ref": "#/$defs/text" },
+    "material": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "origin"],
+      "properties": { "description": { "$ref": "#/$defs/text" }, "origin": { "$ref": "#/$defs/text" } }
+    },
+    "base": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["catalogHash"],
+      "properties": {
+        "catalogHash": { "$ref": "#/$defs/hash" },
+        "validatorExit": { "enum": [0, 2], "description": "Saída do validador sobre a base no momento da preparação (informativo)." }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["universe", "moduleKey"],
+      "properties": { "universe": { "$ref": "common.schema.json#/$defs/universeId" }, "moduleKey": { "$ref": "common.schema.json#/$defs/moduleKey" } }
+    },
+    "duplication": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["candidate", "against", "class", "resolution", "reason"],
+        "properties": {
+          "candidate": { "$ref": "common.schema.json#/$defs/entityId" },
+          "against": { "$ref": "common.schema.json#/$defs/entityId" },
+          "class": { "enum": ["identical-id", "exact-name", "alias", "acronym", "near-name"] },
+          "resolution": { "enum": ["reuse", "distinct", "not-applicable"] },
+          "reason": { "$ref": "#/$defs/text" }
+        }
+      }
+    },
+    "vocabularyRequests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "entry", "justification", "usedBy"],
+        "properties": {
+          "file": { "type": "string", "pattern": "^(entity-kinds|relation-verbs|namespaces|source-kinds|attributes/[a-z][a-z0-9]*)$" },
+          "entry": { "type": "object" },
+          "justification": { "$ref": "#/$defs/text" },
+          "usedBy": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } }
+        }
+      }
+    },
+    "changes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["universes", "entities", "relations", "sources", "claims", "homonymDecisions", "module"],
+      "properties": {
+        "universes": { "type": "array", "items": { "$ref": "universes.schema.json#/properties/universes/items" } },
+        "entities": { "type": "array", "items": { "$ref": "entity.schema.json" } },
+        "relations": { "type": "array", "items": { "$ref": "relations.schema.json#/properties/relations/items" } },
+        "sources": { "type": "array", "items": { "$ref": "sources.schema.json#/properties/sources/items" } },
+        "claims": { "type": "array", "items": { "$ref": "claims.schema.json#/properties/claims/items" } },
+        "homonymDecisions": { "type": "array", "items": { "$ref": "homonyms.schema.json#/properties/decisions/items" } },
+        "module": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["module", "appearances", "topics", "relations", "content"],
+          "properties": {
+            "module": { "$ref": "module.schema.json" },
+            "appearances": { "type": "array", "items": { "$ref": "appearances.schema.json#/properties/appearances/items" } },
+            "topics": { "type": "array", "items": { "$ref": "topics.schema.json#/properties/topics/items" } },
+            "relations": { "type": "array", "items": { "$ref": "module-relations.schema.json#/properties/relations/items" } },
+            "content": { "type": "array", "items": { "$ref": "content.schema.json" } }
+          }
+        }
+      }
+    },
+    "idsToIssue": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type"],
+        "properties": { "id": { "type": "string", "minLength": 1 }, "type": { "$ref": "#/$defs/idType" } }
+      }
+    }
+  }
+}

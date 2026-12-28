@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(*cli.mjs*proposal-approve*)",
+      "Bash(*cli.mjs*proposal-apply*)",
+      "PowerShell(*cli.mjs*proposal-approve*)",
+      "PowerShell(*cli.mjs*proposal-apply*)"
+    ]
+  }
+}

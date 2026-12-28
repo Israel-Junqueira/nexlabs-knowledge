@@ -13,3 +13,6 @@ tests/output/
 credentials*
 .aws/
 .DS_Store
+
+# kit de ingestão: trava e cópias de segurança de proposal-apply
+.kb/

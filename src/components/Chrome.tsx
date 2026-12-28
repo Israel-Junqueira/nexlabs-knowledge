@@ -5,14 +5,18 @@ import {
   ArrowLeft, ChevronRight, Eye, EyeOff, Focus, Layers, Maximize2, Minimize2, Minus, Orbit, Plus, Search, Sparkles, X,
 } from 'lucide-react'
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import { activeModule, index } from '../content/registry'
 import { DIAGRAMS } from '../diagrams'
 import { VERB_STYLE } from '../graph/edges'
 import { PANEL_W } from '../graph/KnowledgeGraph'
 import { KIcon, isTile } from '../icons'
+import { useModule } from '../state/module'
 import { useNav } from '../state/store'
+import { UniverseSwitcher } from './UniverseSwitcher'
 
 const LEVEL_NAME: Record<string, string> = { root: 'Módulo', group: 'Grupo', service: 'Tecnologia', concept: 'Conceito', detail: 'Detalhamento' }
+
+/** Exemplos de busca por área; as demais áreas usam o texto genérico. */
+const SEARCH_HINT: Record<string, string> = { aws: 'Buscar: Route 53, Anycast, OAC, 5G…' }
 
 /** Marca NEXLABS: núcleo com órbita. */
 export function Logo({ size = 30 }: { size?: number }) {
@@ -34,6 +38,7 @@ export function Logo({ size = 30 }: { size?: number }) {
 
 // ── Barra lateral ──────────────────────────────────────────────────────
 export function Sidebar() {
+  const { activeModule } = useModule()
   const { state, dispatch } = useNav()
   const total = activeModule.nodes.length
   const mastered = Object.values(state.progress).filter((v) => v === 'mastered').length
@@ -49,12 +54,13 @@ export function Sidebar() {
       <button className={`rail-btn ${isUniverse ? 'on' : ''}`} data-tip="Universo" onClick={() => dispatch({ type: 'collapseAll' })}>
         <Orbit size={19} />
       </button>
-      <button className={`rail-btn ${isModule ? 'on' : ''}`} data-tip="AWS · Infraestrutura Global" onClick={() => dispatch({ type: 'select', id: activeModule.rootId })}>
-        <KIcon icon="aws-cloud" size={22} />
+      <button className={`rail-btn ${isModule ? 'on' : ''}`} data-tip={`${activeModule.area.id.toUpperCase()} · ${activeModule.title}`} onClick={() => dispatch({ type: 'select', id: activeModule.rootId })}>
+        <KIcon icon={activeModule.area.icon} size={22} />
       </button>
       <button className="rail-btn" data-tip="Buscar  ⌘K" onClick={() => dispatch({ type: 'palette', open: true })}>
         <Search size={18} />
       </button>
+      <UniverseSwitcher />
       <div className="rail-spacer" />
       <div className="rail-progress" data-tip={`${mastered} dominados · ${learning} estudando`} aria-label={`${mastered} de ${total} conceitos dominados`}>
         <svg width="34" height="34" viewBox="0 0 34 34">
@@ -70,6 +76,7 @@ export function Sidebar() {
 
 // ── Barra superior ─────────────────────────────────────────────────────
 export function TopBar() {
+  const { activeModule, index } = useModule()
   const { state, dispatch } = useNav()
   const sel = state.selected ? index.byId.get(state.selected) : undefined
   const path = sel ? [...index.ancestors(sel.id), sel.id].filter((x) => x !== activeModule.rootId) : []
@@ -77,7 +84,7 @@ export function TopBar() {
   type Crumb = { key: string; label: string; go: () => void; icon?: ReactNode; current?: boolean; title?: string; color?: string }
   const all: Crumb[] = [
     { key: 'u', label: 'Universo', icon: <Sparkles size={13} />, go: () => dispatch({ type: 'collapseAll' }) },
-    { key: 'a', label: 'AWS Cloud', icon: <KIcon icon="aws-cloud" size={15} />, go: () => dispatch({ type: 'select', id: null }) },
+    { key: 'a', label: activeModule.area.label, icon: <KIcon icon={activeModule.area.icon} size={15} />, go: () => dispatch({ type: 'select', id: null }) },
     { key: 'm', label: activeModule.title, current: state.selected === activeModule.rootId, go: () => dispatch({ type: 'select', id: activeModule.rootId }) },
     ...path.map((id) => ({
       key: id,
@@ -146,6 +153,7 @@ export function ZoomControls() {
 
 // ── Legenda + filtros por grupo ────────────────────────────────────────
 export function Legend() {
+  const { activeModule, index } = useModule()
   const { state, dispatch } = useNav()
   const [open, setOpen] = useState(true)
   // recolhe a legenda quando o usuário começa a explorar (libera o mapa)
@@ -195,9 +203,10 @@ export function Legend() {
 
 // ── Popover de conexão ────────────────────────────────────────────────
 export function EdgePopover() {
+  const { activeModule, index } = useModule()
   const { state, dispatch } = useNav()
   const info = state.edgeInfo
-  const rels = useMemo(() => (info ? activeModule.relations.filter((r) => info.ids.includes(r.id)) : []), [info])
+  const rels = useMemo(() => (info ? activeModule.relations.filter((r) => info.ids.includes(r.id)) : []), [info, activeModule])
   if (!info) return null
   const x = Math.min(info.x + 12, window.innerWidth - 380)
   const y = Math.min(info.y + 12, window.innerHeight - 60 - rels.length * 110)
@@ -231,6 +240,7 @@ export function EdgePopover() {
 
 // ── Busca (⌘K) ─────────────────────────────────────────────────────────
 export function CommandPalette() {
+  const { activeModule, index } = useModule()
   const { state, dispatch } = useNav()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -253,7 +263,7 @@ export function CommandPalette() {
       overlayClassName="cmdk-overlay" contentClassName="cmdk-content">
       <div className="cmdk-input-wrap">
         <Search size={16} />
-        <Command.Input placeholder="Buscar: Route 53, Anycast, OAC, 5G…" autoFocus />
+        <Command.Input placeholder={SEARCH_HINT[activeModule.area.id] ?? 'Buscar neste módulo…'} autoFocus />
         <kbd>esc</kbd>
       </div>
       <Command.List>
@@ -284,6 +294,7 @@ export function CommandPalette() {
 
 // ── Diagrama ampliado ──────────────────────────────────────────────────
 export function DiagramModal() {
+  const { activeModule } = useModule()
   const { state, dispatch } = useNav()
   const d = state.diagram ? DIAGRAMS[state.diagram] : undefined
   const c = state.selected ? activeModule.content[state.selected] : undefined

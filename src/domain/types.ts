@@ -20,6 +20,9 @@ export type RelationVerb =
   | 'part-of'
   | 'alternative'
   | 'contrast'
+  | 'serves-as'
+  | 'points-to'
+  | 'evolved-from'
 
 export type IconKey = string
 

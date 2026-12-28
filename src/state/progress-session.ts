@@ -1,6 +1,6 @@
-import { activeProgressModule, progressModuleList } from '../content/registry'
+import { progressModuleList } from '../content/registry'
 import { dismiss, entryKeyOf, load, moduleView, setStatus, visibleNotices } from '../progress'
-import type { JsonObject, MasteryOrNew, NoticeType, VisibleNotice } from '../progress'
+import type { JsonObject, MasteryOrNew, NoticeType, ProgressModule, VisibleNotice } from '../progress'
 import { webStorage } from './web-storage'
 
 /**
@@ -11,13 +11,13 @@ import { webStorage } from './web-storage'
 export const progressSession = load(webStorage(), progressModuleList, new Date().toISOString())
 
 /** Visão do módulo ativo (P5): id exibido → `learning` ou `mastered`, com a fila de operações pendentes aplicada. */
-export function progressView(): Record<string, 'learning' | 'mastered'> {
-  return moduleView((progressSession.env.entries ?? {}) as JsonObject, activeProgressModule)
+export function progressView(mod: ProgressModule): Record<string, 'learning' | 'mastered'> {
+  return moduleView((progressSession.env.entries ?? {}) as JsonObject, mod)
 }
 
 /** Ação `mastery` como operação de status (P5, P10). Devolve se a operação foi aceita. Id desconhecido: nada muda. */
-export function applyMastery(id: string, value: MasteryOrNew): boolean {
-  const entryKey = entryKeyOf(activeProgressModule, id)
+export function applyMastery(mod: ProgressModule, id: string, value: MasteryOrNew): boolean {
+  const entryKey = entryKeyOf(mod, id)
   return entryKey !== null && setStatus(progressSession, entryKey, value, new Date().toISOString())
 }
 

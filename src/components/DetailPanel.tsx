@@ -3,10 +3,10 @@ import {
   ArrowUpRight, BookOpenCheck, CheckCircle2, ChevronRight, CircleDashed, FlaskConical, Info, Maximize2, ScanSearch, Sparkles, X,
 } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
-import { activeModule, index } from '../content/registry'
 import { DIAGRAMS } from '../diagrams'
 import { VERB_STYLE } from '../graph/edges'
 import { KIcon, isTile } from '../icons'
+import { useModule } from '../state/module'
 import { useNav, type Mastery } from '../state/store'
 import { PANEL_W } from '../graph/KnowledgeGraph'
 
@@ -27,6 +27,7 @@ function Section({ letter, title, children }: { letter: string; title: string; c
 
 export function DetailPanel() {
   const { state, dispatch } = useNav()
+  const { activeModule, index } = useModule()
   const id = state.selected
   const k = id ? index.byId.get(id) : undefined
   const c = id ? activeModule.content[id] : undefined
@@ -280,7 +281,7 @@ export function DetailPanel() {
               <div className="note official">
                 <Info size={15} />
                 <div>
-                  <strong>Complemento da documentação oficial AWS</strong>
+                  <strong>{`Complemento da documentação oficial ${activeModule.area.id.toUpperCase()}`}</strong>
                   <span>{c.officialNote}</span>
                 </div>
               </div>

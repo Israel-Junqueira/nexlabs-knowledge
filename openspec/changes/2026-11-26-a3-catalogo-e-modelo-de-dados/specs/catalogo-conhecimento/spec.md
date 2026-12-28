@@ -129,14 +129,18 @@ Uma aresta local MAY declarar em `represents` as relações do catálogo que ela
 - **THEN** o validador MUST recusar por falta de afirmações
 
 ### Requirement: Tipo visual do nó e id legado do módulo
-Aparições (`display.nodeKind`) e tópicos (`nodeKind`) SHALL aceitar apenas `service`, `concept` e `detail`; `root` e `group` SHALL ficar só em `structure[].kind`. Um módulo com `legacyId` SHALL ter `nodeKind` em todas as aparições e tópicos.
+Aparições (`display.nodeKind`) e tópicos (`nodeKind`) SHALL aceitar apenas `service`, `concept` e `detail`; `root` e `group` SHALL ficar só em `structure[].kind`. Todo módulo SHALL ter `nodeKind` em todas as aparições e tópicos, e `area` em `module.json` (Missão 134.1).
 
 #### Scenario: Valor de estrutura em nodeKind
 - **WHEN** uma aparição usa `nodeKind: root`
 - **THEN** o validador MUST recusar
 
-#### Scenario: Módulo legado sem nodeKind
-- **WHEN** um módulo com `legacyId` tem uma aparição sem `display.nodeKind`
+#### Scenario: Aparição ou tópico sem nodeKind
+- **WHEN** um módulo, legado ou não, tem uma aparição sem `display.nodeKind` ou um tópico sem `nodeKind`
+- **THEN** o validador MUST recusar
+
+#### Scenario: Módulo sem area
+- **WHEN** um `module.json` não tem `area`
 - **THEN** o validador MUST recusar
 
 ### Requirement: Ligação de tópicos ao catálogo

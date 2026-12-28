@@ -2,15 +2,14 @@ import {
   Background, BackgroundVariant, MiniMap, ReactFlow, useReactFlow, type Edge, type Node, type NodeChange,
 } from '@xyflow/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { activeModule, index } from '../content/registry'
 import type { KRelation } from '../domain/types'
+import { useModule } from '../state/module'
 import { useNav } from '../state/store'
 import { edgeTypes, type RelEdgeData, type TreeEdgeData } from './edges'
 import { radialLayout } from './layout'
 import { nodeTypes, type Emphasis, type KNodeData } from './nodes'
 import { useTween } from './useTween'
 
-const ROOT = activeModule.rootId
 const ROOT_COLOR = '#7DD3FC'
 export const PANEL_W = 440
 
@@ -19,6 +18,8 @@ const MAX_ZOOM: Record<string, number> = { root: 0.85, group: 0.95, service: 1.1
 
 export function KnowledgeGraph() {
   const { state, dispatch } = useNav()
+  const { activeModule, index } = useModule()
+  const ROOT = activeModule.rootId
   const rf = useReactFlow()
   const wrap = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
@@ -45,9 +46,9 @@ export function KnowledgeGraph() {
       state.expanded.has(id)
         ? (index.children.get(id) ?? []).filter((c) => !state.hiddenGroups.has(c))
         : [],
-    [state.expanded, state.hiddenGroups],
+    [state.expanded, state.hiddenGroups, index],
   )
-  const target = useMemo(() => radialLayout(ROOT, visibleChildren), [visibleChildren])
+  const target = useMemo(() => radialLayout(ROOT, visibleChildren), [ROOT, visibleChildren])
   const parentOf = useCallback((id: string) => index.byId.get(id)?.parent, [])
   const pos = useTween(target, parentOf)
 

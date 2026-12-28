@@ -21,7 +21,8 @@
           "entity",
           "role",
           "parent",
-          "order"
+          "order",
+          "display"
         ],
         "properties": {
           "entity": {
@@ -54,6 +55,9 @@
             "type": "object",
             "additionalProperties": false,
             "minProperties": 1,
+            "required": [
+              "nodeKind"
+            ],
             "properties": {
               "label": {
                 "$ref": "common.schema.json#/$defs/text"

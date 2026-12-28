@@ -249,7 +249,6 @@ export function validateTree(tree, opts = {}) {
         icon(t.icon, `${base}/topics.json`, t.id)
         // E9b: só liga o tópico ao catálogo (não cria aresta nem progresso)
         for (const ref of t.relatedEntities ?? []) if (!entities.has(ref)) err('REF_MISSING', `${base}/topics.json`, `${t.id}: relatedEntities "${ref}" não existe no catálogo`)
-        if (mod.legacyId && !t.nodeKind) err('LEGACY_NODEKIND_MISSING', `${base}/topics.json`, `${t.id}: módulo com legacyId exige nodeKind`)
       }
     }
     const appFile = tree[`${base}/appearances.json`]
@@ -260,7 +259,6 @@ export function validateTree(tree, opts = {}) {
         if (mod.appearances.has(a.entity)) err('APPEARANCE_DUPLICATE', `${base}/appearances.json`, `"${a.entity}" aparece duas vezes no módulo`)
         mod.appearances.set(a.entity, a)
         if (a.display?.icon) icon(a.display.icon, `${base}/appearances.json`, a.entity)
-        if (mod.legacyId && !a.display?.nodeKind) err('LEGACY_NODEKIND_MISSING', `${base}/appearances.json`, `${a.entity}: módulo com legacyId exige display.nodeKind`)
         // A3.3 (tarefa 3.8): sketch não tem ícone nem resumo próprios; quando aparece num módulo, a própria
         // aparição tem que trazê-los. Mesma precondição do adaptador (src/knowledge/adapter.ts), que recusa sem eles.
         if (entities.get(a.entity)?.presence === 'sketch') {

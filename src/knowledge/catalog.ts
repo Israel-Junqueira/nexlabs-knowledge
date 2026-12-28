@@ -5,7 +5,7 @@
 import { toCatalog } from './catalog-core'
 
 const files = import.meta.glob(
-  ['../../knowledge/modules/**/*.json', '../../knowledge/entities/**/*.json', '../../knowledge/relations/catalog.json'],
+  ['../../knowledge/modules/**/*.json', '../../knowledge/entities/**/*.json', '../../knowledge/relations/catalog.json', '../../knowledge/universes.json'],
   { eager: true, import: 'default' },
 )
 
