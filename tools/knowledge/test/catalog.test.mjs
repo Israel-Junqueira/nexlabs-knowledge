@@ -27,7 +27,7 @@ const adapt = (catalog, key) => node('tools/knowledge/test/adapt-cli.mjs', JSON.
 // Mesmo prefixo que src/knowledge/catalog.ts passa a toCatalog (as chaves do import.meta.glob são relativas a src/knowledge/).
 const PREFIX = '../../knowledge/'
 // Lista permitida, escrita aqui de forma independente do código: se o código mudar, o teste acusa.
-const RUNTIME = (rel) => rel.startsWith('modules/') || rel.startsWith('entities/') || rel === 'relations/catalog.json'
+const RUNTIME = (rel) => rel.startsWith('modules/') || rel.startsWith('entities/') || rel === 'relations/catalog.json' || rel === 'universes.json'
 
 const golden = JSON.parse(readFileSync(join(REPO, 'tools/knowledge/test/golden/m01-knowledge-module.json'), 'utf8').replace(/\r\n/g, '\n'))
 const K = loadTree(join(REPO, 'knowledge'))
@@ -45,9 +45,9 @@ test('C2: chaves do carregador = chaves do validador (loadTree) restritas à lis
 
 test('C2: arquivos fora do pacote são só de validação, governança ou pesquisa', () => {
   const excluded = Object.keys(K).filter((rel) => !RUNTIME(rel))
-  const allowed = (rel) => ['ids-ledger.json', 'sources.json', 'universes.json'].includes(rel) || /^(vocab|decisions|claims)\//.test(rel)
+  const allowed = (rel) => ['ids-ledger.json', 'sources.json'].includes(rel) || /^(vocab|decisions|claims)\//.test(rel)
   assert.deepStrictEqual(excluded.filter((rel) => !allowed(rel)), [])
-  for (const rel of ['ids-ledger.json', 'sources.json', 'universes.json', 'decisions/homonyms.json']) assert.ok(excluded.includes(rel), rel)
+  for (const rel of ['ids-ledger.json', 'sources.json', 'decisions/homonyms.json']) assert.ok(excluded.includes(rel), rel)
 })
 
 test('C2: caminho do runtime devolve exatamente a fotografia de referência', () => {
@@ -86,7 +86,7 @@ test('A3.4 (D1): glob da aplicação = lista permitida; carregador sem nada espe
   const core = readFileSync(join(REPO, 'src/knowledge/catalog-core.ts'), 'utf8')
   const vite = readFileSync(join(REPO, 'src/knowledge/catalog.ts'), 'utf8')
   const globs = [...vite.matchAll(/'(\.\.\/\.\.\/knowledge\/[^']+)'/g)].map((m) => m[1])
-  assert.deepStrictEqual(globs, [`${PREFIX}modules/**/*.json`, `${PREFIX}entities/**/*.json`, `${PREFIX}relations/catalog.json`])
+  assert.deepStrictEqual(globs, [`${PREFIX}modules/**/*.json`, `${PREFIX}entities/**/*.json`, `${PREFIX}relations/catalog.json`, `${PREFIX}universes.json`])
   assert.match(vite, /eager: true/)
   assert.match(vite, new RegExp(`toCatalog\\(files, '${PREFIX.replace(/\./g, '\\.')}'\\)`))
   for (const src of [core, vite]) {
@@ -97,7 +97,8 @@ test('A3.4 (D1): glob da aplicação = lista permitida; carregador sem nada espe
 })
 
 test('A3.4 (D2): o registro usa o catálogo e não importa mais o conteúdo antigo', () => {
-  const reg = readFileSync(join(REPO, 'src/content/registry.ts'), 'utf8')
-  assert.match(reg, /adaptModule\(catalog, 'm01'\)/)
-  assert.ok(!reg.includes('aws-global-infra'))
+  const read = (f) => readFileSync(join(REPO, 'src/content', f), 'utf8')
+  assert.match(read('registry.ts'), /buildRegistry\(catalog, moduleKeys\)/)
+  assert.match(read('sources.ts'), /from '\.\.\/knowledge\/catalog'/)
+  for (const f of ['registry.ts', 'sources.ts', 'modules-core.ts']) assert.ok(!read(f).includes('aws-global-infra'), f)
 })

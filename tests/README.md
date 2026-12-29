@@ -31,6 +31,13 @@ node baseline/capture.mjs output/candidato-local
 node baseline/compare.mjs output/publicado-local output/candidato-local 0.05
 ```
 
+## Critério visual no Windows (decisão de Israel, Missão 134.1, 2026-12-28)
+
+- **Critério oficial desta validação:** candidato × build publicado original (`baseline/build-publicado`), capturados na mesma máquina, limite 0,05% por cena.
+- **Por que não a referência original:** ela foi gerada em Linux. Nesta máquina, o próprio build publicado original difere dela entre 0,30% e 2,25%, com a diferença no contorno dos textos (renderização de fontes).
+- **Mudança visual aceita no M01:** o botão "Universos e módulos" (globo) na barra lateral, necessário para abrir o seletor.
+- O critério não altera a referência, que continua sem ser regenerada. Resultados e limitações: [`multiuniverso/VERIFICACAO.md`](multiuniverso/VERIFICACAO.md).
+
 # Testes do progresso v2 (A3.5)
 
 Testes de unidade das funções puras de `src/progress/`, em `tests/progress/unit/`, com `node --test` e sem dependência nova (Dec-91). Os testes importam diretamente os módulos `.ts`: o Node 24 remove os tipos sozinho; o Node 22 precisa de `--experimental-strip-types` (Dec-94). Rodam da raiz do repositório, sem `npm ci`.

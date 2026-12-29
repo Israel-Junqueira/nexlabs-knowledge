@@ -10,6 +10,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { loadTree } from '../src/load.mjs'
+import { adaptModule } from '../../../src/knowledge/adapter.ts'
 import { approvalStatement } from '../src/ingest/apply.mjs'
 import { baseProposal, makeCatalog, snapshot, TODAY, writeProposal } from './ingest-helpers.mjs'
 
@@ -113,6 +114,10 @@ test('ensaio integrado: material → pacote → busca → ids → proposta → v
   const added = after['ids-ledger.json'].issued.slice(base['ids-ledger.json'].issued.length).map((i) => i.id).sort()
   assert.deepEqual(added, ctx.p.idsToIssue.map((i) => i.id).sort())
   assert.equal(res.ledgerAdded, added.length)
+  // o módulo aplicado precisa abrir no adaptador da interface, não só passar no validador
+  const opened = adaptModule(after, ctx.p.target.moduleKey)
+  assert.equal(opened.nodes.length, 6)
+  assert.equal(opened.relations.length, 1)
   assert.notDeepEqual(snapshot(ctx.catalog)['ids-ledger.json'], before['ids-ledger.json'], 'o ledger só muda na aplicação aprovada')
   assert.equal(kit(ctx, 'catalog-search', 'Bolo', '--json').json().queries[0].matches[0].id, 'demo:bolo')
 })

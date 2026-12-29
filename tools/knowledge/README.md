@@ -25,7 +25,7 @@ Código de saída: `0` válido · `1` há erros · `2` sem erros, mas com pendê
 8. **Mapa de chaves antigas**: cobre exatamente os itens que declaram `legacyKey`, um para um, com a classe certa e a quantidade exigida pelo módulo.
 9. **Arestas exibidas pelo módulo (E9a)**: `{ "ref" }` precisa existir no catálogo e ter as duas pontas no módulo; `represents` só mapeia para relações do catálogo (não valida a aresta nem muda a relação global); aresta com `presentationIssue` não pode ser `validated`.
 10. **`relatedEntities` (E9b)**: só entidades existentes; não cria aresta nem progresso.
-11. **`nodeKind` (E1)**: `service`, `concept` ou `detail`; obrigatório em toda aparição e tópico de módulo com `legacyId`. `root` e `group` ficam só em `structure[].kind`.
+11. **`nodeKind` (E1)**: `service`, `concept` ou `detail`; obrigatório em toda aparição e todo tópico, de qualquer módulo (o adaptador da interface exige). `area` é obrigatória em todo `module.json`. `root` e `group` ficam só em `structure[].kind`.
 12. **Ícones e diagramas**: precisam existir no app (lidos de `src/assets/aws`, `src/icons/index.tsx` e `src/diagrams/index.tsx`, só leitura). `--no-presentation` desliga essa checagem.
 
 ## Testes

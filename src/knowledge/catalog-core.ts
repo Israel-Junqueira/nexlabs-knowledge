@@ -6,7 +6,7 @@
 
 /** Arquivos que a aplicação lê em tempo de execução, relativos a knowledge/. */
 export const RUNTIME_PREFIXES = ['modules/', 'entities/'] as const
-export const RUNTIME_FILES = ['relations/catalog.json'] as const
+export const RUNTIME_FILES = ['relations/catalog.json', 'universes.json'] as const
 
 export function isRuntimeFile(rel: string): boolean {
   if (!rel.endsWith('.json')) return false

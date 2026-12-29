@@ -73,11 +73,11 @@ export function baseProposal(catalog, over = {}) {
         ],
       },
       appearances: [
-        { entity: 'demo:bolo', role: 'focus', parent: 'd02/g-doces', group: 'd02/g-doces', order: 1 },
-        { entity: 'demo:cobertura', role: 'support', parent: 'demo:bolo', order: 1 },
-        { entity: 'demo:forno', role: 'support', parent: 'demo:bolo', order: 2 },
+        { entity: 'demo:bolo', role: 'focus', parent: 'd02/g-doces', group: 'd02/g-doces', order: 1, display: { nodeKind: 'service' } },
+        { entity: 'demo:cobertura', role: 'support', parent: 'demo:bolo', order: 1, display: { nodeKind: 'concept' } },
+        { entity: 'demo:forno', role: 'support', parent: 'demo:bolo', order: 2, display: { nodeKind: 'concept' } },
       ],
-      topics: [{ id: 'd02/dica-peneirar', parent: 'demo:bolo', label: 'Peneirar a farinha', summary: 'Dica de teste.', icon: 'info', order: 3 }],
+      topics: [{ id: 'd02/dica-peneirar', parent: 'demo:bolo', label: 'Peneirar a farinha', summary: 'Dica de teste.', icon: 'info', order: 3, nodeKind: 'detail' }],
       relations: [{ ref: 'demo:bolo>uses>demo:forno' }],
       content: [
         { module: 'd02', subject: 'demo:bolo', validation: 'proposed', essence: 'Bolo é uma massa doce assada.' },

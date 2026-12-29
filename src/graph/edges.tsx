@@ -17,6 +17,9 @@ export const VERB_STYLE: Record<RelationVerb, { color: string; dash?: string; na
   'part-of': { color: '#5EEAD4', dash: '2 6', name: 'faz parte' },
   alternative: { color: '#C4B5FD', dash: '6 5', name: 'alternativa' },
   contrast: { color: '#FBBF24', dash: '3 5', name: 'não confundir' },
+  'serves-as': { color: '#67E8F9', name: 'serve como' },
+  'points-to': { color: '#A5B4FC', dash: '10 4', name: 'aponta para' },
+  'evolved-from': { color: '#D8B4FE', dash: '8 4', name: 'evoluiu de' },
 }
 
 export interface TreeEdgeData extends Record<string, unknown> {

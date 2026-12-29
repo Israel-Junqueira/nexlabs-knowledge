@@ -23,7 +23,8 @@
           "label",
           "summary",
           "icon",
-          "order"
+          "order",
+          "nodeKind"
         ],
         "properties": {
           "id": {

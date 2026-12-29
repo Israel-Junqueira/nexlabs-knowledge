@@ -10,6 +10,7 @@
     "universe",
     "title",
     "tagline",
+    "area",
     "root",
     "structure"
   ],
@@ -22,7 +23,7 @@
     },
     "legacyId": {
       "$ref": "common.schema.json#/$defs/slug",
-      "description": "Id do módulo antes da A3 (ex.: aws-global-infra). Quando presente, toda aparição e todo tópico precisam de nodeKind."
+      "description": "Id do módulo antes da A3 (ex.: aws-global-infra)."
     },
     "universe": {
       "$ref": "common.schema.json#/$defs/universeId"
