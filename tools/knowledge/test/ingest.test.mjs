@@ -674,3 +674,120 @@ test('arquivos do kit não escrevem fora de catalog/ e .kb/ (o diretório da pro
   assert.deepEqual(top.sort(), ['proposals/', `proposals/${ctx.p.id}/`, `proposals/${ctx.p.id}/approval.json`, `proposals/${ctx.p.id}/proposal.json`].sort())
   rmSync(ctx.root, { recursive: true, force: true })
 })
+
+// ── CLI: id-plan sem descarte silencioso ─────────────────────────────────────
+const idPlan = (...args) => {
+  const { catalog } = makeCatalog()
+  const before = snapshot(catalog)
+  const r = run('id-plan', ...args, '--catalog', catalog)
+  assert.deepEqual(snapshot(catalog), before)
+  return r
+}
+const planned = (r) => JSON.parse(r.stdout).plan.map((p) => [p.type, p.requested, p.available])
+
+test('CLI id-plan: um universo', () => {
+  const r = idPlan('--universe', 'nx:universe/um', '--json')
+  assert.equal(r.status, 0, r.stderr)
+  assert.deepEqual(planned(r), [['universe', 'nx:universe/um', true]])
+})
+test('CLI id-plan: vários universos, todos avaliados e na ordem informada', () => {
+  const r = idPlan('--universe', 'nx:universe/um', '--universe', 'nx:universe/dois', '--universe', 'nx:universe/um', '--json')
+  assert.equal(r.status, 0, r.stderr)
+  assert.deepEqual(planned(r), [['universe', 'nx:universe/um', true], ['universe', 'nx:universe/dois', true], ['universe', 'nx:universe/um', false]])
+})
+test('CLI id-plan: valores inválidos ou ocupados aparecem no resultado; valor ausente é uso incorreto', () => {
+  const r = idPlan('--universe', 'demo-sem-prefixo', '--universe', 'nx:universe/demo-cozinha', '--json')
+  assert.equal(r.status, 0, r.stderr)
+  assert.deepEqual(planned(r).map((p) => p[2]), [false, false])
+  assert.equal(idPlan('--universe').status, EXIT.USAGE)
+})
+test('CLI: nada informado é descartado em silêncio → uso incorreto', () => {
+  for (const args of [['--universe-id', 'nx:universe/x'], ['--id-universe', 'nx:universe/x'], ['--entity', 'demo:a', 'demo:b'], ['--entity', 'demo:a', '--universes', 'nx:universe/x']]) {
+    const r = idPlan(...args)
+    assert.equal(r.status, EXIT.USAGE, `${args.join(' ')}: ${r.stdout}`)
+  }
+  const s = run('catalog-search', 'Forno', '--universe', 'nx:universe/a', '--universe', 'nx:universe/b', '--catalog', makeCatalog().catalog)
+  assert.equal(s.status, EXIT.USAGE, s.stdout)
+})
+test('CLI catalog-search: um --universe continua filtrando', () => {
+  const { catalog } = makeCatalog()
+  const hit = (u) => JSON.parse(run('catalog-search', 'Forno', '--universe', u, '--catalog', catalog, '--json').stdout).queries[0].matches.length
+  assert.equal(hit('nx:universe/demo-cozinha'), 1)
+  assert.equal(hit('nx:universe/outro'), 0)
+})
+
+// ── resumo para aprovação (D6) ───────────────────────────────────────────────
+/** Proposta com todo tipo de conteúdo: homônimo, vocabulário novo, alias, qualifier, evidência. */
+function richContext() {
+  return approved((p) => {
+    Object.assign(p.changes.entities[0], { name: 'Forno', qualifier: 'receita', aliases: ['Bolo simples', 'Bolo, o clássico'], kind: 'novo-tipo' })
+    p.vocabularyRequests = [{ file: 'entity-kinds', entry: { id: 'novo-tipo', description: 'Tipo de teste.' }, justification: 'Ensaio do resumo.', usedBy: ['demo:bolo'] }]
+    p.duplication = [{ candidate: 'demo:bolo', against: 'demo:forno', class: 'exact-name', resolution: 'distinct', reason: 'Um é receita, outro é aparelho.' }]
+    p.changes.homonymDecisions = [{ pair: ['demo:bolo', 'demo:forno'], decision: 'distinct', reason: 'Receita e aparelho.', decidedOn: TODAY }]
+    p.idsToIssue = sortIds(deriveIds(p.changes))
+  })
+}
+const leaves = (v) => (v !== null && typeof v === 'object' ? Object.values(v).flatMap(leaves) : [String(v)])
+const cli = (ctx, command, ...args) => run(command, ctx.path, ...args, '--catalog', ctx.catalog, '--repo', join(here, '../../..'), '--date', TODAY)
+const summaryOf = (text) => text.slice(text.indexOf('=== Resumo da proposta'), text.indexOf('=== Fim do resumo ===') + '=== Fim do resumo ==='.length)
+
+test('proposal-validate mostra o resumo completo: cada valor da proposta aparece, além de hashes, arquivos e frase', () => {
+  const ctx = richContext()
+  const r = cli(ctx, 'proposal-validate')
+  assert.equal(r.status, 0, r.stdout + r.stderr)
+  const text = summaryOf(r.stdout)
+  const missing = leaves(ctx.p).filter((v) => !text.includes(v))
+  assert.deepEqual(missing, [])
+  const json = JSON.parse(cli(ctx, 'proposal-validate', '--json').stdout)
+  assert.equal(json.summary, text)
+  for (const t of [json.proposalHash, json.catalogHash, ...json.wouldCreate, ...json.wouldModify]) assert.ok(text.includes(t), t)
+  assert.match(text, /Vocabulário NOVO pedido \(1\)/)
+  assert.match(text, /tipos de entidade: .*novo-tipo \(NOVO\)/)
+  assert.match(text, /Entidades existentes reutilizadas \(1\)[\s\S]*demo:forno — Forno/)
+  assert.match(text, /Ids que serão emitidos \(\d+\)/)
+  assert.ok(r.stdout.includes(json.statementToApprove), 'a frase literal também aparece na saída humana')
+})
+test('proposal-approve mostra o mesmo resumo que proposal-validate e grava a aprovação do mesmo conteúdo', () => {
+  const ctx = richContext()
+  const v = JSON.parse(cli(ctx, 'proposal-validate', '--json').stdout)
+  const r = cli(ctx, 'proposal-approve', '--hash', v.proposalHash, '--statement', v.statementToApprove, '--by', 'Fulano (teste)')
+  assert.equal(r.status, 0, r.stdout + r.stderr)
+  assert.equal(summaryOf(r.stdout), v.summary)
+  const approval = JSON.parse(readFileSync(join(dirname(ctx.path), 'approval.json'), 'utf8'))
+  assert.equal(approval.proposalHash, v.proposalHash)
+  assert.equal(approval.statement, v.statementToApprove)
+})
+test('resumo: proposta alterada muda o resumo e o hash; o hash antigo continua recusado e nada é gravado', () => {
+  const ctx = richContext()
+  const v = JSON.parse(cli(ctx, 'proposal-validate', '--json').stdout)
+  ctx.p.changes.entities[1].summary = 'Texto trocado depois da leitura.'
+  writeProposal(ctx.root, ctx.p)
+  const r = cli(ctx, 'proposal-approve', '--hash', v.proposalHash, '--statement', v.statementToApprove, '--by', 'F')
+  assert.equal(r.status, EXIT.APPROVAL, r.stdout)
+  assert.equal(existsSync(join(dirname(ctx.path), 'approval.json')), false)
+  const again = JSON.parse(cli(ctx, 'proposal-validate', '--json').stdout)
+  assert.notEqual(again.proposalHash, v.proposalHash)
+  assert.ok(again.summary.includes('Texto trocado depois da leitura.'))
+})
+test('resumo: texto da proposta não falsifica linhas nem envia códigos de controle ao terminal', () => {
+  const ctx = approved((p) => {
+    p.changes.entities[0].summary = 'Linha um.\nVÁLIDA\u001b[2Jfim\u202e'
+  })
+  const r = cli(ctx, 'proposal-validate')
+  assert.equal(r.status, 0, r.stdout + r.stderr)
+  const text = summaryOf(r.stdout)
+  assert.ok(text.includes('Linha um.\\nVÁLIDA\\u001b[2Jfim\\u202e'), text)
+  assert.ok(!/[\u001b\u202e]/.test(r.stdout))
+})
+test('resumo: também aparece quando a proposta tem erros, sem oferecer frase de aprovação', () => {
+  const ctx = approved((p) => { p.changes.entities[0].name = 'Forno' })
+  const r = JSON.parse(cli(ctx, 'proposal-validate', '--json').stdout)
+  assert.equal(r.statementToApprove, null)
+  assert.match(r.summary, /demo:bolo × demo:forno \(exact-name\): SEM RESOLUÇÃO/)
+})
+test('resumo: com a base desatualizada, não afirma que nada é reutilizado', () => {
+  const ctx = approved((p) => { p.base.catalogHash = '0'.repeat(64) })
+  const r = JSON.parse(cli(ctx, 'proposal-validate', '--json').stdout)
+  assert.match(r.summary, /NÃO foram calculados/)
+  assert.match(r.summary, /reutilizadas \(não calculado\)/)
+})

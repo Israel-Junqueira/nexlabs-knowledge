@@ -30,6 +30,10 @@ O kit de ingestão SHALL aceitar conhecimento novo só por `proposals/<id>/propo
 ### Requirement: Aprovação vinculada ao conteúdo e à base
 `proposal-approve` SHALL ser o único comando que cria `approval.json`, SHALL exigir `--hash` igual ao `proposalHash` atual, `--by` e `--statement` com a frase literal `Aprovo a proposta <id> com o hash <proposalHash> sobre o catálogo <catalogHash>`, e SHALL registrar os pedidos de vocabulário aprovados e um `approvalDigest` que cobre o resto do arquivo. A aprovação SHALL NOT ser tratada como prova de identidade humana. A confirmação interativa de `proposal-approve` e `proposal-apply` SHALL ser exigida pelas permissões do Claude Code (regra `ask`), e o rastro SHALL ficar no Git.
 
+#### Scenario: Resumo para quem aprova
+- **WHEN** `proposal-validate` ou `proposal-approve` processa uma proposta que passa no esquema
+- **THEN** a saída MUST mostrar todos os campos da proposta, as entidades reutilizadas, os ids a emitir, os arquivos afetados e os dois hashes, com caracteres de controle escapados
+
 #### Scenario: Proposta alterada depois da aprovação
 - **WHEN** `proposal.json` muda depois de `proposal-approve`
 - **THEN** `proposal-apply` MUST recusar com saída 4 e nada MUST ser gravado

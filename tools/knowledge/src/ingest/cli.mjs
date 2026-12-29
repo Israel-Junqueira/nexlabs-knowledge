@@ -19,10 +19,13 @@ import { deriveIds } from './candidate.mjs'
 import { planIds } from './idplan.mjs'
 import { validateProposal } from './proposal.mjs'
 import { catalogSearch } from './search.mjs'
+import { renderSummary } from './summary.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const MULTI = new Set(['--entity', '--source', '--claim', '--universe-id', '--module', '--local', '--module-key', '--id-universe'])
-const VALUE = new Set(['--catalog', '--repo', '--date', '--batch', '--kind', '--universe', '--hash', '--statement', '--by', '--proposal', ...MULTI])
+const MULTI = new Set(['--entity', '--source', '--claim', '--universe', '--module', '--local', '--module-key'])
+const VALUE = new Set(['--catalog', '--repo', '--date', '--batch', '--kind', '--hash', '--statement', '--by', '--proposal', ...MULTI])
+/** Opções que o id-plan entende; qualquer outra coisa é recusada, para nenhum valor ser ignorado em silêncio. */
+const ID_PLAN = new Set(['_', 'multi', '--next-module-key', '--proposal', '--catalog', '--repo', '--date', '--json', '--no-presentation'])
 
 function parse(argv) {
   const opts = { _: [], multi: {} }
@@ -67,12 +70,16 @@ function main() {
       let queries = rest
       if (o['--batch']) queries = JSON.parse(readFileSync(resolve(o['--batch']), 'utf8'))
       if (!queries.length) usage('catalog-search exige termos ou --batch')
-      queries = queries.map((q) => (typeof q === 'string' ? { term: q, kind: o['--kind'], universe: o['--universe'] } : q))
+      const universes = o.multi['--universe'] ?? []
+      if (universes.length > 1) usage('catalog-search aceita um único --universe (filtro)')
+      queries = queries.map((q) => (typeof q === 'string' ? { term: q, kind: o['--kind'], universe: universes[0] } : q))
       const r = catalogSearch(loadTree(catalogDir), queries)
       out(r, (x) => x.queries.map((q) => `${q.term}: ${q.matches.length ? q.matches.map((m) => `${m.id} [${m.class}]`).join(', ') : 'nenhum candidato'}`).join('\n'))
       return EXIT.OK
     }
     case 'id-plan': {
+      const unknown = [...rest, ...Object.keys(o).filter((k) => !ID_PLAN.has(k))]
+      if (unknown.length) usage(`id-plan não reconhece: ${unknown.join(' ')}`)
       const m = o.multi
       const requests = [
         ...(m['--entity'] ?? []).map((id) => ({ type: 'entity', id })),
@@ -83,7 +90,7 @@ function main() {
         ...(m['--module-key'] ?? []).map((id) => ({ type: 'module-key', id })),
         ...(o['--next-module-key'] ? [{ type: 'module-key', next: true }] : []),
       ]
-      if (typeof o['--universe'] === 'string') requests.push({ type: 'universe', id: o['--universe'] })
+      requests.push(...(m['--universe'] ?? []).map((id) => ({ type: 'universe', id })))
       if (!requests.length) usage('id-plan exige ao menos um pedido')
       let reserved = new Set()
       if (o['--proposal']) reserved = new Set(deriveIds(JSON.parse(readFileSync(resolve(o['--proposal']), 'utf8')).changes).map((i) => i.id))
@@ -95,7 +102,9 @@ function main() {
       if (!rest[0]) usage('proposal-validate exige proposal.json')
       const proposal = JSON.parse(readFileSync(resolve(rest[0]), 'utf8'))
       const v = validateProposal(proposal, { catalogDir, presentation, today })
+      const summary = v.proposalHash ? renderSummary(proposal, v) : null
       const report = {
+        summary,
         proposalHash: v.proposalHash,
         catalogHash: v.catalogHash,
         baseStale: v.baseStale,
@@ -106,13 +115,13 @@ function main() {
         wouldModify: v.candidate?.modified ?? [],
         statementToApprove: v.proposalHash && !v.errors.length && !v.pending.length ? approvalStatement(proposal.id, v.proposalHash, v.catalogHash) : null,
       }
-      out(report, (x) => [`proposalHash: ${x.proposalHash}`, `catalogHash:  ${x.catalogHash}`, ...x.errors.map((e) => `ERRO      ${e.code}  ${e.message}`), ...x.pending.map((p) => `PENDENTE  ${p.code}  ${p.message}`), x.errors.length ? 'REPROVADA' : x.pending.length ? 'PENDENTE' : 'VÁLIDA'].join('\n'))
+      out(report, (x) => [...(x.summary ? [x.summary, ''] : []), `proposalHash: ${x.proposalHash}`, `catalogHash:  ${x.catalogHash}`, ...x.errors.map((e) => `ERRO      ${e.code}  ${e.message}`), ...x.pending.map((p) => `PENDENTE  ${p.code}  ${p.message}`), x.errors.length ? 'REPROVADA' : x.pending.length ? 'PENDENTE' : 'VÁLIDA', ...(x.statementToApprove ? [`Frase de aprovação: ${x.statementToApprove}`] : [])].join('\n'))
       return v.baseStale ? EXIT.BASE : v.errors.length ? EXIT.CONTENT : v.pending.length ? EXIT.PENDING : EXIT.OK
     }
     case 'proposal-approve': {
       if (!rest[0]) usage('proposal-approve exige proposal.json')
       const r = approve({ proposalPath: resolve(rest[0]), catalogDir, presentation, today, hash: o['--hash'], statement: o['--statement'], by: o['--by'] })
-      out(r, (x) => (x.code === 0 ? `Aprovação gravada para ${x.approval.proposalId} (hash ${x.proposalHash}).` : [...(x.errors ?? []).map((e) => `${e.code}: ${e.message}`), ...(x.pending ?? []).map((p) => `PENDENTE ${p.code}: ${p.message}`)].join('\n')))
+      out(r, (x) => (x.code === 0 ? `${x.summary}\n\nAprovação gravada para ${x.approval.proposalId} (hash ${x.proposalHash}).` : [...(x.errors ?? []).map((e) => `${e.code}: ${e.message}`), ...(x.pending ?? []).map((p) => `PENDENTE ${p.code}: ${p.message}`)].join('\n')))
       return r.code
     }
     case 'proposal-apply': {

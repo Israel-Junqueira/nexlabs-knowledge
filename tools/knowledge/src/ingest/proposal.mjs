@@ -70,6 +70,23 @@ function checkDuplication(proposal, baseTree) {
   return { errors, info }
 }
 
+/** Entidades já existentes no catálogo que a proposta referencia (decisões de homônimo só comparam, não reutilizam). */
+function reusedEntities(proposal, baseTree) {
+  const existing = new Map(entitiesOf(baseTree).map((e) => [e.id, e]))
+  const created = new Set(proposal.changes.entities.map((e) => e.id))
+  const found = new Set(proposal.duplication.filter((d) => d.resolution === 'reuse').map((d) => d.against))
+  const walk = (v) => {
+    if (typeof v === 'string') found.add(v)
+    else if (v && typeof v === 'object') Object.values(v).forEach(walk)
+  }
+  const { homonymDecisions: _compared, ...used } = proposal.changes
+  walk(used)
+  return [...found].filter((id) => existing.has(id) && !created.has(id)).sort().map((id) => {
+    const { name, qualifier } = existing.get(id)
+    return { id, name, ...(qualifier ? { qualifier } : {}) }
+  })
+}
+
 /**
  * @param {any} proposal conteúdo de proposal.json (já lido)
  * @param {{ catalogDir: string, presentation?: any, today: string }} opts
@@ -108,6 +125,7 @@ export function validateProposal(proposal, opts) {
   const dup = checkDuplication(proposal, base)
   result.errors.push(...dup.errors)
   result.duplication = dup.info
+  result.reused = reusedEntities(proposal, base)
   if (result.errors.length) return result
 
   let built

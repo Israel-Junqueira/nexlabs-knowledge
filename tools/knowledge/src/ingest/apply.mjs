@@ -12,6 +12,7 @@ import { validateTree } from '../validate.mjs'
 import { canonicalize, catalogHash, proposalHash, sha256Hex } from './canonical.mjs'
 import { vocabKey } from './candidate.mjs'
 import { validateProposal } from './proposal.mjs'
+import { renderSummary } from './summary.mjs'
 
 export const EXIT = { OK: 0, CONTENT: 1, PENDING: 2, BASE: 3, APPROVAL: 4, FAILED: 5, USAGE: 64 }
 
@@ -79,8 +80,10 @@ export function approve({ proposalPath, catalogDir, presentation, today, hash, s
     vocabularyApproved: vocabApproved(proposal),
   }
   approval.approvalDigest = approvalDigest(approval)
+  // Antes de gravar, e do mesmo objeto que foi validado e hasheado (nunca de uma nova leitura do arquivo)
+  const summary = renderSummary(proposal, v)
   writeAtomic(join(dirname(proposalPath), 'approval.json'), json(approval))
-  return { code: EXIT.OK, approval, proposalHash: v.proposalHash, catalogHash: v.catalogHash }
+  return { code: EXIT.OK, approval, proposalHash: v.proposalHash, catalogHash: v.catalogHash, summary }
 }
 
 function checkApproval(proposalPath, proposal, pHash) {
