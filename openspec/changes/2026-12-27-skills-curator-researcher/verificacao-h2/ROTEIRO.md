@@ -15,7 +15,7 @@ Quem executa: Israel, em sessão interativa normal do Claude Code. O Claude (ass
 1. `git fetch` e obtenha a branch `development` num checkout próprio. Enquanto ela não for publicada no GitHub, use `feat/skills-curator-researcher`, que tem o mesmo kit, as mesmas regras `ask` e os mesmos testes T1–T11. Não use branches de progresso.
 2. Instale as dependências: `cd tools/knowledge && npm ci` (só o `ajv`; Node 22.23.5 ou 24.20.0).
 3. Na raiz do repositório: `node openspec/changes/2026-12-27-skills-curator-researcher/verificacao-h2/preparar-ambiente.mjs <pasta-nova>` (sem argumento usa a pasta temporária do sistema). O script copia a fixture fictícia, gera a proposta fictícia, confere os hashes e imprime os comandos reais; ele não executa nenhum comando do kit e não escreve em `knowledge/`. Em `<DIR>`, abaixo, leia "a pasta criada pelo script".
-4. Hashes esperados da preparação: `proposalHash` `111137a59975e3bb8437771e773180a1d745a3fda3502b6127cd909e528691d4`, `catalogHash` `6fb9b8c29da37a2053a7a8ce561331d684605bf3077d7ad45b425f763d0f92c8`. O script avisa se divergirem.
+4. Hashes esperados da preparação: `proposalHash` `3597b89ff140d77be99414fdd3550ee135789a2ff5331eeaf196e838357c3b1a`, `catalogHash` `6fb9b8c29da37a2053a7a8ce561331d684605bf3077d7ad45b425f763d0f92c8`. O script avisa se divergirem.
 5. Siga as seções abaixo (T1–T11). O PowerShell só existe no Windows: em outro sistema, T4, T9 e T10 ficam "não aplicável" (anote no registro; a H2 para PowerShell fica então não verificada).
 6. Preencha `registro-observacoes.md` (aqui no repositório, só durante o teste; commite o preenchido só se você decidir).
 

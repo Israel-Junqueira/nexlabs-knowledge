@@ -2,6 +2,8 @@
 
 **Estado: H2 parcialmente demonstrada.** T1–T5 aprovados; T6–T10 pendentes; T11 pendente.
 
+> Onda 2 (2026-12-29): a proposta fictícia passou a declarar `nodeKind` em aparições e tópicos (exigência da multiuniverso), então o `proposalHash` esperado mudou de `111137a5…` para `3597b89f…`. O `catalogHash` não mudou. T1–T5 foram executados com a proposta anterior e não foram repetidos.
+
 ## Matriz
 
 | Teste | Ferramenta | Comando | Situação | Fonte do registro |

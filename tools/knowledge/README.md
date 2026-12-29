@@ -42,6 +42,6 @@ Código de saída: `0` válido · `1` há erros · `2` sem erros, mas com pendê
 
 ## Adaptador (A3.3)
 
-- `src/knowledge/adapter.ts`: `adaptModule(catálogo, chave)` devolve o `KnowledgeModule` da interface a partir de `knowledge/`. Usado pelo app desde a A3.4 (`src/content/registry.ts`, com o catálogo de `src/knowledge/catalog.ts`).
+- `src/knowledge/adapter.ts`: `adaptModule(catálogo, chave)` devolve o `KnowledgeModule` da interface a partir de `knowledge/`. Usado pelo app desde a A3.4 (`src/content/registry.ts`, que abre as chaves de `src/content/published.ts`, com o catálogo de `src/knowledge/catalog.ts`).
 - `test/golden/m01-knowledge-module.json`: fotografia fixa do M01 antigo, com SHA-256 em `.sha256`. Os testes só a leem e conferem o SHA-256; nenhuma ferramenta a regenera (o gerador foi removido na A3.4).
 - `test/adapter.test.mjs`: equivalência com a fotografia, mutações, módulo fictício `d01` e erros. O adaptador roda em processo separado (`test/adapt-cli.mjs`), com `--experimental-strip-types` só no Node 22.

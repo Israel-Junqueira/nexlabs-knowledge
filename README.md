@@ -74,7 +74,8 @@ src/
     catalog-core.ts            carregador puro (lista permitida; falha alto em caso de divergência)
     adapter.ts                 catálogo → KnowledgeModule da interface
   content/
-    registry.ts                registro de módulos (M01 vindo do catálogo pelo adaptador) + índices
+    published.ts               chaves dos módulos disponibilizados no build publicado
+    registry.ts                módulos abríveis (vindos do catálogo pelo adaptador) + índices
   icons/                       ícones oficiais AWS + glyphs próprios (AZ, datacenter, anycast, 5G…)
   diagrams/                    diagramas técnicos animados em SVG (kit + 20 diagramas)
   graph/
@@ -90,8 +91,8 @@ src/
 O conteúdo fica em `knowledge/`, não no código da interface:
 1. Registre o universo em `knowledge/universes.json`, crie as entidades em `knowledge/entities/<universo>/` e o módulo em `knowledge/modules/<slug>/` (`module.json`, `appearances.json`, `topics.json`, `relations.json`, `content/`). Todo id novo entra em `knowledge/ids-ledger.json`.
 2. Valide com `cd tools/knowledge && npm run validate`.
-3. Registre o módulo em `src/content/registry.ts` com `adaptModule(catalog, '<chave do módulo>')`.
-4. Entidades e relações do catálogo são globais: o mesmo id (ex.: a entidade DNS) pode aparecer em AWS e em Redes.
+3. Para o módulo abrir no site, acrescente a chave dele em `src/content/published.ts`. Ele fica acessível em `?m=<chave>` e pelo seletor de universos. Os arquivos do módulo entram no pacote publicado mesmo antes disso, e o site é público.
+4. Entidades e relações do catálogo são globais: o mesmo id (ex.: a entidade DNS) pode aparecer em AWS e em Redes. A interface só desenha relações entre itens presentes no mesmo módulo, e o progresso é separado por módulo.
 
 ## Fase 1 — entregue
 - Knowledge Graph radial com expansão progressiva (Módulo → Grupo → Tecnologia → Conceito → Detalhamento)

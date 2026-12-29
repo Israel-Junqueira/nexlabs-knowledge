@@ -27,7 +27,7 @@ cpSync(helpers.BASE, catalog, { recursive: true })
 const proposal = helpers.baseProposal(catalog)
 const proposalPath = helpers.writeProposal(dir, proposal)
 
-const EXPECTED = { proposalHash: '111137a59975e3bb8437771e773180a1d745a3fda3502b6127cd909e528691d4', catalogHash: '6fb9b8c29da37a2053a7a8ce561331d684605bf3077d7ad45b425f763d0f92c8' }
+const EXPECTED = { proposalHash: '3597b89ff140d77be99414fdd3550ee135789a2ff5331eeaf196e838357c3b1a', catalogHash: '6fb9b8c29da37a2053a7a8ce561331d684605bf3077d7ad45b425f763d0f92c8' }
 const got = { proposalHash: proposalHash(proposal), catalogHash: catalogHash(loadTree(catalog)) }
 const f = (p) => p.replace(/\\/g, '/')
 const q = (p) => `"${f(p)}"`
