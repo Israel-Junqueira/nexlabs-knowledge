@@ -12,9 +12,9 @@ npm run build    # gera dist/index.html (arquivo único, abre em qualquer hosped
 
 ## Publicação
 
-O site será publicado na Cloudflare como um Worker só de arquivos estáticos, `nexlabs-knowledge` (`wrangler.jsonc`).
-**A publicação ainda não está ativa**: falta configurar o GitHub e a Cloudflare e ligar o domínio. Situação e pendências em
-[docs/infra/CLOUDFLARE.md](docs/infra/CLOUDFLARE.md).
+O site é publicado na Cloudflare como um Worker só de arquivos estáticos, `nexlabs-knowledge` (`wrangler.jsonc`), em
+**https://conhecimento.nexlabs.com.br/**. A publicação é automática, pelo GitHub Actions, a partir da `main`. Registro da
+implantação, decisões de segurança e pendências em [docs/infra/CLOUDFLARE.md](docs/infra/CLOUDFLARE.md).
 
 ### Build
 
@@ -29,7 +29,7 @@ npx wrangler deploy --dry-run        # valida a configuração sem publicar
 
 ### Publicar
 
-Depois de ativada, cada push na `main` gera uma **tentativa automática** de publicação pelo GitHub Actions
+Cada push na `main` gera uma **tentativa automática** de publicação pelo GitHub Actions
 (`.github/workflows/deploy.yml`), desde que o build, as validações e as verificações de segurança passem. A publicação
 pode falhar por outros problemas de execução ou infraestrutura. Com uma instrução como `[skip ci]` na mensagem do commit,
 o GitHub nem executa o workflow. Não há aprovação manual:
