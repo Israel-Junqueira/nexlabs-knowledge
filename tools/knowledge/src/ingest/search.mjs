@@ -33,11 +33,15 @@ function classesFor(term, entity) {
   const name = normalizeName(entity.name)
   const aliases = (entity.aliases ?? []).map(normalizeName).filter(Boolean)
   const acronyms = (entity.acronyms ?? []).map(normalizeAcronym).filter(Boolean)
-  if (tn && name && tn === name) found.add('exact-name')
-  if (tn && aliases.includes(tn) && tn !== name) found.add('alias')
+  // D8: nome ou alias acompanhado do qualifier (nas duas ordens) identifica a entidade tanto quanto o próprio nome ou
+  // alias. O qualifier sozinho é contexto compartilhado por várias entidades: só evidência fraca.
+  const qualifier = normalizeName(entity.qualifier ?? '')
+  const qualified = (n) => (n && qualifier ? [`${n} ${qualifier}`, `${qualifier} ${n}`] : [])
+  if (tn && name && (tn === name || qualified(name).includes(tn))) found.add('exact-name')
+  if (tn && tn !== name && aliases.some((a) => a === tn || qualified(a).includes(tn))) found.add('alias')
   if (ta && acronyms.includes(ta)) found.add('acronym')
   if (tn && ![...found].some((c) => c === 'exact-name' || c === 'alias')) {
-    if ([name, ...aliases].some((n) => n && isNearName(tn, n))) found.add('near-name')
+    if (tn === qualifier || [name, ...aliases].some((n) => n && isNearName(tn, n))) found.add('near-name')
   }
   return CLASS_ORDER.filter((c) => found.has(c))
 }

@@ -2,7 +2,7 @@
 // Só catálogo FICTÍCIO (cópia da fixture em pasta temporária). O catálogo real nunca é aberto para escrita.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
@@ -12,7 +12,7 @@ import { canonicalize, catalogHash, proposalHash } from '../src/ingest/canonical
 import { applyProposal, approvalStatement, approve, EXIT } from '../src/ingest/apply.mjs'
 import { planIds } from '../src/ingest/idplan.mjs'
 import { validateProposal } from '../src/ingest/proposal.mjs'
-import { catalogSearch } from '../src/ingest/search.mjs'
+import { catalogSearch, searchEntities } from '../src/ingest/search.mjs'
 import { deriveIds, sortIds } from "../src/ingest/candidate.mjs"
 import { baseProposal, makeCatalog, presentation, snapshot, TODAY, writeProposal } from './ingest-helpers.mjs'
 
@@ -103,6 +103,99 @@ test('id-plan: id livre, id emitido, formato inválido, reserva da proposta; nã
 })
 
 // ── proposta válida e validação ──────────────────────────────────────────────
+test('id-plan: o mesmo id pedido duas vezes na mesma chamada só fica livre uma vez', () => {
+  const t = loadTree(makeCatalog().catalog)
+  const { plan } = planIds(t, [{ type: 'entity', id: 'demo:foo' }, { type: 'entity', id: 'demo:foo' }, { type: 'entity', id: 'demo:foo' }])
+  assert.deepEqual(plan.map((p) => p.available), [true, false, false])
+  assert.deepEqual(plan.map((p) => p.id), ['demo:foo', null, null])
+  assert.match(plan[1].reasons.join(), /nesta mesma chamada/)
+  // as sugestões também não se repetem
+  assert.deepEqual([plan[1].suggestion, plan[2].suggestion], ['demo:foo-2', 'demo:foo-3'])
+})
+test('id-plan: a sugestão não usa um id pedido explicitamente na mesma chamada', () => {
+  const t = loadTree(makeCatalog().catalog)
+  const { plan } = planIds(t, [{ type: 'entity', id: 'demo:forno' }, { type: 'entity', id: 'demo:forno-2' }])
+  assert.equal(plan[0].suggestion, 'demo:forno-3')
+  assert.equal(plan[1].available, true)
+})
+test('id-plan: --next-module-key não devolve chave já entregue na mesma chamada', () => {
+  const t = loadTree(makeCatalog().catalog)
+  const first = planIds(t, [{ type: 'module-key', next: true }]).plan[0].id
+  const two = planIds(t, [{ type: 'module-key', next: true }, { type: 'module-key', next: true }]).plan.map((p) => p.id)
+  assert.equal(new Set(two).size, 2)
+  const mixed = planIds(t, [{ type: 'module-key', id: first }, { type: 'module-key', next: true }]).plan.map((p) => p.id)
+  assert.equal(mixed[0], first)
+  assert.notEqual(mixed[1], first)
+})
+
+// ── qualifier (D8) ───────────────────────────────────────────────────────────
+const origins = [
+  { id: 'demo:origins-cdn', kind: 'concept', name: 'Origens', aliases: ['Fontes'], qualifier: 'CDN' },
+  { id: 'demo:origins-rio', kind: 'concept', name: 'Origens', qualifier: 'Hidrografia' },
+]
+const found = (term) => searchEntities(origins, term).map((m) => [m.id, m.class])
+
+test('catalog-search: nome ou alias acompanhado do qualifier identifica a entidade daquele contexto', () => {
+  for (const t of ['Origens CDN', 'CDN Origens', 'origens (cdn)']) assert.deepEqual(found(t)[0], ['demo:origins-cdn', 'exact-name'], t)
+  assert.deepEqual(found('Fontes CDN')[0], ['demo:origins-cdn', 'alias'])
+  assert.ok(!found('Origens CDN').some(([id, c]) => id === 'demo:origins-rio' && c !== 'near-name'))
+})
+test('catalog-search: o qualifier sozinho traz o candidato como evidência fraca (near-name)', () => {
+  assert.deepEqual(found('Hidrografia'), [['demo:origins-rio', 'near-name']])
+  assert.deepEqual(found('Astronomia'), [])
+})
+test('catalog-search: o nome sozinho continua trazendo todas as homônimas, com o qualifier de cada uma', () => {
+  assert.deepEqual(searchEntities(origins, 'Origens').map((m) => [m.class, m.qualifier]), [['exact-name', 'CDN'], ['exact-name', 'Hidrografia']])
+})
+
+/** Proposta em que a entidade nova "demo:bolo" recebe o nome e o qualifier dados. */
+function homonymProposal(catalog, { name, qualifier }) {
+  const p = baseProposal(catalog)
+  Object.assign(p.changes.entities[0], { name, qualifier })
+  return p
+}
+function resolveDistinct(p) {
+  p.duplication = [{ candidate: 'demo:bolo', against: 'demo:forno', class: 'exact-name', resolution: 'distinct', reason: 'Coisas diferentes (teste).' }]
+  p.changes.homonymDecisions = [{ pair: ['demo:bolo', 'demo:forno'], decision: 'distinct', reason: 'Coisas diferentes (teste).', decidedOn: TODAY }]
+  p.idsToIssue = sortIds(deriveIds(p.changes))
+  return p
+}
+function withOvenQualifier() {
+  const { catalog } = makeCatalog()
+  const file = join(catalog, 'entities', 'demo-cozinha', 'demo-forno.json')
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), qualifier: 'de padaria' }, null, 2) + '\n')
+  return catalog
+}
+
+test('qualifier: mesmo nome e mesmo qualifier é duplicata, mesmo declarada distinct', () => {
+  const catalog = withOvenQualifier()
+  const p = homonymProposal(catalog, { name: 'Forno', qualifier: 'de padaria' })
+  assert.ok(codes(val(p, catalog)).includes('DUPLICATION_UNRESOLVED'))
+  assert.ok(codes(val(resolveDistinct(p), catalog)).includes('CATALOG_DISPLAY_INDISTINGUISHABLE'))
+})
+test('qualifier: qualifiers diferentes permitem entidades distintas depois de registrada a decisão', () => {
+  const catalog = withOvenQualifier()
+  const p = homonymProposal(catalog, { name: 'Forno', qualifier: 'de cerâmica' })
+  assert.ok(codes(val(p, catalog)).includes('DUPLICATION_UNRESOLVED'), 'nunca libera sozinho')
+  const r = val(resolveDistinct(p), catalog)
+  assert.deepEqual([r.errors, r.pending], [[], []])
+})
+test('qualifier: entidade nova que repete "nome + qualifier" de uma existente exige resolução', () => {
+  const catalog = withOvenQualifier()
+  const p = baseProposal(catalog)
+  p.changes.entities[0].name = 'Forno de padaria'
+  const r = val(p, catalog)
+  assert.ok(r.duplication.some((d) => d.against === 'demo:forno' && d.class === 'exact-name'), JSON.stringify(r.duplication))
+  assert.ok(codes(r).includes('DUPLICATION_UNRESOLVED'))
+})
+test('qualifier: compartilhar só o contexto (qualifier igual, nomes diferentes) não bloqueia', () => {
+  const catalog = withOvenQualifier()
+  const p = baseProposal(catalog)
+  p.changes.entities[0].qualifier = 'de padaria'
+  const r = val(p, catalog)
+  assert.ok(!codes(r).includes('DUPLICATION_UNRESOLVED'), JSON.stringify(r.errors))
+})
+
 test('proposal-validate: proposta fictícia válida, determinística, sem escrever no catálogo', () => {
   const { catalog } = makeCatalog()
   const before = snapshot(catalog)
@@ -408,6 +501,7 @@ test('concorrência: arquivo compartilhado alterado por fora DURANTE a gravaçã
   assert.equal(r.code, EXIT.FAILED)
   assert.equal(r.restored, false)
   assert.match(r.errors[0].message, /mudou durante a aplicação/)
+  assert.equal(r.manifestState, 'rollback-incomplete')
   assert.ok(readFileSync(external, 'utf8').includes('Manual editado por fora'), 'a edição externa foi preservada, não sobrescrita')
   assert.equal(existsSync(join(ctx.catalog, 'modules', 'd02-confeitaria-teste')), false, 'o que a aplicação gravou foi desfeito')
 })
@@ -469,6 +563,64 @@ test('transação: falha na gravação do próprio ledger (último passo) també
   assert.ok(r.filesWritten.length >= 9)
   assert.deepEqual(snapshot(ctx.catalog), before)
 })
+// Falha na gravação FINAL do manifesto: faz parte da transação.
+const manifestPath = (ctx) => join(ctx.root, '.kb', 'backup', ctx.p.id, 'manifest.json')
+const manifestState = (ctx) => JSON.parse(readFileSync(manifestPath(ctx), 'utf8')).state
+function gitCatalog() {
+  const ctx = approved()
+  approveIt(ctx)
+  const git = (...a) => execFileSync('git', ['-C', ctx.root, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.autocrlf=false', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+  git('init'); git('add', 'catalog'); git('commit', '-m', 'base')
+  const run = (hooks) => applyProposal({ proposalPath: ctx.path, catalogDir: ctx.catalog, presentation, today: TODAY, hooks })
+  return { ...ctx, git, run }
+}
+/** Invariantes depois de uma falha totalmente restaurada. */
+function assertRestored(ctx, r, before) {
+  assert.equal(r.code, EXIT.FAILED)
+  assert.equal(r.restored, true)
+  assert.deepEqual(snapshot(ctx.catalog), before)
+  assert.equal(ctx.git('status', '--porcelain', '--', 'catalog'), '')
+  assert.equal(existsSync(join(ctx.root, '.kb', 'apply.lock')), false)
+}
+
+test('transação: falha na finalização do manifesto restaura o catálogo, marca rolled-back e permite repetir', () => {
+  const ctx = gitCatalog()
+  const before = snapshot(ctx.catalog)
+  const r = ctx.run({ beforeFinalize: () => { throw new Error('falha simulada ao finalizar') } })
+  assertRestored(ctx, r, before)
+  assert.equal(r.manifestState, 'rolled-back')
+  assert.equal(manifestState(ctx), 'rolled-back')
+  const again = ctx.run()
+  assert.equal(again.code, 0, JSON.stringify(again))
+  assert.equal(manifestState(ctx), 'applied')
+})
+test('transação: erro real de E/S ao gravar o manifesto restaura o catálogo; o manifesto não afirma aplicação', () => {
+  const ctx = gitCatalog()
+  const before = snapshot(ctx.catalog)
+  // uma pasta no lugar do arquivo temporário faz toda gravação seguinte do manifesto falhar de verdade
+  const blocker = () => `${manifestPath(ctx)}.tmp-${process.pid}`
+  const r = ctx.run({ afterWrite: (i, path) => { if (path === 'ids-ledger.json') mkdirSync(blocker()) } })
+  assertRestored(ctx, r, before)
+  assert.equal(r.manifestState, 'in-progress', 'não foi possível regravar: o resultado diz o estado real')
+  assert.equal(manifestState(ctx), 'in-progress')
+  rmSync(blocker(), { recursive: true, force: true })
+  const again = ctx.run()
+  assert.equal(again.code, 0, JSON.stringify(again))
+  assert.equal(manifestState(ctx), 'applied')
+})
+test('transação: se restaurar um arquivo falhar, os demais são restaurados e o estado é rollback-incomplete', () => {
+  const ctx = gitCatalog()
+  const blocker = join(ctx.catalog, `sources.json.tmp-${process.pid}`)
+  const r = ctx.run({ beforeFinalize: () => { mkdirSync(blocker); throw new Error('falha simulada') } })
+  assert.equal(r.code, EXIT.FAILED)
+  assert.equal(r.restored, false)
+  assert.deepEqual(r.unrestored, ['sources.json'])
+  assert.equal(manifestState(ctx), 'rollback-incomplete')
+  rmSync(blocker, { recursive: true, force: true })
+  assert.equal(ctx.git('status', '--porcelain', '--', 'catalog').trim(), 'M catalog/sources.json')
+  assert.equal(ctx.run().errors[0].code, 'CATALOG_DIRTY', 'não reaplica sobre restauração incompleta')
+})
+
 test('o ledger é o último arquivo gravado', () => {
   const ctx = approved()
   approveIt(ctx)

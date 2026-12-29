@@ -59,6 +59,10 @@ Valor novo de vocabulário SHALL entrar apenas por `vocabularyRequests` usado po
 - **WHEN** a aplicação falha depois de gravar alguns arquivos
 - **THEN** todos os arquivos e o ledger MUST voltar byte a byte ao estado anterior e a saída MUST ser 5
 
+#### Scenario: Falha ao confirmar a aplicação no manifesto
+- **WHEN** o catálogo foi gravado e validado, mas a gravação final do manifesto falha
+- **THEN** o catálogo MUST voltar byte a byte à base, o manifesto MUST NOT ficar como `applied` e a saída MUST ser 5
+
 #### Scenario: Catálogo sujo ou base diferente
 - **WHEN** `knowledge/` tem alterações não confirmadas, ou o `catalogHash` mudou desde a aprovação
 - **THEN** `proposal-apply` MUST recusar com saída 3 sem gravar

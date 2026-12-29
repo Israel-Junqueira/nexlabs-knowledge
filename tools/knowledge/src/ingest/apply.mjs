@@ -31,8 +31,18 @@ const vocabApproved = (proposal) => proposal.vocabularyRequests.map(vocabKey).so
 function writeAtomic(path, text) {
   mkdirSync(dirname(path), { recursive: true })
   const tmp = `${path}.tmp-${process.pid}`
-  writeFileSync(tmp, text, 'utf8')
-  renameSync(tmp, path)
+  try {
+    writeFileSync(tmp, text, 'utf8')
+    renameSync(tmp, path)
+  } catch (e) {
+    // um temporário esquecido em knowledge/ deixaria o catálogo "sujo" e impediria repetir a aplicação
+    try {
+      rmSync(tmp, { force: true })
+    } catch {
+      /* não era nosso arquivo (ou não pôde sair): o erro original é o que importa */
+    }
+    throw e
+  }
 }
 
 /** Pasta de trabalho do kit: `<pai do catálogo>/.kb` (ignorada pelo Git). */
@@ -154,7 +164,9 @@ function applyLocked({ proposal, catalog, presentation, today, hooks, kb, pHash,
     mkdirSync(dirname(join(backupDir, 'files', p)), { recursive: true })
     copyFileSync(join(catalog, p), join(backupDir, 'files', p))
   }
-  writeAtomic(join(backupDir, 'manifest.json'), json({ proposalId: proposal.id, proposalHash: pHash, baseCatalogHash: v.catalogHash, expectedCatalogHash: cand.hash, created: cand.created, modified: cand.modified, state: 'in-progress' }))
+  // Estados do manifesto: in-progress (não confirmado) · applied · rolled-back · rollback-incomplete.
+  const writeManifest = (state) => writeAtomic(join(backupDir, 'manifest.json'), json({ proposalId: proposal.id, proposalHash: pHash, baseCatalogHash: v.catalogHash, expectedCatalogHash: cand.hash, created: cand.created, modified: cand.modified, state }))
+  writeManifest('in-progress')
   const dirsBefore = listDirs(catalog)
 
   // 6. Verificação final imediatamente antes da primeira gravação (alteração concorrente → nada é gravado)
@@ -184,24 +196,38 @@ function applyLocked({ proposal, catalog, presentation, today, hooks, kb, pHash,
     if (catalogHash(disk) !== cand.hash) throw new Error('o catálogo em disco não corresponde ao candidato validado')
     const dv = validateTree(disk, { presentation })
     if (dv.errors.length || dv.pending.length) throw new Error(`o validador reprovou o resultado: ${[...dv.errors, ...dv.pending].map((e) => e.code).join(', ')}`)
+    // 9. Confirmação no manifesto: faz parte da transação; se falhar, o catálogo volta à base
+    hooks.beforeFinalize?.()
+    writeManifest('applied')
   } catch (e) {
-    return rollback({ catalog, backupDir, cand, written, dirsBefore, baseHash: v.catalogHash, cause: e })
+    const result = rollback({ catalog, backupDir, cand, written, dirsBefore, baseHash: v.catalogHash, cause: e })
+    let manifestState = result.restored ? 'rolled-back' : 'rollback-incomplete'
+    try {
+      writeManifest(manifestState)
+    } catch {
+      manifestState = 'in-progress' // não pôde ser regravado: continua sem afirmar que a proposta foi aplicada
+    }
+    return { ...result, manifestState }
   }
-  writeAtomic(join(backupDir, 'manifest.json'), json({ proposalId: proposal.id, proposalHash: pHash, baseCatalogHash: v.catalogHash, expectedCatalogHash: cand.hash, created: cand.created, modified: cand.modified, state: 'applied' }))
   return { code: EXIT.OK, created: cand.created, modified: cand.modified, ledgerAdded: proposal.idsToIssue.length, catalogHash: cand.hash, baseCatalogHash: v.catalogHash, validator: 'ok' }
 }
 
 /** Restaura só o que a aplicação gravou; nunca sobrescreve arquivo que mudou por fora (conflito). */
 function rollback({ catalog, backupDir, cand, written, dirsBefore, baseHash, cause }) {
   const conflicts = []
+  const unrestored = []
   for (const [p, wroteSha] of written) {
     const full = join(catalog, p)
-    if (!existsSync(full) || sha(full) !== wroteSha) {
-      conflicts.push(p)
-      continue
+    try {
+      if (!existsSync(full) || sha(full) !== wroteSha) {
+        conflicts.push(p)
+        continue
+      }
+      if (cand.created.includes(p)) rmSync(full)
+      else writeAtomic(full, readFileSync(join(backupDir, 'files', p), 'utf8'))
+    } catch {
+      unrestored.push(p) // erro de E/S neste arquivo não impede restaurar os outros
     }
-    if (cand.created.includes(p)) rmSync(full)
-    else writeAtomic(full, readFileSync(join(backupDir, 'files', p), 'utf8'))
   }
   for (const d of [...listDirs(catalog)].filter((d) => !dirsBefore.has(d)).sort().reverse()) {
     try {
@@ -210,6 +236,12 @@ function rollback({ catalog, backupDir, cand, written, dirsBefore, baseHash, cau
       /* não vazia: fica */
     }
   }
-  const restored = !conflicts.length && catalogHash(loadTree(catalog)) === baseHash
-  return { code: EXIT.FAILED, errors: [{ code: 'APPLY_FAILED', message: String(cause.message ?? cause) }], restored, ourFilesRestored: !conflicts.length, conflicts, filesWritten: [...written.keys()] }
+  const ourFilesRestored = !conflicts.length && !unrestored.length
+  let restored = false
+  try {
+    restored = ourFilesRestored && catalogHash(loadTree(catalog)) === baseHash
+  } catch {
+    /* catálogo ilegível: não está comprovadamente restaurado */
+  }
+  return { code: EXIT.FAILED, errors: [{ code: 'APPLY_FAILED', message: String(cause.message ?? cause) }], restored, ourFilesRestored, conflicts, unrestored, filesWritten: [...written.keys()] }
 }

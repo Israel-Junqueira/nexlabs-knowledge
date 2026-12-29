@@ -146,7 +146,9 @@ A busca reutiliza `normalizeName`, `normalizeAcronym` e `isNearName` (`normalize
 | `exact-name` | mesmo nome normalizado | Candidato forte: resolver |
 | `alias` | alias de uma coincide com nome ou alias da outra | Candidato forte: resolver |
 | `acronym` | mesma sigla normalizada | Candidato forte: resolver |
-| `near-name` | `isNearName` | Candidato fraco: registrar |
+| `near-name` | `isNearName`, ou termo igual ao `qualifier` de uma entidade | Candidato fraco: registrar |
+
+Como o `qualifier` conta: nome ou alias acompanhado do `qualifier` (nas duas ordens) vale como o próprio nome (`exact-name`) ou alias (`alias`). O `qualifier` sozinho é só `near-name`, porque várias entidades compartilham o mesmo contexto. `qualifier` diferente não dispensa a resolução: homônimas continuam candidatas fortes até serem registradas como `distinct`.
 
 «Duplicação confirmada» é uma **conclusão do Curator ou do Israel**, registrada em `duplication[].resolution`: `reuse` (a entidade existente é referenciada e a nova **não** é criada), `distinct` (entidades diferentes, com `qualifier` e uma entrada em `homonymDecisions`) ou `not-applicable`. `proposal-validate` recusa candidato forte sem resolução, e o validador continua gerando `HOMONYM_PENDING` sobre a árvore candidata: a proposta só é aplicável sem pendências, isto é, com as decisões de homônimo incluídas e aprovadas junto com ela.
 
@@ -158,7 +160,7 @@ Pré-condição: `knowledge/` limpo no Git (D7). Procedimento de `proposal-apply
 2. Copiar para `.kb/backup/<id>/` os compartilhados que serão alterados (nenhum arquivo é removido ou sobrescrito além deles).
 3. Gravar cada arquivo novo e cada compartilhado em arquivo temporário na mesma pasta e renomear; o `ids-ledger.json` por último.
 4. Rodar o validador sobre o disco. Se houver erro ou pendência, **restaurar** a partir do backup, remover os arquivos novos criados e terminar com código 5.
-5. Qualquer exceção em 3 ou 4 segue o mesmo caminho de restauração.
+5. A confirmação `applied` no `manifest.json` é o último passo da transação. Qualquer exceção em 3, 4 ou nessa gravação segue o mesmo caminho de restauração; o manifesto passa a `rolled-back`, ou a `rollback-incomplete` se algo não pôde ser restaurado, ou permanece `in-progress` se ele próprio não puder ser gravado. `in-progress` significa **não confirmado** (inclusive após processo interrompido): conferir o `git status`.
 6. Em caso de sucesso, manter o backup até o commit do Israel; a recuperação definitiva é o Git (`git restore` e remoção dos arquivos novos).
 
 Não há apagamento, regravação de arquivo existente com conteúdo diferente do acréscimo, nem reutilização de id.

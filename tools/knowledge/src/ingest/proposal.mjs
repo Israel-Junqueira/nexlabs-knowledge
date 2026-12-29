@@ -47,7 +47,9 @@ function checkDuplication(proposal, baseTree) {
   const existing = entitiesOf(baseTree)
   const created = proposal.changes.entities
   for (const e of created) {
-    const terms = [e.id, e.name, ...(e.aliases ?? []), ...(e.acronyms ?? [])]
+    // O nome com o qualifier também é termo; o qualifier sozinho não (seria comparado como se fosse um nome).
+    const names = [e.name, ...(e.aliases ?? [])]
+    const terms = [e.id, ...names, ...(e.qualifier ? names.map((n) => `${n} ${e.qualifier}`) : []), ...(e.acronyms ?? [])]
     const found = new Map()
     const others = [...existing, ...created.filter((x) => x.id !== e.id)]
     for (const t of terms) for (const m of searchEntities(others, t)) if (!found.has(m.id) || CLASS_ORDER.indexOf(m.class) < CLASS_ORDER.indexOf(found.get(m.id).class)) found.set(m.id, m)
