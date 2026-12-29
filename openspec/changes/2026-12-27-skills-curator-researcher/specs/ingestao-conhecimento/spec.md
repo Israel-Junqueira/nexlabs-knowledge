@@ -65,3 +65,8 @@ Valor novo de vocabulário SHALL entrar apenas por `vocabularyRequests` usado po
 
 ### Requirement: Códigos de saída
 Os comandos do kit SHALL sair com 0 (sucesso), 1 (conteúdo inválido), 2 (pendências), 3 (base incompatível, `knowledge/` sujo ou trava ocupada), 4 (aprovação ausente, inválida ou de outro hash), 5 (falha na aplicação com restauração) e 64 (uso incorreto), e SHALL oferecer `--json` com saída determinística.
+
+#### Scenario: Uso incorreto
+
+- **WHEN** o kit é chamado sem um comando conhecido
+- **THEN** termina com o código 64

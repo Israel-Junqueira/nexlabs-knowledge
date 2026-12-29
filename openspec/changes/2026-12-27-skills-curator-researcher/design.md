@@ -1,5 +1,7 @@
 # Design
 
+> Registro da Missão 131 (2026-12-27): o contexto e a sequência de missões descrevem aquela data. A situação atual está em `tasks.md`. Das decisões H1 a H6, a H2 foi decidida na Missão 132 e o delta de spec (H6) foi criado nela.
+
 ## Context
 
 Fatos verificados no repositório (`main` em `6ff8744`):

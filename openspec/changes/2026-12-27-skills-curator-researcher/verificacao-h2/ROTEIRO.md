@@ -12,7 +12,7 @@ Quem executa: Israel, em sessão interativa normal do Claude Code. O Claude (ass
 
 ## Retomar em outra máquina
 
-1. `git fetch` e obtenha a branch `feat/skills-curator-researcher` (depois que os commits forem publicados) num checkout próprio. Não use a branch de progresso (`impl/a3-5-1b-etapas-1-2`).
+1. `git fetch` e obtenha a branch `development` num checkout próprio. Enquanto ela não for publicada no GitHub, use `feat/skills-curator-researcher`, que tem o mesmo kit, as mesmas regras `ask` e os mesmos testes T1–T11. Não use branches de progresso.
 2. Instale as dependências: `cd tools/knowledge && npm ci` (só o `ajv`; Node 22.23.5 ou 24.20.0).
 3. Na raiz do repositório: `node openspec/changes/2026-12-27-skills-curator-researcher/verificacao-h2/preparar-ambiente.mjs <pasta-nova>` (sem argumento usa a pasta temporária do sistema). O script copia a fixture fictícia, gera a proposta fictícia, confere os hashes e imprime os comandos reais; ele não executa nenhum comando do kit e não escreve em `knowledge/`. Em `<DIR>`, abaixo, leia "a pasta criada pelo script".
 4. Hashes esperados da preparação: `proposalHash` `111137a59975e3bb8437771e773180a1d745a3fda3502b6127cd909e528691d4`, `catalogHash` `6fb9b8c29da37a2053a7a8ce561331d684605bf3077d7ad45b425f763d0f92c8`. O script avisa se divergirem.
@@ -20,7 +20,7 @@ Quem executa: Israel, em sessão interativa normal do Claude Code. O Claude (ass
 6. Preencha `registro-observacoes.md` (aqui no repositório, só durante o teste; commite o preenchido só se você decidir).
 
 ## O que está sendo verificado
-`.claude/settings.json` (na raiz do repositório, branch `feat/skills-curator-researcher`) tem só estas regras:
+`.claude/settings.json` (na raiz do repositório) tem só estas regras:
 
     ask: Bash(*cli.mjs*proposal-approve*)   Bash(*cli.mjs*proposal-apply*)
          PowerShell(*cli.mjs*proposal-approve*)   PowerShell(*cli.mjs*proposal-apply*)
@@ -34,7 +34,7 @@ Opção A (recomendada, conclusiva): crie TEMPORARIAMENTE o arquivo `<raiz do re
 Opção B (sem liberação): só serve para ver o texto do pedido; é INCONCLUSIVA para as consultas (elas também perguntarão). Não conclua H2 por ela.
 
 ## Preparação (você)
-1. Abra um terminal na raiz do repositório (checkout da branch `feat/skills-curator-researcher`) e inicie `claude` em modo normal (NÃO auto, NÃO bypass, NÃO `--dangerously-skip-permissions`). Confirme a pasta como confiável se perguntar.
+1. Abra um terminal na raiz do repositório (o checkout do passo 1) e inicie `claude` em modo normal (NÃO auto, NÃO bypass, NÃO `--dangerously-skip-permissions`). Confirme a pasta como confiável se perguntar.
 2. Digite `/permissions` e confira que as 4 regras `ask` aparecem (anote se aparecem).
 3. (Opção A) crie o `settings.local.json` acima e reinicie a sessão.
 
@@ -70,4 +70,4 @@ Preencha `registro-observacoes.md` (nesta pasta do repositório) com o que viu e
 
 ## Depois do teste
 - Apague `.claude/settings.local.json` (Opção A).
-- Confira `git status` no worktree: só devem existir as mudanças já listadas na Missão 133 (nada em `knowledge/`).
+- Confira `git status` no worktree: fora o registro preenchido, não deve haver mudanças (e nada em `knowledge/`).

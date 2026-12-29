@@ -1,5 +1,7 @@
 # Proposal
 
+> Registro da Missão 131 (2026-12-27); o texto descreve a situação daquela data. O que foi implementado depois está em `tasks.md`.
+
 ## Why
 
 O catálogo (`knowledge/`), os contratos (`knowledge/schema/`) e o validador (`tools/knowledge/`) existem desde a A3, mas **nada grava conhecimento novo**: todo o catálogo atual veio da extração do M01, `claims/` está vazio e `sources.json` tem uma fonte. O roadmap (`docs/VISAO-E-ROADMAP.md`, seções 4 e 6) prevê duas Skills permanentes, **Curator** e **Researcher**, mas elas não existem. Sem elas, e sem um caminho controlado de proposta, aprovação e aplicação, a plataforma não recebe materiais reais.
