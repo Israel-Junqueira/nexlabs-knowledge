@@ -11,7 +11,9 @@ import { memStorage, err, T0, T1, T2, T3, X1, v2, types, SPEC_TEXTS } from './he
 const MODS = [X1]
 const V1 = 'nexlabs.progress.v1'
 const V2 = 'nexlabs.progress.v2'
-const HELD = 'nexlabs.progress.v2.held-v1.'
+const HELD = 'nexlabs.progress.v2.held-v1e.' // família nova; `startsWith(HELD)` não casa com a antiga `held-v1.` (a antiga não termina o prefixo com `e.`)
+/** Nome esperado sem o codificador de produção: unidade UTF-16 fora de 0x20–0x7E ou `\` vira `\u` + 4 hex minúsculos (regex sem `/u`). */
+const nameFor = (text) => HELD + text.replace(/[^ -\[\]-~]/g, (c) => '\\u' + (0x10000 + c.charCodeAt(0)).toString(16).slice(1))
 const BAD = '{"version":2,"entries":{'
 
 /** Chaves de progresso, com `at` e `since` normalizados (o horário da carga que conclui pode ser outro). */
@@ -71,7 +73,7 @@ const SCENARIOS = {
       },
     }
   },
-  'limite com held-v1 e cópia da v1': () => ({ st: atLimitStorage('{"alpha":"mastered","zz":"x"}', FAILED), act: (x) => load(x, MODS, T1) }),
+  'limite com held-v1e e cópia da v1': () => ({ st: atLimitStorage('{"alpha":"mastered","zz":"x"}', FAILED), act: (x) => load(x, MODS, T1) }),
 }
 
 for (const [name, make] of Object.entries(SCENARIOS)) {
@@ -177,8 +179,8 @@ test('R11 no limite: duas abas com o mesmo texto → uma chave, sem aviso; suces
     }
   }
   const s = load(st, MODS, T1)
-  assert.deepEqual([...st.data.keys()].filter((k) => k.startsWith(HELD)), [HELD + raw])
-  assert.equal(st.data.get(HELD + raw), '')
+  assert.deepEqual([...st.data.keys()].filter((k) => k.startsWith(HELD)), [nameFor(raw)])
+  assert.equal(st.data.get(nameFor(raw)), '')
   assert.ok(!types(s).includes('falha-preservacao-v1'))
 
   const st2 = atLimitStorage(raw)
@@ -197,7 +199,7 @@ test('R11 no limite: duas abas com o mesmo texto → uma chave, sem aviso; suces
   load(st3, MODS, T1)
   st3.data.set(V1, '{"alpha":"mastered","gamma":"learning"}')
   load(st3, MODS, T2)
-  assert.deepEqual([...st3.data.keys()].filter((k) => k.startsWith(HELD)).sort(), [HELD + raw, HELD + '{"alpha":"mastered","gamma":"learning"}'].sort())
+  assert.deepEqual([...st3.data.keys()].filter((k) => k.startsWith(HELD)).sort(), [nameFor(raw), nameFor('{"alpha":"mastered","gamma":"learning"}')].sort())
 })
 
 test('R12/F9: item lido com propriedade a mais não é repetido; propriedade de outra variante fica fora da identidade', () => {

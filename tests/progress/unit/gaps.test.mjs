@@ -19,6 +19,7 @@ import { memStorage, err, legacyModule, T0, T1, T2, T3, X1, v2, notice, types, S
 const MODS = [X1]
 const V1 = 'nexlabs.progress.v1'
 const V2 = 'nexlabs.progress.v2'
+const HELD = 'nexlabs.progress.v2.held-v1e.' // família nova; `startsWith(HELD)` não casa com a antiga `held-v1.` (a antiga não termina o prefixo com `e.`)
 const A = 'demo:alpha@x1'
 const B = 'demo:beta@x1'
 const BAD = '{"version":2,"entries":{'
@@ -353,9 +354,9 @@ test('R7 (r)/Dec-53: sem espaço para o item → falha-gravacao-v2, e a carga se
   assert.equal(v2(st).notices.filter((n) => n.type === 'falha-copia-v1').length, 1)
 })
 
-// ------------------------------------------------------------------ R4: zero gravações depois da chave held-v1
+// ------------------------------------------------------------------ R4: zero gravações depois da chave held-v1e
 
-test('R4: no limite, com a chave held-v1 feita, a carga seguinte não grava nada', () => {
+test('R4: no limite, com a chave held-v1e feita, a carga seguinte não grava nada', () => {
   const st = memStorage({ [V1]: '{"alpha":"learning"}' })
   load(st, MODS, T0)
   const env = v2(st)
@@ -421,7 +422,7 @@ function throwOnReadback(st, n) {
   const realNames = Object.getOwnPropertyDescriptor(st, 'length').get
   Object.defineProperty(st, 'length', {
     get: () => {
-      if (armed !== null && armed.startsWith('nexlabs.progress.v2.held-v1.')) {
+      if (armed !== null && armed.startsWith(HELD)) {
         armed = null
         throw err('SecurityError')
       }
@@ -433,7 +434,7 @@ function throwOnReadback(st, n) {
 test('Dec-86/R6 (n): exceção só na leitura de volta de cada gravação → nenhuma gravação depois, em cada etapa', () => {
   const scenarios = {
     'corrupt, cópia da v1, W4, W5': () => memStorage({ [V1]: '{"alpha":"learning"}', [V2]: BAD }),
-    'held-v1, cópia, W4, W5': () => {
+    'held-v1e, cópia, W4, W5': () => {
       const st = memStorage({ [V1]: '{"alpha":"learning"}' })
       load(st, MODS, T0)
       const env = v2(st)

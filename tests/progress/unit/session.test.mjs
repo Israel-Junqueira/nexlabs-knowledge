@@ -12,6 +12,9 @@ const A = 'demo:alpha@x1'
 const B = 'demo:beta@x1'
 const V1 = 'nexlabs.progress.v1'
 const V2 = 'nexlabs.progress.v2'
+const HELD = 'nexlabs.progress.v2.held-v1e.' // família nova; `startsWith(HELD)` não casa com a antiga `held-v1.` (a antiga não termina o prefixo com `e.`)
+/** Nome esperado sem o codificador de produção: unidade UTF-16 fora de 0x20–0x7E ou `\` vira `\u` + 4 hex minúsculos (regex sem `/u`). */
+const nameFor = (text) => HELD + text.replace(/[^ -\[\]-~]/g, (c) => '\\u' + (0x10000 + c.charCodeAt(0)).toString(16).slice(1))
 const progressKeys = (st) => Object.fromEntries([...st.data].filter(([k]) => k.startsWith('nexlabs.progress.v2')))
 
 test('R3/R4: migração inicial grava cópia e v2; segunda carga com outro horário não grava; v1 intacta', () => {
@@ -446,7 +449,7 @@ test('R11: duas abas com a mesma v1 gravam a mesma chave de cópia', () => {
   assert.equal(v2(st).backup.status, 'done')
 })
 
-test('F14/TR36: no limite, a chave held-v1 é gravada antes da cópia e da v2, uma vez por texto', () => {
+test('F14/TR36: no limite, a chave held-v1e é gravada antes da cópia e da v2, uma vez por texto', () => {
   const st = memStorage({ [V1]: '{"alpha":"learning"}' })
   load(st, MODS, T0)
   const env = v2(st)
@@ -456,7 +459,7 @@ test('F14/TR36: no limite, a chave held-v1 é gravada antes da cópia e da v2, u
   st.data.set(V1, raw2)
   st.log.length = 0
   const s = load(st, MODS, T1)
-  const name = 'nexlabs.progress.v2.held-v1.' + raw2
+  const name = nameFor(raw2)
   assert.equal(st.data.get(name), '')
   assert.equal(st.sets()[0], name)
   assert.deepEqual(types(s), ['limite-sequencia'])
@@ -474,7 +477,7 @@ test('F14: falha ao guardar a chave com efeito real → falha-preservacao-v1; se
     env.sync.seq = LIMIT
     st.data.set(V2, canonical(env))
     st.data.set(V1, raw2)
-    st.fail.set = (k) => (k.includes('held-v1') ? err('QuotaExceededError') : null)
+    st.fail.set = (k) => (k.startsWith(HELD) ? err('QuotaExceededError') : null)
     return st
   }
   let st = mk('{"alpha":"mastered"}')
@@ -482,10 +485,10 @@ test('F14: falha ao guardar a chave com efeito real → falha-preservacao-v1; se
   assert.deepEqual(types(s), ['limite-sequencia', 'falha-preservacao-v1'])
   st.log.length = 0
   load(st, MODS, T2)
-  assert.ok(st.sets().some((k) => k.includes('held-v1')))
+  assert.ok(st.sets().some((k) => k.startsWith(HELD)))
   st = mk('{"alpha":"learning","zz":"x"}') // só unmapped: sem efeito real
   s = load(st, MODS, T1)
-  assert.ok(st.sets().some((k) => k.includes('held-v1')))
+  assert.ok(st.sets().some((k) => k.startsWith(HELD)))
   assert.ok(!types(s).includes('falha-preservacao-v1'))
 })
 
@@ -498,7 +501,7 @@ test('F14: gravação sem exceção e confirmação impossível → só falha-le
   st.data.set(V1, '{"alpha":"mastered"}')
   let wrote = false
   st.afterSet = (k) => {
-    if (k.includes('held-v1')) wrote = true
+    if (k.startsWith(HELD)) wrote = true
   }
   st.fail.names = () => (wrote ? err('SecurityError') : null)
   st.log.length = 0

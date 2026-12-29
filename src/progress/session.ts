@@ -1,6 +1,7 @@
 import { applyBackup, copyNoticeId, reasonOf, type BackupOutcome } from './backup.ts'
-import { classifyV2, isDate, isEntryKey, isValidEnvelope, validNoticeIdentity, KEY_V1, KEY_V2, LIMIT, LISTS, PREFIX_BACKUP, PREFIX_CORRUPT, PREFIX_HELD, type Recovery } from './classify.ts'
+import { classifyV2, isDate, isEntryKey, isValidEnvelope, validNoticeIdentity, KEY_V1, KEY_V2, LIMIT, LISTS, PREFIX_BACKUP, PREFIX_CORRUPT, PREFIX_HELD_V1E, type Recovery } from './classify.ts'
 import { buildMaps, type LegacyMaps } from './convert.ts'
+import { encodeHeldName } from './held-name.ts'
 import { addDismissed, addItems, identity, listLengths, orderFresh } from './items.ts'
 import { canonical, clone, contentId, put } from './json.ts'
 import { NOTICE_ORDER, visibleNotices } from './notices.ts'
@@ -182,7 +183,7 @@ interface HeldPlan {
 
 /** F14, passos 1 a 3 (nas leituras da carga). */
 function readHeld(s: Session, raw: string): HeldPlan {
-  const name = PREFIX_HELD + raw
+  const name = PREFIX_HELD_V1E + encodeHeldName(raw)
   const names = readNames(s)
   const v = read(s, name)
   if (v === null) return { name, state: 'absent' }
@@ -236,7 +237,7 @@ function readFailView(s: Session, r: LoadReads, now: string): JsonObject {
     return empty
   }
   if (r.v2Failed) return migrate(r.v1!, s.maps, now, null).env
-  // só chaves de cópia, `corrupt`, nomes ou `held-v1`
+  // só chaves de cópia, `corrupt`, nomes ou `held-v1e`
   if (r.v2 && r.v2.kind === 'valid') return applyReconcile(s, reconcile(r.v2.env, r.v1!, s.maps, now))
   if (r.v2 && r.v2.kind === 'invalid') s.memIllegible.push(canonical({ contentId: contentId(r.v2Raw!), source: 'v2', type: 'dados-ilegiveis' }))
   return migrate(r.v1!, s.maps, now, null).env
@@ -493,7 +494,7 @@ function applyMemory(env: JsonObject, op: Op): void {
   } else if (op.kind === 'dismiss' && Array.isArray(env.dismissedNotices)) addDismissed(env, op.ids)
 }
 
-/** Carga refeita pela fila (TR16): relê a v1, as chaves de cópia e, no limite, a chave `held-v1`. */
+/** Carga refeita pela fila (TR16): relê a v1, as chaves de cópia e, no limite, a chave `held-v1e`. */
 function redoLoad(s: Session, env: JsonObject | null, recovery: Recovery | null, now: string, proven: Proven): JsonObject {
   const v1 = readV1(read(s, KEY_V1))
   s.v1RawLoaded = v1.raw

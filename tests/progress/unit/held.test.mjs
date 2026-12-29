@@ -1,4 +1,4 @@
-// R27 (a) a (i), partes de unidade: chaves `held-v1` no limite (F14, Dec-63 a Dec-104), com armazenamento simulado.
+// R27 (a) a (i), partes de unidade: chaves `held-v1e` no limite (família nova, Dec-198) (F14, Dec-63 a Dec-104), com armazenamento simulado.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { load, setStatus } from '../../../src/progress/session.ts'
@@ -10,7 +10,10 @@ import { memStorage, err, T0, T1, T2, X1, v2, types, SPEC_TEXTS } from './helper
 const MODS = [X1]
 const V1 = 'nexlabs.progress.v1'
 const V2 = 'nexlabs.progress.v2'
-const HELD = 'nexlabs.progress.v2.held-v1.'
+const HELD = 'nexlabs.progress.v2.held-v1e.' // família nova (I3/I4); o preditor `startsWith(HELD)` não casa com a antiga `held-v1.`
+const HELD_OLD = 'nexlabs.progress.v2.held-v1.' // família antiga, inerte (Dec-198 (6))
+/** Nome esperado, calculado sem o codificador de produção: unidade UTF-16 fora de 0x20–0x7E ou `\` vira `\u` + 4 hex minúsculos (regex sem `/u`). */
+const nameFor = (text) => HELD + text.replace(/[^ -\[\]-~]/g, (c) => '\\u' + (0x10000 + c.charCodeAt(0)).toString(16).slice(1))
 const BASE = '{"alpha":"learning"}'
 const EFFECT = '{"alpha":"mastered"}' // mudaria `entries`: efeito real
 const NO_EFFECT = '{ "alpha":"learning"}' // texto diferente, mesmo conteúdo: sem efeito real
@@ -43,24 +46,24 @@ function withPreviousNotice() {
   assert.equal(s.queue[0]?.kind, 'load')
   st.fail.set = () => null
   st.log.length = 0
-  return { st, s, name: HELD + raw }
+  return { st, s, name: nameFor(raw) }
 }
 
 test('R27 (a): nome igual → existe, nada gravado; ausente → gravado ""; divergente → nada gravado, sem aviso', () => {
   let st = atLimit(EFFECT)
-  st.data.set(HELD + EFFECT, '')
+  st.data.set(nameFor(EFFECT), '')
   let s = load(st, MODS, T1)
   assert.deepEqual(heldSets(st), [])
   assert.ok(!types(s).includes('falha-preservacao-v1'))
 
   st = atLimit(EFFECT)
   s = load(st, MODS, T1)
-  assert.deepEqual(heldSets(st), [HELD + EFFECT])
-  assert.equal(st.data.get(HELD + EFFECT), '')
+  assert.deepEqual(heldSets(st), [nameFor(EFFECT)])
+  assert.equal(st.data.get(nameFor(EFFECT)), '')
 
   st = atLimit(EFFECT)
-  st.data.set(HELD + EFFECT, '')
-  st.keyName = (n) => (n === HELD + EFFECT ? n + '\u0000' : n)
+  st.data.set(nameFor(EFFECT), '')
+  st.keyName = (n) => (n === nameFor(EFFECT) ? n + '\u0000' : n)
   s = load(st, MODS, T1)
   assert.deepEqual(heldSets(st), [])
   assert.equal(st.log.filter((l) => l[0] === 'length').length, 2) // passo 3: nomes relidos
@@ -69,17 +72,17 @@ test('R27 (a): nome igual → existe, nada gravado; ausente → gravado ""; dive
   // nome exato lido, mas getItem(nome) === null → ausente, gravada (passo 4)
   st = atLimit(EFFECT)
   const real = st.getItem.bind(st)
-  st.data.set(HELD + EFFECT, '')
-  st.getItem = (k) => (k === HELD + EFFECT && !st.sets().includes(k) ? (st.log.push(['get', k]), null) : real(k))
+  st.data.set(nameFor(EFFECT), '')
+  st.getItem = (k) => (k === nameFor(EFFECT) && !st.sets().includes(k) ? (st.log.push(['get', k]), null) : real(k))
   load(st, MODS, T1)
-  assert.deepEqual(heldSets(st), [HELD + EFFECT])
+  assert.deepEqual(heldSets(st), [nameFor(EFFECT)])
 })
 
 test('R27 (a): divergência na leitura de volta → nada mais gravado, cópia não feita, sem falha-preservacao-v1', () => {
   const st = atLimit(EFFECT)
-  st.keyName = (n) => (n === HELD + EFFECT ? n + 'x' : n)
+  st.keyName = (n) => (n === nameFor(EFFECT) ? n + 'x' : n)
   const s = load(st, MODS, T1)
-  assert.deepEqual(heldSets(st), [HELD + EFFECT])
+  assert.deepEqual(heldSets(st), [nameFor(EFFECT)])
   assert.ok(!types(s).includes('falha-preservacao-v1'))
 })
 
@@ -120,7 +123,7 @@ test('R27 (c), Dec-68: gravação com exceção e leitura de confirmação com e
   const t = types(s)
   assert.ok(t.includes('falha-leitura-storage'))
   assert.ok(t.includes('falha-preservacao-v1'))
-  assert.deepEqual(st.sets(), [HELD + EFFECT])
+  assert.deepEqual(st.sets(), [nameFor(EFFECT)])
   // TR34 na carga: a visão é a v2 reconciliada em memória (no limite, sem a mudança da v1)
   assert.equal(s.env.entries['demo:alpha@x1'], 'learning')
   assert.ok(t.includes('limite-sequencia'))
@@ -145,7 +148,7 @@ test('R27 (c), Dec-71: gravação sem exceção e confirmação impossível → 
   assert.ok(types(s).includes('falha-leitura-storage'))
   assert.ok(!types(s).includes('falha-preservacao-v1'))
   assert.ok(!types(s).includes('falha-gravacao-v2'))
-  assert.deepEqual(st.sets(), [HELD + EFFECT])
+  assert.deepEqual(st.sets(), [nameFor(EFFECT)])
 })
 
 test('R27 (d): v1 vazia no limite → nenhuma chave (Dec-76)', () => {
@@ -157,12 +160,12 @@ test('R27 (d): v1 vazia no limite → nenhuma chave (Dec-76)', () => {
 test('R27 (e), H4: sem efeito real a chave é tentada; na falha, sem falha-preservacao-v1 nem limite-sequencia', () => {
   let st = atLimit(NO_EFFECT)
   let s = load(st, MODS, T1)
-  assert.deepEqual(heldSets(st), [HELD + NO_EFFECT])
+  assert.deepEqual(heldSets(st), [nameFor(NO_EFFECT)])
   assert.deepEqual(types(s), [])
   st = atLimit(NO_EFFECT)
   st.fail.set = (k) => (k.startsWith(HELD) ? err('QuotaExceededError') : null)
   s = load(st, MODS, T1)
-  assert.deepEqual(heldSets(st), [HELD + NO_EFFECT])
+  assert.deepEqual(heldSets(st), [nameFor(NO_EFFECT)])
   assert.deepEqual(types(s), [])
 })
 
@@ -175,7 +178,7 @@ test('Falha com efeito real e chave ausente na leitura de volta → falha-preser
   st.fail.set = () => null
   st.log.length = 0
   const s2 = load(st, MODS, T2)
-  assert.deepEqual(heldSets(st), [HELD + EFFECT])
+  assert.deepEqual(heldSets(st), [nameFor(EFFECT)])
   assert.deepEqual(types(s2), ['limite-sequencia'])
 })
 
@@ -223,7 +226,7 @@ test('R27 (g), Dec-99/Dec-104: exceção nos nomes, na releitura do passo 3 ou n
   }
 })
 
-test('R27 (h): no limite, exceção numa chave de cópia → nomes e chave held-v1 não lidos, nenhuma gravação', () => {
+test('R27 (h): no limite, exceção numa chave de cópia → nomes e chave held-v1e não lidos, nenhuma gravação', () => {
   const st = atLimit(EFFECT, { reason: 'QuotaExceededError', since: T0, status: 'failed' })
   st.fail.get = (k) => (k.includes('backup-v1') ? err('SecurityError') : null)
   const s = load(st, MODS, T1)
@@ -256,15 +259,15 @@ test('R27 (i), Dec-97: nova tentativa da fila lê os nomes só com texto a guard
   assert.ok(st2.log.findIndex((l) => l[0] === 'get' && l[1] === V1) < firstName)
 })
 
-test('F14: chave held-v1 encontrada existente nunca é gravada nem apagada; textos diferentes, chaves diferentes', () => {
+test('F14: chave held-v1e encontrada existente nunca é gravada nem apagada; textos diferentes, chaves diferentes', () => {
   const st = atLimit(EFFECT)
-  st.data.set(HELD + EFFECT, 'valor de outro programa')
+  st.data.set(nameFor(EFFECT), 'valor de outro programa')
   load(st, MODS, T1)
-  assert.equal(st.data.get(HELD + EFFECT), 'valor de outro programa')
+  assert.equal(st.data.get(nameFor(EFFECT)), 'valor de outro programa')
   st.data.set(V1, '{"alpha":"mastered","beta":"learning"}')
   load(st, MODS, T2)
-  assert.equal(st.data.get(HELD + EFFECT), 'valor de outro programa')
-  assert.equal(st.data.get(HELD + '{"alpha":"mastered","beta":"learning"}'), '')
+  assert.equal(st.data.get(nameFor(EFFECT)), 'valor de outro programa')
+  assert.equal(st.data.get(nameFor('{"alpha":"mastered","beta":"learning"}')), '')
   assert.equal(v2(st).entries['demo:alpha@x1'], 'learning') // H1: nunca reaplicado
 })
 
@@ -275,7 +278,7 @@ test('Dec-85: carga refeita sem efeito real cuja tentativa falha → o aviso ant
     st.fail.set = (k) => (k.startsWith(HELD) ? err('QuotaExceededError') : null)
     setStatus(s, 'demo:beta@x1', 'learning', T2)
     assert.equal(types(s).includes('falha-preservacao-v1'), expected, v1)
-    assert.ok(heldSets(st).includes(HELD + v1), v1)
+    assert.ok(heldSets(st).includes(nameFor(v1)), v1)
   }
 })
 
@@ -290,11 +293,11 @@ test('Dec-92: carga refeita sem tentativa necessária (v1 igual a v1Raw, vazia, 
   }
 })
 
-test('Dec-86: ordem normativa — held-v1, depois a cópia da v1, depois a v2 (written, complete)', () => {
+test('Dec-86: ordem normativa — held-v1e, depois a cópia da v1, depois a v2 (written, complete)', () => {
   const st = atLimit(EFFECT, { reason: 'QuotaExceededError', since: T0, status: 'failed' })
   load(st, MODS, T1)
   const sets = st.sets()
-  assert.equal(sets[0], HELD + EFFECT)
+  assert.equal(sets[0], nameFor(EFFECT))
   assert.ok(sets[1]?.startsWith('nexlabs.progress.v2.backup-v1.'))
   assert.deepEqual(sets.slice(2), [V2, V2])
 })
@@ -311,4 +314,95 @@ test('Dec-73: carga refeita com gravação sem exceção e confirmação imposs�
   assert.ok(t.includes('falha-leitura-storage'))
   assert.ok(!t.includes('falha-preservacao-v1'))
   assert.deepEqual(heldSets(st), [name])
+})
+
+// ------------------------------------------------------------------ I4: família `held-v1e.` (Dec-198; três casos novos)
+
+// Texto com unidade não ASCII, `\` (de um escape JSON `\u0041` literal) e o prefixo antigo dentro do valor.
+const TRICKY = '{"alpha":"mastered","zz":"é\\u0041 held-v1."}'
+// Nome esperado escrito à mão, sem função alguma: `é` → `\u00e9`, a barra → `\u005c`.
+const TRICKY_NAME = 'nexlabs.progress.v2.held-v1e.{"alpha":"mastered","zz":"\\u00e9\\u005cu0041 held-v1."}'
+const reopen = (st) => memStorage(Object.fromEntries(st.data)) // mesmo conteúdo, armazenamento novo (reabertura simulada)
+
+test('I4 (oráculo): o nome esperado do teste coincide com o escrito à mão', () => {
+  assert.equal(nameFor(TRICKY), TRICKY_NAME)
+  assert.notEqual(TRICKY_NAME, HELD + TRICKY) // a codificação mudou o texto: o teste não confunde literal com codificado
+})
+
+test('I4 caso 1 (reabertura): nome lido depois de reabrir é o gravado, com valor ""; se a gravação falha, é null', () => {
+  // gravação com sucesso
+  const st = atLimit(TRICKY)
+  load(st, MODS, T1)
+  assert.deepEqual(heldSets(st), [TRICKY_NAME])
+  assert.ok(!st.sets().some((k) => k.startsWith(HELD_OLD)), 'nenhuma chave da família antiga gravada')
+  const reopened = reopen(st)
+  assert.equal(reopened.getItem(TRICKY_NAME), '')
+  assert.equal(reopened.getItem(HELD_OLD + TRICKY), null)
+  const names = []
+  for (let i = 0; i < reopened.length; i++) names.push(reopened.key(i))
+  assert.ok(names.includes(TRICKY_NAME), 'o nome lido por key(i) é o gravado')
+  assert.deepEqual(names.filter((k) => k.startsWith(HELD)), [TRICKY_NAME])
+
+  // gravação falha (efeito real): nada fica guardado e o aviso aparece
+  const stF = atLimit(TRICKY)
+  stF.fail.set = (k) => (k.startsWith(HELD) ? err('QuotaExceededError') : null)
+  const s = load(stF, MODS, T1)
+  assert.ok(types(s).includes('falha-preservacao-v1'))
+  const reopenedF = reopen(stF)
+  assert.equal(reopenedF.getItem(TRICKY_NAME), null)
+  assert.deepEqual([...reopenedF.data.keys()].filter((k) => k.startsWith(HELD) || k.startsWith(HELD_OLD)), [])
+
+  // controle negativo: falha injetada só na família antiga não atinge a gravação nova (o preditor distingue as famílias)
+  const stO = atLimit(TRICKY)
+  stO.fail.set = (k) => (k.startsWith(HELD_OLD) ? err('QuotaExceededError') : null)
+  const sO = load(stO, MODS, T1)
+  assert.deepEqual(heldSets(stO), [TRICKY_NAME])
+  assert.ok(!types(sO).includes('falha-preservacao-v1'))
+})
+
+test('I4 caso 2 (chave antiga): held-v1.<texto> já existente é ignorada — não lida como cópia, não apagada, não gravada', () => {
+  const oldKey = HELD_OLD + EFFECT
+  const st = atLimit(EFFECT)
+  st.data.set(oldKey, 'valor de outro programa')
+  const s = load(st, MODS, T1)
+  assert.equal(st.data.get(oldKey), 'valor de outro programa')
+  assert.ok(!st.sets().includes(oldKey), 'não gravada')
+  assert.ok(!st.log.some((l) => l[0] === 'remove' || l[0] === 'clear'), 'não apagada')
+  assert.ok(!st.log.some((l) => l[0] === 'get' && l[1] === oldKey), 'não lida como cópia')
+  // a cópia nova é feita normalmente: se a antiga fosse tomada como cópia, nada seria gravado
+  assert.deepEqual(heldSets(st), [nameFor(EFFECT)])
+  assert.equal(st.data.get(nameFor(EFFECT)), '')
+  assert.ok(!types(s).includes('falha-preservacao-v1'))
+  // a antiga presente também não faz a nova parecer "existente" na carga seguinte, e continua intacta
+  st.log.length = 0
+  load(st, MODS, T2)
+  assert.deepEqual(st.sets(), [])
+  assert.equal(st.data.get(oldKey), 'valor de outro programa')
+})
+
+test('I4 caso 3 (segunda carga): depois da cópia feita, a carga seguinte não grava nada (nem depois de reabrir)', () => {
+  const st = atLimit(TRICKY)
+  load(st, MODS, T1)
+  assert.deepEqual(heldSets(st), [TRICKY_NAME]) // controle: a primeira carga gravou
+  st.log.length = 0
+  load(st, MODS, T2)
+  assert.deepEqual(st.sets(), [])
+  const reopened = reopen(st)
+  load(reopened, MODS, T2)
+  assert.deepEqual(reopened.sets(), [])
+})
+
+test('I4 (preditores): startsWith exato distingue as famílias; includes(\'held-v1\') casaria as duas', () => {
+  assert.ok((HELD + 'x').startsWith(HELD))
+  assert.ok(!(HELD_OLD + 'x').startsWith(HELD))
+  assert.ok(!(HELD + 'x').startsWith(HELD_OLD))
+  assert.ok((HELD + 'x').includes('held-v1')) // o perigo: este preditor casa com a família nova, e não distingue
+  assert.ok((HELD_OLD + 'x').includes('held-v1'))
+  // a falha injetada na família nova é de fato alcançada (preditor positivo)
+  const st = atLimit(EFFECT)
+  let tried = false
+  st.fail.set = (k) => (k.startsWith(HELD) ? ((tried = true), err('QuotaExceededError')) : null)
+  const s = load(st, MODS, T1)
+  assert.ok(tried)
+  assert.ok(types(s).includes('falha-preservacao-v1'))
 })

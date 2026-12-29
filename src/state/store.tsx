@@ -1,5 +1,7 @@
-import { createContext, useContext, useEffect, useMemo, useReducer, type Dispatch, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, type Dispatch, type ReactNode } from 'react'
 import { activeModule, index } from '../content/registry'
+import type { NoticeType, VisibleNotice } from '../progress'
+import { applyMastery, closeNotice, progressNotices, progressView } from './progress-session'
 
 export type Mastery = 'new' | 'learning' | 'mastered'
 
@@ -16,6 +18,8 @@ export interface NavState {
   /** Incrementa quando a câmera deve se mover. */
   camera: { tick: number; mode: 'focus' | 'fit' }
   progress: Record<string, Mastery>
+  /** Avisos do progresso v2 visíveis agora (P23), na ordem da P23. */
+  notices: VisibleNotice[]
 }
 
 type Action =
@@ -32,18 +36,12 @@ type Action =
   | { type: 'contrasts'; on: boolean }
   | { type: 'fit' }
   | { type: 'mastery'; id: string; value: Mastery }
+  /** Fecha um tipo de aviso com as identidades visíveis dele (Dec-16); aplicado na sessão pelo provedor. */
+  | { type: 'dismissNotice'; noticeType: NoticeType; ids: string[] }
+  /** Interna: o progresso mudou na sessão (o `mastery` e o `dismissNotice` são aplicados pelo provedor antes do reducer). */
+  | { type: 'progress'; progress: Record<string, Mastery>; notices: VisibleNotice[] }
 
 const ROOT = activeModule.rootId
-const PROGRESS_KEY = 'nexlabs.progress.v1'
-
-function loadProgress(): Record<string, Mastery> {
-  try {
-    return JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? '{}')
-  } catch {
-    return {}
-  }
-}
-
 const hasChildren = (id: string) => (index.children.get(id)?.length ?? 0) > 0
 const cam = (s: NavState, mode: 'focus' | 'fit' = 'focus') => ({ tick: s.camera.tick + 1, mode })
 
@@ -119,11 +117,11 @@ function reduce(s: NavState, a: Action): NavState {
       return { ...s, showContrasts: a.on }
     case 'fit':
       return { ...s, camera: cam(s, 'fit') }
-    case 'mastery': {
-      const progress = { ...s.progress, [a.id]: a.value }
-      if (a.value === 'new') delete progress[a.id]
-      return { ...s, progress }
-    }
+    case 'mastery':
+    case 'dismissNotice':
+      return s // aplicados na sessão do progresso pelo provedor; a visão e os avisos chegam por `progress`
+    case 'progress':
+      return { ...s, progress: a.progress, notices: a.notices }
   }
 }
 
@@ -138,23 +136,28 @@ const initial = (): NavState => ({
   palette: false,
   showContrasts: true,
   camera: { tick: 0, mode: 'fit' },
-  progress: loadProgress(),
+  progress: progressView(),
+  notices: progressNotices(),
 })
 
 const Ctx = createContext<{ state: NavState; dispatch: Dispatch<Action> } | null>(null)
 const DispatchCtx = createContext<Dispatch<Action>>(() => {})
 
 export function NavProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reduce, undefined, initial)
+  const [state, baseDispatch] = useReducer(reduce, undefined, initial)
 
-  // Persistência local do progresso (sem backend).
-  useEffect(() => {
-    try {
-      localStorage.setItem(PROGRESS_KEY, JSON.stringify(state.progress))
-    } catch {
-      /* armazenamento indisponível: segue em memória */
-    }
-  }, [state.progress])
+  // Progresso v2 (A3.5): `mastery` e `dismissNotice` são operações da sessão, com efeito de gravação, e por isso
+  // rodam aqui, uma vez por clique, e não no reducer (que o React pode repetir). O estado recebe a visão e os avisos.
+  const dispatch = useCallback<Dispatch<Action>>(
+    (a) => {
+      if (a.type === 'mastery') {
+        if (applyMastery(a.id, a.value)) baseDispatch({ type: 'progress', progress: progressView(), notices: progressNotices() })
+      } else if (a.type === 'dismissNotice') {
+        if (closeNotice(a.noticeType, a.ids)) baseDispatch({ type: 'progress', progress: progressView(), notices: progressNotices() })
+      } else baseDispatch(a)
+    },
+    [baseDispatch],
+  )
 
   // Link profundo: #id-do-no
   useEffect(() => {
