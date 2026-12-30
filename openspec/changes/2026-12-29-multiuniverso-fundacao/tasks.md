@@ -9,7 +9,7 @@
 ## Bloqueia o PR para `main`
 
 - [x] I6: avisos no navegador com o prefixo `held-v1e.` — executada na Rodada 1 (2026-12-29): o `avisos.mjs` passou a injetar a falha na família `held-v1e.`, com conferência de que a falha disparou (na chave exata, no navegador e na lógica pura) e controle negativo; 31 cenários no Chromium (30 de comportamento e 1 controle negativo). Só Chromium; sem aprovação formal (plano, seção 14.70).
-- [ ] I8: validação em Chromium, Firefox e WebKit.
+- [x] I8 (executada): validação em Chromium, Firefox e WebKit (execução de 2026-12-29: 9 de 9 execuções sem nome alterado nem ausência silenciosa; seção 14.71 do plano). **A aceitação da I8 e o efeito sobre a Dec-80, BLQ-1, BLQ-2 e o risco 23 continuam pendentes do Israel.**
 - [ ] I9: auditoria.
 - [ ] BLQ-1 e BLQ-2.
 - [ ] Risco 23, etapa 2.
@@ -26,4 +26,4 @@
 ## Pode ficar para depois
 
 - [ ] Navegação entre universos por relações e hierarquia de universos.
-- [ ] Comparação visual instável em algumas cenas (diferença entre capturas do mesmo build).
+- [ ] Comparação visual instável em algumas cenas (diferença entre capturas do mesmo build). Diagnosticada em 2026-12-29 (seção 14.71 do plano): sem correção; propostas aguardam o Israel.
