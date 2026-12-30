@@ -470,3 +470,21 @@ Não reproduz os totais da matriz original, não a recupera, não substitui as e
 **Verificação final contra as CV (commit `4af36c3`).** CV-1 **Comprovada** (743 de 743 nos dois Node). CV-2 **Parcial**: os 14 mutantes `held-v1e:` foram detectados por asserção nos dois Node (o rodapé do executor mostra o total do catálogo, 869, mas só 14 foram executados); a bateria completa não foi repetida (decisão mantida, seção 14.58). CV-3 **Bloqueada**: os testes reais Windows rodaram na Rodada 1 (encerramento 11 e perfis 9, em `1c0f631`) e não foram repetidos aqui; a decisão sobre a CV-3 é do Israel (14.66). CV-4 **Parcial**: `tsc` e build com saída 0 nos dois Node, `dist/index.html` com SHA-256 `1cfe97f0…2719` idêntico nos dois e igual ao publicado, e OpenSpec 4 de 4; o catálogo e o `npm run validate` não foram reexecutados nesta rodada (o kit não mudou desde a Rodada 1). CV-5 **Comprovada** (N ≤ 197: `170eb71e…9e65`, 237 linhas; N ≤ 196: `66fcf0c9…d9047`; 242 linhas). CV-6 **Comprovada** (13 de 13). CV-7 **não atendida como escrita, por fato histórico**: `C:\nexlabs-medicoes` contém a medição oficial `m20261226T164315Z-001b62` (2026-12-26) e os motores estão instalados; esta rodada não tocou nesses arquivos. CV-8 é esta matriz e a de `a7281a3`, sem linha «Validado». CV-9 a CV-11 pertencem ao harness da R27 e **não foram reverificadas** nesta rodada.
 
 **Totais da seção 18 (28 linhas).** Comprovado: 17 (H1 a H3, H5, H7 a H15, H18 a H20, H26; H12 e H14 com a ressalva do navegador único); Parcial: 5 (H4, H6, H23, H24, H28); Sem evidência: 1 (H22); Bloqueado: 5 (H16, H17, H21, H25, H27).
+
+## 19. Anotação das decisões de 2026-12-30 (aditiva)
+
+Registro das decisões do Israel (plano, seção 14.73). **Não altera as linhas nem os totais das seções anteriores, não declara linha alguma «Validado» e não aprova etapa.**
+
+| Item (seção 18) | Situação depois das decisões |
+|---|---|
+| H16 (Dec-80 e Dec-83) | Critérios da Dec-80 aceitos; a Dec-80 **não** está integralmente atendida. Dec-83 reavaliada. |
+| H17 (BLQ-1, BLQ-2, risco 23) | BLQ-1 encerrado, classificação confirmada. **BLQ-2 aberto, bloqueia a aprovação da 5.1b.** Risco 23 mitigado, com risco residual sob condições. |
+| H21 (aceitação da I8) | I8 aceita, com as limitações da seção 14.73 A (66.641 entradas; 66.640 nomes distintos por grupo; 66.630 no total). |
+| H13 e H25 (autorização de I3 a I5) | Sem mudança: não ratificada. |
+| H4, H6 (parciais) e H22 (sem evidência) | Sem mudança: impedem declarar a Dec-80 integralmente atendida. |
+
+A 5.1b, a 5.1c e a 5.2 não estão aprovadas.
+
+BLQ-2: **aberto**, bloqueia a aprovação da 5.1b. Dois fatos distintos, ambos abertos e nenhum declarado resolvido: (a) ausência medida na família antiga `held-v1.` (medição `m20261226T164315Z-001b62`); (b) falta de detecção e de aviso de falha de preservação quando uma cópia desaparece. A gravação de chave não encontrada é regra aprovada (Dec-63; F14, passo 4).
+
+**Nota factual sobre H4 (sem reclassificar):** o caso «nome enumerado, `getItem` devolve `null`» tem teste (`held.test.mjs`, R27 (a), linhas 72–79). Continua sem mutante próprio e sem verificação em navegador. H4 permanece «Parcial».

@@ -388,15 +388,19 @@ No limite, o texto de uma v1 legível, não vazia e não sincronizada SHALL fica
 
 #### Scenario: Nome lido depois de reabrir
 - **WHEN** a chave foi gravada e o contexto do navegador é reaberto
-- **THEN** a conferência MUST ser pela igualdade do nome inteiro, nunca por prefixo e sem decodificar, e o nome lido MUST ser exatamente o gravado; um nome lido diferente MUST ser tratado como divergência, sem nova gravação e sem `falha-preservacao-v1`
+- **THEN** a conferência MUST ser pela igualdade do nome inteiro, nunca por prefixo e sem decodificar, e o nome lido MUST ser exatamente o gravado; um nome lido diferente, com valor encontrado pela consulta do nome esperado, MUST ser tratado como divergência, sem nova gravação e sem `falha-preservacao-v1`
+
+> **Nota não normativa (BLQ-2, aberto):** se, depois de reabrir, o nome gravado não é lido e a consulta por ele não encontra valor, quando a cópia vai ser tentada vale a regra da chave ausente; ver a nota de "Chave sem valor na consulta pelo nome esperado".
 
 #### Scenario: Nome divergente
 - **WHEN** a consulta pela chave do texto encontra um valor, mas nenhum nome lido é exatamente igual ao nome esperado
 - **THEN** os nomes MUST ser relidos e, sem o nome exato, nada MUST ser gravado, a cópia MUST NOT ser dada como feita e o aviso `falha-preservacao-v1` MUST NOT aparecer
 
-#### Scenario: Nome lido sem valor
-- **WHEN** o nome exato é lido, mas a consulta pela chave não encontra valor
+#### Scenario: Chave sem valor na consulta pelo nome esperado
+- **WHEN** na leitura que antecede a gravação, a consulta pelo nome esperado não encontra valor, ainda que o nome exato tenha sido lido
 - **THEN** a chave MUST ser tratada como ausente e gravada
+
+> **Nota não normativa (BLQ-2, aberto):** a gravação exigida por este cenário é regra aprovada (Dec-63; F14, passo 4). Ela só ocorre quando a cópia vai ser tentada (F14, passo 1; Dec-87): v2 válida fora do modo de versão futura, `sync.seq` igual a `LIMITE`, nenhuma exceção nas demais leituras da carga, v1 legível e não vazia e texto diferente de `sync.v1Raw`, com ou sem efeito real; o mesmo vale na carga refeita. Hoje não há detecção de que uma cópia anterior se perdeu; quando a leitura de volta encontra a chave, também não há aviso de falha de preservação. Essa falta permanece aberta (plano, seção 14.73 F): não é critério de aceitação nem é declarada segura ou aprovada. O comportamento desejado não está definido. O BLQ-2 tem também outro fato aberto: a ausência medida na família antiga `held-v1.` (medição `m20261226T164315Z-001b62`). Nenhum dos dois é declarado resolvido.
 
 #### Scenario: Falha de gravação e de leitura
 - **WHEN** numa sincronização omitida com efeito e com a v1 legível e não vazia, a gravação da chave lança exceção e a leitura de confirmação também falha
@@ -412,7 +416,7 @@ No limite, o texto de uma v1 legível, não vazia e não sincronizada SHALL fica
 
 #### Scenario: Aviso anterior na carga refeita
 - **WHEN** um aviso `falha-preservacao-v1` de tentativa anterior está visível e a carga refeita termina com a confirmação impossível ou com divergência de nome, na leitura de volta ou na leitura da carga
-- **THEN** esse aviso MUST deixar de aparecer; na divergência detectada na carga, por regra provisória, sujeita à reavaliação conforme a medição da 5.1b
+- **THEN** esse aviso MUST deixar de aparecer
 
 #### Scenario: Falha de leitura no limite
 - **WHEN** no limite, uma leitura da carga falha antes da tentativa
