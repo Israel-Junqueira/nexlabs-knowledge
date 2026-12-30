@@ -2,7 +2,7 @@
 // TESTES SIMULADOS: nenhum `taskkill` e nenhuma consulta reais; os executores de auxiliares e os processos filhos são simulados, e só o
 // worker das provas de integração é um processo Node criado pelo próprio teste (como nos demais testes da etapa 7). O teste real no
 // Windows fica em `tests/progress/real/` e não entra nos mutantes.
-import { after, test } from 'node:test'
+import { after, mock, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -535,28 +535,40 @@ test('R27 etapa 8, G2: `taskkill` com código 128 e tudo limpo é limpeza NÃO c
   assert.equal(log.length, 1, 'a consulta roda mesmo assim, para registrar os remanescentes')
 })
 
+// Relógio controlado (Rodada 1 da Onda 2): o módulo mede a janela da espera A com `performance.now()` e a janela é de 80 ms.
+// Com o relógio real e um `sleep(30)` real, uma máquina carregada empurrava a saída do worker para fora da janela
+// (`apos-a-janela` no lugar de `na-janela`). Aqui os 30 ms passam no relógio controlado, o relógio só anda quando o teste
+// manda, e a ordem (A termina antes da consulta C) continua provada pela ordem dos eventos. A asserção e o requisito são os mesmos.
 test('R27 etapa 8: worker vivo e `taskkill` com código 0 (cenário normal) é confirmada, e a consulta só começa depois de a espera A terminar', async () => {
-  const log = []
-  const t0 = performance.now()
-  const exec = fakeExec({
-    terminateCalls: [{ pid: 100, at: t0 }],
-    terminating: Promise.resolve(),
-    terminateResult: { status: 'ok', codigo: 0 },
-    exit: null,
-    waitForExit: async (ms) => {
-      assert.ok(ms > 0 && ms <= baseLimits.exit, `completa a janela restante (${ms})`)
-      await sleep(30)
-      exec.exit = { code: 0, signal: null, at: performance.now(), wall: NOW }
-      log.push({ kind: 'exit', at: performance.now() })
-      return true
-    },
-  })
-  const cl = createCleanup({ run: cleanRun(log), limits: baseLimits })
-  const r = await cl.finalize({ exec, profileDir: PERFIL })
-  assert.deepEqual(log.map((l) => l.kind), ['exit', 'consulta'], 'C só começa depois de a A terminar')
-  assert.ok(log[1].at >= log[0].at)
-  assert.equal(r.worker.quando, 'na-janela')
-  assert.deepEqual(r.veredito, { situacao: 'confirmada', motivos: [] })
+  let clock = 1_000
+  const relogio = mock.method(performance, 'now', () => clock)
+  try {
+    const log = []
+    const t0 = performance.now()
+    const exec = fakeExec({
+      terminateCalls: [{ pid: 100, at: t0 }],
+      terminating: Promise.resolve(),
+      terminateResult: { status: 'ok', codigo: 0 },
+      exit: null,
+      waitForExit: async (ms) => {
+        assert.equal(ms, baseLimits.exit, `o relógio está parado: a janela restante é a inteira (${ms})`)
+        await new Promise((r) => setImmediate(r)) // cede a vez, sem depender do tempo real: a consulta C não pode passar na frente
+        clock += 30
+        exec.exit = { code: 0, signal: null, at: performance.now(), wall: NOW }
+        log.push({ kind: 'exit', at: performance.now() })
+        return true
+      },
+    })
+    const cl = createCleanup({ run: cleanRun(log), limits: baseLimits })
+    const r = await cl.finalize({ exec, profileDir: PERFIL })
+    assert.deepEqual(log.map((l) => l.kind), ['exit', 'consulta'], 'C só começa depois de a A terminar')
+    assert.ok(log[1].at >= log[0].at)
+    assert.equal(r.worker.quando, 'na-janela')
+    assert.equal(r.worker.waitedMs, 30, 'a espera medida é a do relógio controlado')
+    assert.deepEqual(r.veredito, { situacao: 'confirmada', motivos: [] })
+  } finally {
+    relogio.mock.restore()
+  }
 })
 
 test('R27 etapa 8: A e B estourados e a consulta também são registrados à parte; a consulta roda mesmo assim e o veredito soma os motivos', async () => {

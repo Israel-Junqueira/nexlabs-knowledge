@@ -18,14 +18,19 @@ import { dismiss, load, setStatus } from '../../../src/progress/session.ts'
 import { visibleNotices } from '../../../src/progress/notices.ts'
 import { entryKeyOf, moduleView } from '../../../src/progress/view.ts'
 import { canonical, contentId } from '../../../src/progress/json.ts'
-import { LIMIT, PREFIX_BACKUP } from '../../../src/progress/classify.ts'
+import { LIMIT, PREFIX_BACKUP, PREFIX_HELD_V1E } from '../../../src/progress/classify.ts'
+import { encodeHeldName } from '../../../src/progress/held-name.ts'
 import { err, m01, memStorage, SPEC_TEXTS, v1WriteAttempts, v2 } from '../unit/helpers.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const DIST = process.env.NEXLABS_NEW_DIST ? resolve(process.env.NEXLABS_NEW_DIST) : join(ROOT, 'dist')
 const V1 = 'nexlabs.progress.v1'
 const V2 = 'nexlabs.progress.v2'
-const HELD = 'nexlabs.progress.v2.held-v1.*'
+// I6 (A3.5.1b; Dec-198, Dec-201): a cópia preservada da v1 está na família `held-v1e.`. O padrão `held-v1.*` (família antiga,
+// que o app não grava mais) não casa com nenhuma chave dela: com ele a falha simulada nunca disparava e os cenários passavam
+// em silêncio. `HELD_OLD` só existe para o controle negativo, que prova que a conferência de injeção reprova esse caso.
+const HELD = `${PREFIX_HELD_V1E}*`
+const HELD_OLD = 'nexlabs.progress.v2.held-v1.*'
 const BACKUP = 'nexlabs.progress.v2.backup-v1.*'
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' }
 const { module: MOD } = m01()
@@ -49,6 +54,7 @@ function init({ seed, faults }) {
   const orig = { get: S.getItem, set: S.setItem, rem: S.removeItem, clr: S.clear }
   window.__orig = orig
   window.__ops = []
+  window.__hits = [] // I6: cada falha que DE FATO foi injetada (operação e chave), para provar que a simulação disparou
   const override = orig.get.call(sessionStorage, '__faults') // `faults` dos passos: valem nas recargas da aba
   const f = override ? JSON.parse(override) : faults
   window.__faults = { set: f.set ?? [], get: !!f.get, getKeys: f.getKeys ?? [] }
@@ -60,7 +66,10 @@ function init({ seed, faults }) {
   S.setItem = function (k, v) {
     if (this === localStorage) {
       window.__ops.push(['set', String(k)])
-      if (match(window.__faults.set, k)) throw new DOMException('cheio', 'QuotaExceededError')
+      if (match(window.__faults.set, k)) {
+        window.__hits.push(['set', String(k)])
+        throw new DOMException('cheio', 'QuotaExceededError')
+      }
     }
     return orig.set.call(this, k, v)
   }
@@ -73,7 +82,10 @@ function init({ seed, faults }) {
     return orig.clr.call(this)
   }
   S.getItem = function (k) {
-    if (this === localStorage && (window.__faults.get || match(window.__faults.getKeys, k))) throw new DOMException('bloqueado', 'SecurityError')
+    if (this === localStorage && (window.__faults.get || match(window.__faults.getKeys, k))) {
+      window.__hits.push(['get', String(k)])
+      throw new DOMException('bloqueado', 'SecurityError')
+    }
     return orig.get.call(this, k)
   }
 }
@@ -85,7 +97,7 @@ const NO_EFFECT = '{ "route53":"learning"}' // texto diferente, mesmo conteúdo:
 const TWO = '{"route53":"mastered","cloudfront":"learning"}'
 const FUTURE = '{"version":3,"x":1,"entries":{}}'
 
-/** v2 válida no limite da numeração (a receita do teste de unidade das chaves held-v1), com a v1 atual `v1`. */
+/** v2 válida no limite da numeração (a receita do teste de unidade das chaves `held-v1e.`), com a v1 atual `v1`. */
 function atLimit(v1) {
   const st = memStorage({ [V1]: BASE })
   load(st, [MOD], '2026-12-20T10:00:00.000Z')
@@ -94,6 +106,23 @@ function atLimit(v1) {
   return { [V1]: v1, [V2]: canonical(env) }
 }
 const parse = (t) => (t === undefined || t === null ? null : JSON.parse(t))
+/** Nome exato da cópia preservada da v1 (Dec-198): prefixo da família nova mais o nome codificado do texto da v1. */
+function heldKey(v1Text) {
+  return PREFIX_HELD_V1E + encodeHeldName(v1Text)
+}
+const patternHit = (hits, p) => hits.some(([op, k]) => op === 'set' && (p.endsWith('*') ? k.startsWith(p.slice(0, -1)) : k === p))
+/**
+ * I6: prova de que as falhas pedidas de fato dispararam (e na chave esperada), no navegador e na lógica pura. Devolve as
+ * mensagens de problema; vazio = injeção comprovada. Um cenário sem `expectInjected` não é conferido aqui.
+ */
+function injectionProblems(sc, browserHits, oracleHits) {
+  const out = []
+  for (const [where, hits] of [['no navegador', browserHits], ['na lógica pura', oracleHits]]) {
+    for (const p of sc.expectInjected ?? []) if (!patternHit(hits, p)) out.push(`a falha ${p} não foi injetada ${where}`)
+    for (const k of sc.expectKeys ?? []) if (!hits.some(([op, key]) => op === 'set' && key === k)) out.push(`a chave ${k} não recebeu a falha injetada ${where}`)
+  }
+  return out
+}
 
 const SCENARIOS = [
   // ---- etapa 4 (avisos, R20, R26)
@@ -153,6 +182,9 @@ const SCENARIOS = [
     seed: atLimit(EFFECT),
     faults: { set: [V2, HELD] },
     steps: [['load']],
+    // I6: a falha precisa ter disparado na chave exata da família `held-v1e.` (nome codificado da v1), no navegador e na lógica
+    expectInjected: [HELD],
+    expectKeys: [heldKey(EFFECT)],
   },
   { name: 'limite-sequencia: fecha só na sessão e volta na carga seguinte', seed: atLimit(EFFECT), steps: [['load'], ['dismiss', 'limite-sequencia'], ['load']] },
 
@@ -190,7 +222,24 @@ const SCENARIOS = [
   },
   { name: 'R20 (Dec-48): limite-sequencia não aparece com a v1 ilegível', seed: atLimit('{quebrado'), steps: [['load']] },
   { name: 'R20 (Dec-54): limite-sequencia não aparece quando a v1 mudou só o texto, sem efeito', seed: atLimit(NO_EFFECT), steps: [['load']] },
-  { name: 'R20 (Dec-77): sem efeito real, a cópia held-v1 recusada não gera falha-preservacao-v1', seed: atLimit(NO_EFFECT), faults: { set: [HELD] }, steps: [['load']] },
+  {
+    name: 'R20 (Dec-77): sem efeito real, a cópia held-v1e recusada não gera falha-preservacao-v1',
+    seed: atLimit(NO_EFFECT),
+    faults: { set: [HELD] },
+    steps: [['load']],
+    expectInjected: [HELD],
+    expectKeys: [heldKey(NO_EFFECT)],
+  },
+  // I6, controle negativo: com o padrão da família ANTIGA a falha não dispara em nenhuma chave `held-v1e.`. A conferência de
+  // injeção precisa acusar isso (e este cenário só passa se acusar). Sem ele, voltar a `held-v1.*` deixaria os de cima passarem em silêncio.
+  {
+    name: 'I6, controle negativo: o padrão held-v1.* da família antiga não é injetado na held-v1e. e a conferência reprova',
+    seed: atLimit(EFFECT),
+    faults: { set: [V2, HELD_OLD] },
+    steps: [['load']],
+    expectInjected: [HELD_OLD],
+    expectMiss: true,
+  },
 
   // ---- etapa 5: R6 no navegador, (a), (c) e (d), com Storage.prototype.setItem substituído
   {
@@ -289,15 +338,25 @@ function simulate(sc, failures) {
   const st = memStorage({ ...sc.seed })
   const initial = { set: [...(sc.faults?.set ?? [])], get: !!sc.faults?.get, getKeys: [...(sc.faults?.getKeys ?? [])] }
   const faults = { ...initial }
+  const hits = [] // I6: as falhas realmente injetadas na lógica pura
   const apply = () => {
-    st.fail.set = (k) => (match(faults.set, k) ? err('QuotaExceededError') : null)
-    st.fail.get = (k) => (faults.get || match(faults.getKeys, k) ? err('SecurityError') : null)
+    st.fail.set = (k) => {
+      if (!match(faults.set, k)) return null
+      hits.push(['set', k])
+      return err('QuotaExceededError')
+    }
+    st.fail.get = (k) => {
+      if (!(faults.get || match(faults.getKeys, k))) return null
+      hits.push(['get', k])
+      return err('SecurityError')
+    }
   }
   apply()
   let s = null
   let cur = 'route53'
   return {
     initial,
+    hits,
     run(step) {
       const [op, a, b] = step
       if (op === 'load') {
@@ -377,7 +436,11 @@ try {
     const problems = []
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`))
     const ops = []
-    const flush = async () => ops.push(...(await page.evaluate(() => window.__ops.splice(0)).catch(() => [])))
+    const hits = []
+    const flush = async () => {
+      ops.push(...(await page.evaluate(() => window.__ops.splice(0)).catch(() => [])))
+      hits.push(...(await page.evaluate(() => window.__hits.splice(0)).catch(() => [])))
+    }
     const row = { name: sc.name, steps: [] }
     const snaps = {}
     const obs = {}
@@ -437,6 +500,14 @@ try {
     if (v1w.length) failures.push(`${sc.name}: R3, gravação na v1 ${JSON.stringify(v1w)}`)
     if (sc.noProgressWrites && ops.some(([op, key]) => op === 'set' && key.startsWith('nexlabs.progress'))) failures.push(`${sc.name}: houve gravação de progresso, que a especificação proíbe neste cenário: ${JSON.stringify(ops)}`)
     if (sc.noWritesAfter && ops.slice(opsAtMark ?? 0).some(([op]) => op === 'set' || op === 'remove' || op === 'clear')) failures.push(`${sc.name}: houve gravação depois da falha de leitura: ${JSON.stringify(ops.slice(opsAtMark ?? 0))}`)
+    if (sc.expectInjected || sc.expectKeys) {
+      const inj = injectionProblems(sc, hits, sim.hits)
+      row.injecao = { esperada: sc.expectInjected ?? [], chaves: sc.expectKeys ?? [], navegador: hits.filter(([op]) => op === 'set').map(([, k]) => k), logica: sim.hits.filter(([op]) => op === 'set').map(([, k]) => k), problemas: inj }
+      if (sc.expectMiss) {
+        // controle negativo: a conferência TEM de acusar a injeção ausente, nos dois lugares; se não acusar, ela não protege nada
+        if (inj.length < 2) failures.push(`${sc.name}: o controle negativo não foi reprovado pela conferência de injeção (${inj.length} de 2 acusações)`)
+      } else for (const m of inj) failures.push(`${sc.name}: ${m}`)
+    }
     if (sc.verify) for (const m of sc.verify({ snaps, obs, ops, seed: sc.seed })) failures.push(`${sc.name}: ${m}`)
     if (problems.length) failures.push(`${sc.name}: ${problems.join(' | ')}`)
     results.push(row)

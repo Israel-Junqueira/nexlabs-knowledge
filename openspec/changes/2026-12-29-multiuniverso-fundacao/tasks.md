@@ -8,18 +8,19 @@
 
 ## Bloqueia o PR para `main`
 
-- [ ] I6: avisos no navegador com o prefixo `held-v1e.` (o `avisos.mjs` ainda simula o prefixo antigo).
+- [x] I6: avisos no navegador com o prefixo `held-v1e.` — executada na Rodada 1 (2026-12-29): o `avisos.mjs` passou a injetar a falha na família `held-v1e.`, com conferência de que a falha disparou (na chave exata, no navegador e na lógica pura) e controle negativo; 31 cenários no Chromium (30 de comportamento e 1 controle negativo). Só Chromium; sem aprovação formal (plano, seção 14.70).
 - [ ] I8: validação em Chromium, Firefox e WebKit.
 - [ ] I9: auditoria.
 - [ ] BLQ-1 e BLQ-2.
 - [ ] Risco 23, etapa 2.
-- [ ] Decisões: Dec-80, Dec-83 e situação da etapa 10.
-- [ ] Spec atualizado para `held-v1e.`.
+- [ ] Decisões: Dec-80, Dec-83 e situação da etapa 10. A proposta de critério da Dec-80 **não** foi registrada como decisão: aguarda a avaliação do Israel sobre os resultados reais de I6 e I7.
+- [x] Spec atualizado para `held-v1e.` — feito na Rodada 1 (2026-12-29), junto com F14, TR36 e R4 do plano (seção 14.70). Demais ocorrências de `held-v1` no plano seguem como registro histórico.
 - [ ] Aprovações: A3.5.1b, 5.1c, 5.1-av e 5.2.
 
 ## Registradas, sem conclusão presumida
 
-- [ ] I7: mutantes direcionados.
+- [ ] I3, I4 e I5: **implementação existente** (`5e2ce87` e `3cedd54`); a autorização formal continua pendente de confirmação documental. Não estão marcadas como aprovadas, e a Rodada 1 não alterou essas implementações.
+- [x] I7: mutantes direcionados — executada na Rodada 1 (2026-12-29): 14 mutantes `held-v1e:` detectados no Node 22.23.5 e no Node 24.20.0, e 2 testes novos (`held-v1e-i7.test.mjs`). Sem aprovação formal; a bateria completa dos 855 mutantes anteriores não foi reexecutada (plano, seção 14.70).
 - [ ] I10: matriz e relatório.
 
 ## Pode ficar para depois

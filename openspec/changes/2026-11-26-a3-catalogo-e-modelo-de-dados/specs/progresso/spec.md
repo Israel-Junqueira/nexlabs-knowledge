@@ -104,18 +104,18 @@ Toda gravação da v2 SHALL reler o estado atual, aplicar as operações pendent
 - **THEN** MUST haver uma única gravação, a de estado `complete`, e um envelope `complete` igual MUST NOT ser regravado
 
 ### Requirement: Ordem das gravações da carga
-A carga e a carga refeita SHALL gravar, depois de todas as leituras da carga, na ordem: cópia `corrupt`, chave `held-v1`, cópia da v1 e, com o envelope calculado depois dela, a v2 em `written` e em `complete`, cada gravação seguida da sua leitura de volta. Depois de uma exceção numa leitura de volta, nenhuma gravação posterior MUST ocorrer na sessão.
+A carga e a carga refeita SHALL gravar, depois de todas as leituras da carga, na ordem: cópia `corrupt`, chave `held-v1e.`, cópia da v1 e, com o envelope calculado depois dela, a v2 em `written` e em `complete`, cada gravação seguida da sua leitura de volta. Depois de uma exceção numa leitura de volta, nenhuma gravação posterior MUST ocorrer na sessão.
 
 #### Scenario: Ordem no limite
-- **WHEN** no limite, a carga precisa guardar a chave `held-v1`, tentar de novo a cópia da v1 e gravar a v2
+- **WHEN** no limite, a carga precisa guardar a chave `held-v1e.`, tentar de novo a cópia da v1 e gravar a v2
 - **THEN** as gravações MUST ocorrer nessa ordem, depois de todas as leituras da carga
 
 #### Scenario: Exceção na leitura de volta da chave
-- **WHEN** a leitura de volta da chave `held-v1` lança exceção
+- **WHEN** a leitura de volta da chave `held-v1e.` lança exceção
 - **THEN** a cópia da v1 e a v2 MUST NOT ser gravadas na sessão, e o aviso `falha-leitura-storage` MUST aparecer
 
 #### Scenario: Interrupção depois da chave
-- **WHEN** a aba é fechada depois da gravação da chave `held-v1`, antes ou depois da sua leitura de volta, e antes da gravação da v2, e a carga seguinte tenta a cópia no limite com o mesmo texto da v1
+- **WHEN** a aba é fechada depois da gravação da chave `held-v1e.`, antes ou depois da sua leitura de volta, e antes da gravação da v2, e a carga seguinte tenta a cópia no limite com o mesmo texto da v1
 - **THEN** com o nome exato presente, a carga seguinte MUST NOT gravar a chave de novo; com a chave ausente, MUST tentar de novo; com um valor presente sem o nome exato, MUST NOT gravar e nenhum aviso MUST aparecer por esse motivo; e MUST refazer a cópia da v1 e a gravação da v2 quando necessárias
 
 ### Requirement: Fila de operações pendentes
@@ -127,7 +127,7 @@ Quando uma gravação da v2 falhar, nada MUST ser declarado `complete` e a opera
 
 #### Scenario: Falha na gravação da carga
 - **WHEN** a gravação da carga falha e depois a pessoa muda um status
-- **THEN** a carga MUST ser a primeira operação da fila e MUST ser refeita, relendo a v1, a v2, as chaves de cópia e, só quando a cópia preservada vai ser tentada e nenhuma releitura anterior falhou, os nomes das chaves e a chave `held-v1`, antes da mudança de status, na ordem em que entraram
+- **THEN** a carga MUST ser a primeira operação da fila e MUST ser refeita, relendo a v1, a v2, as chaves de cópia e, só quando a cópia preservada vai ser tentada e nenhuma releitura anterior falhou, os nomes das chaves e a chave `held-v1e.`, antes da mudança de status, na ordem em que entraram
 
 #### Scenario: Falha na conclusão
 - **WHEN** a gravação `written` dá certo e a gravação `complete` lança exceção
@@ -352,7 +352,7 @@ A contagem `seq` SHALL ir de 0 a `Number.MAX_SAFE_INTEGER - 1`. Uma v2 com `sync
 - **THEN** a v2 MUST ser tratada como inválida e copiada para `corrupt`, e esse número MUST NOT ser recuperado
 
 ### Requirement: Cópia preservada no limite
-No limite, o texto de uma v1 legível, não vazia e não sincronizada SHALL ficar no nome de uma chave própria fora da v2, `nexlabs.progress.v2.held-v1.<texto>`, com valor vazio e sem `sync.seq`, com ou sem efeito real. A aba MUST NOT gravar numa chave que encontrou existente, e nenhuma MUST ser apagada. A existência MUST ser conferida pelo nome exato, também na leitura de volta. Com a chave ausente nela e efeito real, `falha-preservacao-v1` SHALL aparecer só em memória; sem efeito real, não.
+No limite, o texto de uma v1 legível, não vazia e não sincronizada SHALL ficar, codificado, no nome de uma chave própria fora da v2, `nexlabs.progress.v2.held-v1e.<nome-codificado>`, com valor vazio e sem `sync.seq`. A aba MUST NOT gravar numa chave que encontrou existente, e nenhuma MUST ser apagada. A existência MUST ser conferida pelo nome inteiro, também na leitura de volta. Com a chave ausente nela e efeito real, `falha-preservacao-v1` SHALL aparecer só em memória; sem efeito real, não.
 
 #### Scenario: Duas abas com o mesmo texto
 - **WHEN** duas abas no limite guardam ao mesmo tempo o mesmo texto da v1
@@ -372,11 +372,23 @@ No limite, o texto de uma v1 legível, não vazia e não sincronizada SHALL fica
 
 #### Scenario: v1 vazia no limite
 - **WHEN** a contagem está no limite e a v1 fica vazia
-- **THEN** nenhuma chave `held-v1` MUST ser gravada
+- **THEN** nenhuma chave `held-v1e.` MUST ser gravada
 
 #### Scenario: Sem efeito real no limite
 - **WHEN** no limite, a v1 legível muda sem efeito real e a gravação da chave falha
 - **THEN** a gravação MUST ter sido tentada, o aviso `falha-preservacao-v1` MUST NOT aparecer e a carga seguinte, ainda no limite, fora do modo de falha de leitura e com o mesmo texto da v1, MUST tentar de novo
+
+#### Scenario: Nome codificado
+- **WHEN** o texto da v1 a guardar tem barra invertida, caractere fora de 0x20 a 0x7E, substituto isolado ou par válido de substitutos
+- **THEN** (Dec-198) o nome codificado MUST ser calculado por unidade UTF-16, com `charCodeAt`: a unidade de 0x20 a 0x7E, exceto a barra invertida, permanece como está, e qualquer outra vira `\u` e quatro dígitos hexadecimais minúsculos; a chave MUST ter o nome `nexlabs.progress.v2.held-v1e.` seguido desse nome, e textos diferentes MUST ter nomes diferentes
+
+#### Scenario: Chave da família antiga
+- **WHEN** existe uma chave `nexlabs.progress.v2.held-v1.<texto>` com o mesmo texto da v1 a guardar
+- **THEN** ela MUST NOT ser lida como cópia, interpretada, gravada nem apagada, e a chave `held-v1e.` MUST ser gravada normalmente quando ausente
+
+#### Scenario: Nome lido depois de reabrir
+- **WHEN** a chave foi gravada e o contexto do navegador é reaberto
+- **THEN** a conferência MUST ser pela igualdade do nome inteiro, nunca por prefixo e sem decodificar, e o nome lido MUST ser exatamente o gravado; um nome lido diferente MUST ser tratado como divergência, sem nova gravação e sem `falha-preservacao-v1`
 
 #### Scenario: Nome divergente
 - **WHEN** a consulta pela chave do texto encontra um valor, mas nenhum nome lido é exatamente igual ao nome esperado
@@ -424,18 +436,18 @@ No limite, o texto de uma v1 legível, não vazia e não sincronizada SHALL fica
 
 #### Scenario: Nomes não lidos depois de outra exceção
 - **WHEN** no limite, com texto da v1 a guardar, outra leitura da carga lança exceção
-- **THEN** os nomes das chaves e a chave `held-v1` MUST NOT ser lidos, e nenhuma chave MUST ser gravada
+- **THEN** os nomes das chaves e a chave `held-v1e.` MUST NOT ser lidos, e nenhuma chave MUST ser gravada
 
 #### Scenario: Exceção na leitura dos nomes na carga refeita
 - **WHEN** um aviso `falha-preservacao-v1` de tentativa anterior está visível e, na carga refeita, a leitura dos nomes das chaves lança exceção
 - **THEN** esse aviso MUST continuar visível, junto de `falha-leitura-storage`, e nenhuma gravação MUST ocorrer depois da exceção
 
 #### Scenario: Exceção na releitura dos nomes antes da gravação na carga refeita
-- **WHEN** um aviso `falha-preservacao-v1` de tentativa anterior está visível e, na carga refeita, a releitura dos nomes feita antes da gravação da chave `held-v1` (F14, passo 3) lança exceção
+- **WHEN** um aviso `falha-preservacao-v1` de tentativa anterior está visível e, na carga refeita, a releitura dos nomes feita antes da gravação da chave `held-v1e.` (F14, passo 3) lança exceção
 - **THEN** esse aviso MUST continuar visível, junto de `falha-leitura-storage`, e nenhuma gravação MUST ocorrer depois da exceção
 
 #### Scenario: Exceção na leitura da chave pelo nome na carga refeita
-- **WHEN** um aviso `falha-preservacao-v1` de tentativa anterior está visível e, na carga refeita, a leitura da chave `held-v1` pelo nome exato, feita junto da leitura dos nomes do passo 1 da F14, antes de qualquer gravação da chave, lança exceção
+- **WHEN** um aviso `falha-preservacao-v1` de tentativa anterior está visível e, na carga refeita, a leitura da chave `held-v1e.` pelo nome exato, feita junto da leitura dos nomes do passo 1 da F14, antes de qualquer gravação da chave, lança exceção
 - **THEN** esse aviso MUST continuar visível, junto de `falha-leitura-storage`, e nenhuma gravação MUST ocorrer depois da exceção
 
 #### Scenario: Aviso anterior sem nova tentativa
@@ -443,11 +455,11 @@ No limite, o texto de uma v1 legível, não vazia e não sincronizada SHALL fica
 - **THEN** esse aviso MUST continuar visível, junto de `falha-leitura-storage`
 
 #### Scenario: Texto guardado não reaplicado
-- **WHEN** existe uma chave `held-v1` com um texto anterior da v1
+- **WHEN** existe uma chave `held-v1e.` com um texto anterior da v1
 - **THEN** `entries` MUST NOT mudar pelo conteúdo dessa chave
 
 #### Scenario: Recuperação da v2 corrompida no limite
-- **WHEN** a v2 corrompida é recuperada e existem chaves `held-v1`
+- **WHEN** a v2 corrompida é recuperada e existem chaves `held-v1e.`
 - **THEN** as chaves MUST continuar no armazenamento, e a v2 refeita MUST NOT referir-se a elas
 
 ### Requirement: Tipos de aviso

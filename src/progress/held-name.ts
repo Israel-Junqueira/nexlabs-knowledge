@@ -10,7 +10,9 @@
  * A saída é só ASCII imprimível. Para uma entrada de `n` unidades, a saída tem de `n` (todas literais) a `6n`
  * unidades (nenhuma literal); a entrada vazia dá saída vazia. É determinística, injetiva e reversível.
  *
- * Ainda não é usada pelo produto: o prefixo da família `held-v1e.` e a troca no `readHeld` são da etapa I3.
+ * É usada pelo produto: o `readHeld` (`session.ts`) monta o nome da cópia preservada como `PREFIX_HELD_V1E` seguido da saída
+ * desta função (etapa I3, commit `5e2ce87`). A família antiga `held-v1.`, com o texto literal no nome, não é mais gravada,
+ * lida, interpretada nem apagada (Dec-198 (6)).
  */
 const HEX = '0123456789abcdef'
 
