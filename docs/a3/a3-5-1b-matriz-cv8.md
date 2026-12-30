@@ -488,3 +488,13 @@ A 5.1b, a 5.1c e a 5.2 não estão aprovadas.
 BLQ-2: **aberto**, bloqueia a aprovação da 5.1b. Dois fatos distintos, ambos abertos e nenhum declarado resolvido: (a) ausência medida na família antiga `held-v1.` (medição `m20261226T164315Z-001b62`); (b) falta de detecção e de aviso de falha de preservação quando uma cópia desaparece. A gravação de chave não encontrada é regra aprovada (Dec-63; F14, passo 4).
 
 **Nota factual sobre H4 (sem reclassificar):** o caso «nome enumerado, `getItem` devolve `null`» tem teste (`held.test.mjs`, R27 (a), linhas 72–79). Continua sem mutante próprio e sem verificação em navegador. H4 permanece «Parcial».
+
+## 20. Anotação posterior de 2026-12-30: fato 2 do BLQ-2 (aditiva)
+
+Registro da decisão do Israel (plano, seção 14.74). **Não altera linhas nem totais anteriores e não aprova etapa.**
+
+| Item (seção 18) | Situação |
+|---|---|
+| H17 (BLQ-2) | **BLQ-2 continua aberto e bloqueia a aprovação da 5.1b**, pelo fato 1, o fato (a) da seção 19 (ausência medida na `held-v1.`). O fato 2, o fato (b) da seção 19 (falta de detecção da perda posterior de uma cópia `held-v1e.`) foi tratado por aceite da limitação, sem correção. |
+
+A cópia não é um backup permanente. Nenhum teste ou mutante novo corresponde a esta anotação.
