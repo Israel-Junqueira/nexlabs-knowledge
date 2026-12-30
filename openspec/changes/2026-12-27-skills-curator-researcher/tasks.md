@@ -2,7 +2,7 @@
 
 Convenção: cada tarefa concluída registra a data de conclusão `(concluída AAAA-MM-DD)`; tarefas abertas registram o responsável. Cada missão só começa com autorização explícita do Israel. Esta mudança foi desenvolvida na branch `feat/skills-curator-researcher` (a partir da `main`), sem incorporar a branch `impl/a3-5-1b-etapas-1-2`.
 
-**Situação em 2026-12-29 (Onda 1):** as Missões 131 a 133 e o registro da verificação H2 até T5 (commit `dd59040`, identificado como Missão 134; não é a frente da seção 4) estão commitados e foram integrados na branch `development` por merge commit, autorizado pelo Israel. Não estão na `main`. A integração não é aceite: as avaliações abaixo que estão abertas continuam abertas, e a H2 **não está concluída**.
+**Situação em 2026-12-30:** as Missões 131 a 133 e o registro da verificação H2 até T5 (commit `dd59040`, identificado como Missão 134; não é a frente da seção 4) foram integrados na `development` por merge commit, autorizado pelo Israel, e estão também na `main` (pull request nº 3). A integração não é aceite: as avaliações abaixo que estão abertas continuam abertas. A verificação ao vivo da H2 (T1–T11) foi concluída em 2026-12-30.
 
 ## 1. Missão 131 — Contrato (somente documental)
 
@@ -23,7 +23,7 @@ Convenção: cada tarefa concluída registra a data de conclusão `(concluída A
 ## 3. Missão 133 — Skills e ensaio fictício (implementada, commit `ee82a7f`; aguarda aceite do Israel)
 
 - [x] 3.1 `.claude/skills/nexlabs-curator/` e `.claude/skills/nexlabs-researcher/` (`SKILL.md` e `references/` que apontam para os schemas e para o `design.md`) (responsável: Claude) (concluída 2026-12-27)
-- [ ] 3.2 Regra de permissão para `proposal-approve` e `proposal-apply`, se o Israel decidir H2 (responsável: Claude, após decisão) — regras `ask` criadas em `.claude/settings.json` (H2, decidida na Missão 132); correspondência conferida só contra o modelo da sintaxe documentada; roteiro portátil de verificação em `verificacao-h2/ROTEIRO.md` (Missão 133.1); **confirmação ao vivo parcialmente demonstrada: T1–T5 aprovados, T6–T10 e T11 pendentes** (`verificacao-h2/registro-observacoes.md`); pendências complementares, sem bloqueio automático das demais frentes
+- [ ] 3.2 Regra de permissão para `proposal-approve` e `proposal-apply` (responsável: Claude, após decisão) — regras `ask` criadas em `.claude/settings.json` (H2, decidida na Missão 132); roteiro portátil de verificação em `verificacao-h2/ROTEIRO.md` (Missão 133.1); **verificação ao vivo concluída em 2026-12-30: T1–T11 aprovados** (evidências e limites em `verificacao-h2/registro-observacoes.md`)
 - [x] 3.3 Ensaio completo sobre cópia da fixture, documentado; as Skills param no hash; nada gravado no `knowledge/` real (responsável: Claude) — `tools/knowledge/test/ensaio.test.mjs` (concluída 2026-12-27)
 - [ ] 3.4 Aceite do ensaio (responsável: Israel)
 

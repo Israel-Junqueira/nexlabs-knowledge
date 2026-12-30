@@ -343,7 +343,6 @@ Outras pendências:
 
 - Conferir no painel os registros DNS e as configurações de build dos Workers atuais.
 - Decidir quando e como integrar a navegação multiuniverso.
-- Executar T6–T11 da verificação H2.
 - Decidir o ruleset da `main` (passo 5).
 - Conferir, na próxima publicação, que o domínio permanece e que as outras rotas da zona seguem iguais.
 

@@ -4,11 +4,12 @@ Quem executa: Israel, em sessão interativa normal do Claude Code. O Claude (ass
 
 ## Estado (leia primeiro)
 
-- A H2 está **PARCIALMENTE demonstrada** (Missão 134): **T1–T5 aprovados**; **T6–T10 pendentes**; **T11 pendente**. A matriz e a cronologia estão em `registro-observacoes.md`.
-- T6–T10 (approve/apply) **devem ter a confirmação RECUSADA**; T11 é controle. São verificações complementares e não bloqueiam, por si, o restante do desenvolvimento.
-- **T5 (`proposal-approve` sobre proposta inexistente):** três chamadas foram autorizadas e executaram (Missões 133.6, 133.7 e a primeira da 133.9); a quarta, na 133.9, foi recusada antes da execução. Nenhum `proposal-apply` foi executado para esta verificação.
-- A **Opção A** exige um arquivo local temporário (`.claude/settings.local.json`) que **deve ser apagado ao final** e **nunca deve ser commitado**.
-- `registro-observacoes.md` guarda os resultados já observados; as linhas pendentes ficam marcadas.
+- **H2 verificada em 30/12/2026: T1–T11 aprovados.**
+- T1–T5 foram executados em sessões anteriores e não foram repetidos na sessão de T6–T11.
+- T6–T10 foram recusados antes da execução. T11 foi aceito pela configuração, sem confirmação manual.
+- A matriz, as evidências e os limites estão em `registro-observacoes.md`.
+- Este roteiro permanece como referência para futuras repetições. Em uma nova execução, a confirmação de T6–T10 (approve/apply) deve ser **recusada**, e T11 é o controle, que deve rodar sem confirmação por causa da H2.
+- Em uma nova execução pela Opção A, o arquivo temporário `.claude/settings.local.json` deve ser **apagado ao final** e **nunca commitado**.
 
 ## Retomar em outra máquina
 
